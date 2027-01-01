@@ -2,6 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 tools/test-ready
+tools/check-fixtures
 tools/ready
 blood check
 blood test --engine vm

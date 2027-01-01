@@ -1,0 +1,807 @@
+{
+  "date": "2024-01-31",
+  "execution_log": [
+    {
+      "geist_id": "assumption_challenger",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "attention_shift",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "bridge_builder",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "bridge_hunter",
+      "status": "success",
+      "suggestion_count": 2
+    },
+    {
+      "geist_id": "claim_harvester",
+      "status": "success",
+      "suggestion_count": 1
+    },
+    {
+      "geist_id": "cluster_mirror",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "concept_cluster",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "concept_drift",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "contradictor",
+      "status": "success",
+      "suggestion_count": 1
+    },
+    {
+      "geist_id": "convergent_evolution",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "creation_burst",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "creative_collision",
+      "status": "success",
+      "suggestion_count": 3
+    },
+    {
+      "geist_id": "cyclical_thinking",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "definition_harvester",
+      "status": "success",
+      "suggestion_count": 1
+    },
+    {
+      "geist_id": "density_inversion",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "divergent_evolution",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "hidden_hub",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "hub_explorer",
+      "status": "success",
+      "suggestion_count": 2
+    },
+    {
+      "geist_id": "hypothesis_harvester",
+      "status": "success",
+      "suggestion_count": 1
+    },
+    {
+      "geist_id": "link_density_analyser",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "metadata_driven_discovery",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "method_scrambler",
+      "status": "success",
+      "suggestion_count": 3
+    },
+    {
+      "geist_id": "orphan_connector",
+      "status": "success",
+      "suggestion_count": 1
+    },
+    {
+      "geist_id": "pattern_finder",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "question_generator",
+      "status": "success",
+      "suggestion_count": 3
+    },
+    {
+      "geist_id": "question_harvester",
+      "status": "success",
+      "suggestion_count": 1
+    },
+    {
+      "geist_id": "quote_harvester",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "recent_focus",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "scale_shifter",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "seasonal_patterns",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "self_and_other",
+      "status": "success",
+      "suggestion_count": 1
+    },
+    {
+      "geist_id": "sentence_variance",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "structure_diversity_checker",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "stub_expander",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "surprisal",
+      "status": "success",
+      "suggestion_count": 1
+    },
+    {
+      "geist_id": "task_archaeology",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "temporal_clustering",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "temporal_drift",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "this_time_last_year",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "todo_harvester",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "uncertainty_mapper",
+      "status": "success",
+      "suggestion_count": 1
+    },
+    {
+      "geist_id": "vocabulary_expansion",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "voice_absence",
+      "status": "success",
+      "suggestion_count": 0
+    },
+    {
+      "geist_id": "what_if",
+      "status": "success",
+      "suggestion_count": 3
+    },
+    {
+      "geist_id": "word_burst",
+      "status": "success",
+      "suggestion_count": 0
+    }
+  ],
+  "exit_code": 0,
+  "filter_report": {
+    "input_count": 25,
+    "stages": [
+      {
+        "input_count": 25,
+        "name": "boundary",
+        "output_count": 25
+      },
+      {
+        "input_count": 25,
+        "name": "quality",
+        "output_count": 25
+      },
+      {
+        "input_count": 25,
+        "name": "novelty",
+        "output_count": 25
+      },
+      {
+        "input_count": 25,
+        "name": "diversity",
+        "output_count": 25
+      }
+    ]
+  },
+  "filtered": [
+    {
+      "evidence_key": null,
+      "geist_id": "bridge_hunter",
+      "notes": [
+        "A map can hide the route",
+        "Care arrangements",
+        "Tuesday bus connections",
+        "Routes"
+      ],
+      "text": "Semantic bridge from [[A map can hide the route]] to [[Routes]]: [[A map can hide the route]] → [[Care arrangements]] → [[Tuesday bus connections]] → [[Routes]]. No direct links exist, but the ideas connect through these stepping stones.",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "bridge_hunter",
+      "notes": [
+        "Keys to the old workshop",
+        "Listening",
+        "Whose voice survives a transcript",
+        "Exhibition plan"
+      ],
+      "text": "Semantic bridge from [[Keys to the old workshop]] to [[Exhibition plan]]: [[Keys to the old workshop]] → [[Listening]] → [[Whose voice survives a transcript]] → [[Exhibition plan]]. No direct links exist, but the ideas connect through these stepping stones.",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "claim_harvester",
+      "notes": [
+        "The first bowl cracks at the foot"
+      ],
+      "text": "In [[The first bowl cracks at the foot]] you claimed: \"Took a photograph of the broken edge, which shows more of the process than the finished bowl would have.\" Is that still true - and what would change your mind?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "contradictor",
+      "notes": [
+        "Listening"
+      ],
+      "text": "[[Listening]] exists. But what about the opposite?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "creative_collision",
+      "notes": [
+        "Waiting time",
+        "A map can hide the route"
+      ],
+      "text": "[[Waiting time]] and [[A map can hide the route]] are unlinked and only loosely related. Could their intersection be fertile ground?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "creative_collision",
+      "notes": [
+        "Field methods",
+        "Permission to stop"
+      ],
+      "text": "What if you combined ideas from [[Field methods]] and [[Permission to stop]]? They're unlinked and only loosely related, which might spark something unexpected.",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "creative_collision",
+      "notes": [
+        "Repair ideas",
+        "Permission to stop"
+      ],
+      "text": "What if you combined ideas from [[Repair ideas]] and [[Permission to stop]]? They're unlinked and only loosely related, which might spark something unexpected.",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "definition_harvester",
+      "notes": [
+        "Care arrangements"
+      ],
+      "text": "From [[Care arrangements]]: \"The notebook is an aid to care and should not become a description of everything she does.\" What if you explored this definition further?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "hub_explorer",
+      "notes": [
+        "Listening"
+      ],
+      "text": "Many paths lead through [[Listening]]. Is the structure still clear?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "hub_explorer",
+      "notes": [
+        "Field methods"
+      ],
+      "text": "Your hub note [[Field methods]] has many links—time to trace the connections?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "hypothesis_harvester",
+      "notes": [
+        "Listening"
+      ],
+      "text": "[[Listening]] speculates: \"Playing a short recording together may reveal what a corrected sentence cannot.\" What is the smallest experiment that would tell you if it holds?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "method_scrambler",
+      "notes": [
+        "Care arrangements",
+        "Routes"
+      ],
+      "text": "What if you used [[Care arrangements]] for a completely different purpose, like [[Routes]]?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "method_scrambler",
+      "notes": [
+        "Routes",
+        "Volunteer handbook"
+      ],
+      "text": "What if you used [[Routes]] for a completely different purpose, like [[Volunteer handbook]]?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "method_scrambler",
+      "notes": [
+        "Whose voice survives a transcript",
+        "Listening"
+      ],
+      "text": "What if you substituted [[Whose voice survives a transcript]] with [[Listening]]?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "orphan_connector",
+      "notes": [
+        "Permission to stop",
+        "Waiting time",
+        "Field methods"
+      ],
+      "text": "[[Permission to stop]] has no links in or out. Where does it fit in your thinking? Could it link to [[Waiting time]] or [[Field methods]], the notes closest to it in meaning?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "question_generator",
+      "notes": [
+        "Garden notebook"
+      ],
+      "text": "What if you reframed [[Garden notebook]] as a question: \"What if “Garden notebook” is wrong?\"",
+      "title": "What if “Garden notebook” is wrong?"
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "question_generator",
+      "notes": [
+        "Tuesday bus connections"
+      ],
+      "text": "What if you reframed [[Tuesday bus connections]] as a question: \"When does “Tuesday bus connections” not apply?\"",
+      "title": "When does “Tuesday bus connections” not apply?"
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "question_generator",
+      "notes": [
+        "Routes"
+      ],
+      "text": "What if you reframed [[Routes]] as a question: \"When does “Routes” not apply?\"",
+      "title": "When does “Routes” not apply?"
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "question_harvester",
+      "notes": [
+        "A map can hide the route"
+      ],
+      "text": "From [[A map can hide the route]]: \"Is a label like accessible doing too much work?\" What if you revisited this question now?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "self_and_other",
+      "notes": [
+        "Routes",
+        "Whose voice survives a transcript",
+        "Garden notebook",
+        "Journal|Working journal"
+      ],
+      "text": "These notes say 'I': [[Routes]], [[Whose voice survives a transcript]], [[Garden notebook]]. These notes say 'we': [[Journal|Working journal]]. When do you think alone, and when do you think with others?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "surprisal",
+      "notes": [
+        "A map can hide the route",
+        "Routes",
+        "Care arrangements",
+        "Tuesday bus connections"
+      ],
+      "text": "[[A map can hide the route]] doesn't quite fit. Its neighbours are [[Routes]], [[Care arrangements]], [[Tuesday bus connections]], but it says something different. What's it doing in your vault?",
+      "title": null
+    },
+    {
+      "evidence_key": "facts:v1:cc7bc20a48733a5cd1bbf2134f170f82d7c9f8c0c346a262abd2221cf2d53031",
+      "geist_id": "uncertainty_mapper",
+      "notes": [
+        "Repair ideas"
+      ],
+      "text": "[[Repair ideas]] hedges 3 times in 120 words. What are you not ready to commit to?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "what_if",
+      "notes": [
+        "Permission to stop"
+      ],
+      "text": "What if [[Permission to stop]] split into five smaller notes? What emerges?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "what_if",
+      "notes": [
+        "Field methods"
+      ],
+      "text": "[[Field methods]] is one of the notes you have left alone longest. What if you rewrote it as it would read now?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "what_if",
+      "notes": [
+        "Keys to the old workshop"
+      ],
+      "text": "What if you had to explain [[Keys to the old workshop]] to a skeptic, what would you learn?",
+      "title": null
+    }
+  ],
+  "journal_written": true,
+  "notes": 19,
+  "raw": [
+    {
+      "evidence_key": null,
+      "geist_id": "bridge_hunter",
+      "notes": [
+        "A map can hide the route",
+        "Care arrangements",
+        "Tuesday bus connections",
+        "Routes"
+      ],
+      "text": "Semantic bridge from [[A map can hide the route]] to [[Routes]]: [[A map can hide the route]] → [[Care arrangements]] → [[Tuesday bus connections]] → [[Routes]]. No direct links exist, but the ideas connect through these stepping stones.",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "bridge_hunter",
+      "notes": [
+        "Keys to the old workshop",
+        "Listening",
+        "Whose voice survives a transcript",
+        "Exhibition plan"
+      ],
+      "text": "Semantic bridge from [[Keys to the old workshop]] to [[Exhibition plan]]: [[Keys to the old workshop]] → [[Listening]] → [[Whose voice survives a transcript]] → [[Exhibition plan]]. No direct links exist, but the ideas connect through these stepping stones.",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "claim_harvester",
+      "notes": [
+        "The first bowl cracks at the foot"
+      ],
+      "text": "In [[The first bowl cracks at the foot]] you claimed: \"Took a photograph of the broken edge, which shows more of the process than the finished bowl would have.\" Is that still true - and what would change your mind?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "contradictor",
+      "notes": [
+        "Listening"
+      ],
+      "text": "[[Listening]] exists. But what about the opposite?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "creative_collision",
+      "notes": [
+        "Waiting time",
+        "A map can hide the route"
+      ],
+      "text": "[[Waiting time]] and [[A map can hide the route]] are unlinked and only loosely related. Could their intersection be fertile ground?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "creative_collision",
+      "notes": [
+        "Field methods",
+        "Permission to stop"
+      ],
+      "text": "What if you combined ideas from [[Field methods]] and [[Permission to stop]]? They're unlinked and only loosely related, which might spark something unexpected.",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "creative_collision",
+      "notes": [
+        "Repair ideas",
+        "Permission to stop"
+      ],
+      "text": "What if you combined ideas from [[Repair ideas]] and [[Permission to stop]]? They're unlinked and only loosely related, which might spark something unexpected.",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "definition_harvester",
+      "notes": [
+        "Care arrangements"
+      ],
+      "text": "From [[Care arrangements]]: \"The notebook is an aid to care and should not become a description of everything she does.\" What if you explored this definition further?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "hub_explorer",
+      "notes": [
+        "Listening"
+      ],
+      "text": "Many paths lead through [[Listening]]. Is the structure still clear?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "hub_explorer",
+      "notes": [
+        "Field methods"
+      ],
+      "text": "Your hub note [[Field methods]] has many links—time to trace the connections?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "hypothesis_harvester",
+      "notes": [
+        "Listening"
+      ],
+      "text": "[[Listening]] speculates: \"Playing a short recording together may reveal what a corrected sentence cannot.\" What is the smallest experiment that would tell you if it holds?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "method_scrambler",
+      "notes": [
+        "Care arrangements",
+        "Routes"
+      ],
+      "text": "What if you used [[Care arrangements]] for a completely different purpose, like [[Routes]]?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "method_scrambler",
+      "notes": [
+        "Routes",
+        "Volunteer handbook"
+      ],
+      "text": "What if you used [[Routes]] for a completely different purpose, like [[Volunteer handbook]]?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "method_scrambler",
+      "notes": [
+        "Whose voice survives a transcript",
+        "Listening"
+      ],
+      "text": "What if you substituted [[Whose voice survives a transcript]] with [[Listening]]?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "orphan_connector",
+      "notes": [
+        "Permission to stop",
+        "Waiting time",
+        "Field methods"
+      ],
+      "text": "[[Permission to stop]] has no links in or out. Where does it fit in your thinking? Could it link to [[Waiting time]] or [[Field methods]], the notes closest to it in meaning?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "question_generator",
+      "notes": [
+        "Garden notebook"
+      ],
+      "text": "What if you reframed [[Garden notebook]] as a question: \"What if “Garden notebook” is wrong?\"",
+      "title": "What if “Garden notebook” is wrong?"
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "question_generator",
+      "notes": [
+        "Tuesday bus connections"
+      ],
+      "text": "What if you reframed [[Tuesday bus connections]] as a question: \"When does “Tuesday bus connections” not apply?\"",
+      "title": "When does “Tuesday bus connections” not apply?"
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "question_generator",
+      "notes": [
+        "Routes"
+      ],
+      "text": "What if you reframed [[Routes]] as a question: \"When does “Routes” not apply?\"",
+      "title": "When does “Routes” not apply?"
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "question_harvester",
+      "notes": [
+        "A map can hide the route"
+      ],
+      "text": "From [[A map can hide the route]]: \"Is a label like accessible doing too much work?\" What if you revisited this question now?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "self_and_other",
+      "notes": [
+        "Routes",
+        "Whose voice survives a transcript",
+        "Garden notebook",
+        "Journal|Working journal"
+      ],
+      "text": "These notes say 'I': [[Routes]], [[Whose voice survives a transcript]], [[Garden notebook]]. These notes say 'we': [[Journal|Working journal]]. When do you think alone, and when do you think with others?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "surprisal",
+      "notes": [
+        "A map can hide the route",
+        "Routes",
+        "Care arrangements",
+        "Tuesday bus connections"
+      ],
+      "text": "[[A map can hide the route]] doesn't quite fit. Its neighbours are [[Routes]], [[Care arrangements]], [[Tuesday bus connections]], but it says something different. What's it doing in your vault?",
+      "title": null
+    },
+    {
+      "evidence_key": "facts:v1:cc7bc20a48733a5cd1bbf2134f170f82d7c9f8c0c346a262abd2221cf2d53031",
+      "geist_id": "uncertainty_mapper",
+      "notes": [
+        "Repair ideas"
+      ],
+      "text": "[[Repair ideas]] hedges 3 times in 120 words. What are you not ready to commit to?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "what_if",
+      "notes": [
+        "Permission to stop"
+      ],
+      "text": "What if [[Permission to stop]] split into five smaller notes? What emerges?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "what_if",
+      "notes": [
+        "Field methods"
+      ],
+      "text": "[[Field methods]] is one of the notes you have left alone longest. What if you rewrote it as it would read now?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "what_if",
+      "notes": [
+        "Keys to the old workshop"
+      ],
+      "text": "What if you had to explain [[Keys to the old workshop]] to a skeptic, what would you learn?",
+      "title": null
+    }
+  ],
+  "saved_count": 5,
+  "selected": [
+    {
+      "evidence_key": null,
+      "geist_id": "contradictor",
+      "notes": [
+        "Listening"
+      ],
+      "text": "[[Listening]] exists. But what about the opposite?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "creative_collision",
+      "notes": [
+        "Field methods",
+        "Permission to stop"
+      ],
+      "text": "What if you combined ideas from [[Field methods]] and [[Permission to stop]]? They're unlinked and only loosely related, which might spark something unexpected.",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "method_scrambler",
+      "notes": [
+        "Routes",
+        "Volunteer handbook"
+      ],
+      "text": "What if you used [[Routes]] for a completely different purpose, like [[Volunteer handbook]]?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "orphan_connector",
+      "notes": [
+        "Permission to stop",
+        "Waiting time",
+        "Field methods"
+      ],
+      "text": "[[Permission to stop]] has no links in or out. Where does it fit in your thinking? Could it link to [[Waiting time]] or [[Field methods]], the notes closest to it in meaning?",
+      "title": null
+    },
+    {
+      "evidence_key": null,
+      "geist_id": "bridge_hunter",
+      "notes": [
+        "A map can hide the route",
+        "Care arrangements",
+        "Tuesday bus connections",
+        "Routes"
+      ],
+      "text": "Semantic bridge from [[A map can hide the route]] to [[Routes]]: [[A map can hide the route]] → [[Care arrangements]] → [[Tuesday bus connections]] → [[Routes]]. No direct links exist, but the ideas connect through these stepping stones.",
+      "title": null
+    }
+  ]
+}
