@@ -89,10 +89,10 @@ fn resolve_name(idx: Index, target: str, dir: str) -> Match {
         }
     }
     let local = std.path.normalize(std.path.join(dir, target))
-    if local != target {
-        let near = forms(idx, local, dir, false)
-        if near != .Missing { return near }
-    }
+    // At the vault root the normalized local key equals the raw key.
+    // Keep every matching title before applying directory preference.
+    let near = forms(idx, local, dir, false)
+    if near != .Missing { return near }
     global
 }
 

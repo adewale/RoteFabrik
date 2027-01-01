@@ -79,6 +79,24 @@ if grep -q 'Similar to recent:' "$d/outside"; then exit 1; fi
 "$rf" invoke "$v" --date "$day" --geists contradictor,contradictor --no-filter --debug --json >"$d/repeat" 2>"$d/debug"
 test "$(grep -c 'contradictor passed' "$d/debug")" = 2
 jq -e 'length==1 and .[0].geist_id=="contradictor"' "$d/repeat" >/dev/null
+# Repeat draws from each grammar's own stream, even with another ID between.
+# Expected prompts captured with GeistFabrik 5466be6 on a fresh fixed vault.
+cp -R fixtures/density/input "$d/rng"
+mkdir "$d/rng/_rotefabrik"
+printf 'default_geists: {what_if: true}\n' >"$d/rng/_rotefabrik/config.yaml"
+"$rf" invoke "$d/rng" --date "$day" --geists what_if,contradictor,what_if --no-filter --json |
+    jq -e 'map(.text)==["What if [[Fir]] split into five experiments? Where does each lead?",
+    "What if [[Gum]] split into three experiments? Which one matters most?",
+    "What if you read [[Dogwood]] as a map?", "[[Dogwood]] exists. But what about the opposite?"]' >/dev/null
+# A disabled registry differs from a healthy session in which all abstain.
+saved="$v/geist journal/$day.md"
+cp "$saved" "$d/prior"
+{ echo 'default_geists:'; sed 's/^/  /;s/$/: false/' fixtures/invocations/ids; } >"$v/_rotefabrik/config.yaml"
+"$rf" invoke "$v" --date "$day" --write --force --json | jq -e '.==[]' >/dev/null
+cmp "$d/prior" "$saved"
+"$rf" invoke "$v" --date 2024-02-01 --write --no-filter |grep -q 'No geists are enabled'
+test ! -e "$v/geist journal/2024-02-01.md"
+"$rf" test "$id" "$v" --date "$day" --json | cmp - "$d/test"
 diff -r fixtures/density/input "$v" -x _rotefabrik -x 'geist journal' -x .obsidian -x nested
 # Trigger the failure threshold. Ordinary invocation must stay blocked until
 # the repaired plugin passes a fresh, explicit test in another process.

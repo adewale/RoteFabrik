@@ -39,6 +39,16 @@ test "ambiguous and unresolved references prevent orphan status, local wins" {
     assert g.outgoing[2] == out
 }
 
+test "a root alias shared by two headings remains ambiguous" {
+    let ns: Vec<rotefabrik.notes.Note> = []
+    add(mut ns,"A.md","# A\n\n[[Shared]]\n")?
+    add(mut ns,"B.md","# Shared\n")?
+    add(mut ns,"sub/C.md","# Shared\n")?
+    assert build(ns,[]).outgoing[0].is_empty()
+    let summary = graph_statistics(ns)
+    assert summary.orphans == 2 && summary.largest_component_size == 1
+}
+
 test "heading across virtual entries and links to dated notes" {
     let ns: Vec<rotefabrik.notes.Note> = []
     add(mut ns, "A.md", "[[J#June 1, 2024]]")?

@@ -99,6 +99,7 @@ fn generate(opts: Options, directory: str, snapshot: rotefabrik.sync.Snapshot,
     let stream = rotefabrik.rng.seeded(seed)
     let attempt = std.sys.Clock.wall().ns.to_u64()
     let groups: Map<str, Vec<rotefabrik.sdk.Suggestion>> = Map.new()
+    let expansions: Map<str,rotefabrik.tracery.Expansion> = Map.new()
     let grammar_ids = rotefabrik.tracery.ids()
     let prior = rotefabrik.temporal.load(directory,ns,graph,day)?
     let pools = rotefabrik.extensions.external_pools(directory, opts.metadata, opts.query, attempt, ns, graph, cfg.timeout_ns, cfg.max_failures, opts.diagnostic)?
@@ -182,7 +183,7 @@ fn generate(opts: Options, directory: str, snapshot: rotefabrik.sync.Snapshot,
                     continue
                 }
                 items
-            } else { rotefabrik.tracery.bundled(folder,id,pools,seed,mut stream)? }
+            } else { rotefabrik.tracery.bundled_next(folder,id,pools,seed,mut stream,mut expansions)? }
         } else { fail Invalid.Unsupported }
         let elapsed = timer.elapsed_ms()
         if opts.timeout > 0 && elapsed > opts.timeout * 1000 && id != rotefabrik.density.ID {
@@ -252,7 +253,7 @@ fn execute(input: Options) -> u8
         return 0
     }
     let model = if opts.model.is_empty() { std.sys.Env.var_non_empty("RF_MODEL") ?? "" } else { opts.model.clone() }
-    let required = opts.command == "nearest" || (opts.command == "invoke" && !opts.raw) || semantic_required(opts.ids)
+    let required = opts.command == "nearest" || (opts.command == "invoke" && !opts.raw && !opts.ids.is_empty()) || semantic_required(opts.ids)
     if required && model.is_empty() {
         std.sys.Stdio.eprintln("This selection requires --model DIR or RF_MODEL with the pinned local model.")
         return 2
@@ -275,6 +276,13 @@ fn execute(input: Options) -> u8
     if words && cfg.lexical_enabled {
         if cfg.burst.history_mode == "observed_additions" { docs = move report.additions }
         else { docs = move report.current }
+    }
+    // The reference still synchronizes a paused vault. A paused registry
+    // must never replace an existing journal with an empty session.
+    if opts.command == "invoke" && opts.ids.is_empty() {
+        if opts.json { std.sys.Stdio.write_out("[]\n")? }
+        else if !opts.quiet { std.sys.Stdio.write_out("No geists are enabled.\n")? }
+        return 0
     }
     if opts.command == "validate" && snapshot.notes != rotefabrik.notes.read(opts.root,dates)? {
         fail Invalid.InvalidIndex

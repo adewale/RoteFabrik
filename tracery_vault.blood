@@ -28,14 +28,32 @@ pub fn native_pools(notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolve
 
 pub fn ids() -> Vec<str> { ["contradictor", "hub_explorer", "what_if"] }
 
+// GeistFabrik preprocesses vault calls once per loaded grammar. Repeated
+// requests reuse these sampled values and advance the same expansion stream.
+pub struct Expansion { priv grammar: Grammar, priv random: rotefabrik.rng.Rng }
+
 pub fn bundled(grammar_dir: str, id: str, pools: Pools, seed: u64, mut stream: rotefabrik.rng.Rng)
     -> Vec<rotefabrik.sdk.Suggestion> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, Error } {
+    let streams: Map<str,Expansion> = Map.new()
+    bundled_next(grammar_dir,id,pools,seed,mut stream,mut streams)?
+}
+
+pub fn bundled_next(grammar_dir: str, id: str, pools: Pools, seed: u64, mut stream: rotefabrik.rng.Rng,
+    mut streams: Map<str,Expansion>)
+    -> Vec<rotefabrik.sdk.Suggestion> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, Error } {
     if id != "contradictor" && id != "hub_explorer" && id != "what_if" { fail .Unknown }
-    let data = std.sys.Fs.read_regular_bounded_nofollow("$grammar_dir/$id.yaml", 1048576)?
-    let source = data.to_str()?
-    let compiled = load(source, pools, mut stream)?
-    if compiled.id != id { fail .Contract }
-    generate(compiled, seed)?
+    let state = match streams.remove(id) {
+        .Some(saved) => move saved,
+        .None => {
+            let data = std.sys.Fs.read_regular_bounded_nofollow("$grammar_dir/$id.yaml", 1048576)?
+            let grammar = load(data.to_str()?, pools, mut stream)?
+            if grammar.id != id { fail .Contract }
+            Expansion { grammar, random: expansion_rng(id,seed) }
+        }
+    }
+    let rows = generate(state.grammar,mut state.random)?
+    streams.insert(id.clone(),move state)
+    rows
 }
 
 pub fn one(grammar_dir: str, id: str, notes: Vec<rotefabrik.notes.Note>,

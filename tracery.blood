@@ -161,15 +161,23 @@ priv fn refs(text: str) -> Vec<str> {
 
 pub fn suggest(source: str, pools: Pools, seed: u64, mut stream: rotefabrik.rng.Rng)
     -> Vec<rotefabrik.sdk.Suggestion> fails { Error } {
-    generate(load(source, pools, mut stream)?, seed)?
+    let grammar = load(source, pools, mut stream)?
+    let random = expansion_rng(grammar.id, seed)
+    generate(grammar, mut random)?
 }
 
-priv fn generate(g: Grammar, seed: u64) -> Vec<rotefabrik.sdk.Suggestion> fails { Error } {
+// Pool sampling uses the session stream. Expansion has one stream per
+// grammar, independent of later draws by other generators.
+priv fn expansion_rng(id: str, seed: u64) -> rotefabrik.rng.Rng {
+    let key = std.crypto.sha256("$seed:$id")
+    let input = std.bytes.Reader.new(key)
+    rotefabrik.rng.seeded(input.u64_be() ?? 0)
+}
+
+priv fn generate(g: Grammar, mut random: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> fails { Error } {
     let results: Vec<rotefabrik.sdk.Suggestion> = []
     if g.empty { return results }
-    let key = std.crypto.sha256("$seed:${g.id}")
-    let input = std.bytes.Reader.new(key)
-    let random = rotefabrik.rng.seeded(input.u64_be() ?? 0)
     let remaining = 10000u64
     let cost = 0u64
     let seen: Set<str> = Set.new()
