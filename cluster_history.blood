@@ -10,7 +10,7 @@ pub struct Settings {
 }
 
 pub fn policy(config: Settings) -> str {
-    "clusters-v1/${std.json.encode(config)}"
+    "clusters-v2/${std.json.encode(config)}"
 }
 
 pub struct Change {
