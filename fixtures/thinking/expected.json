@@ -1,0 +1,33 @@
+[
+  {
+    "geist_id": "assumption_challenger",
+    "text": "In [[River law]] you wrote \"Clearly the river floods the orchard when rain falls upstream\", while [[Orchard floods]] (semantically similar) hedges: \"Perhaps the river floods the orchard when rain falls upstream\". What is the certainty in [[River law]] resting on?",
+    "notes": [
+      "River law",
+      "Orchard floods"
+    ]
+  },
+  {
+    "geist_id": "assumption_challenger",
+    "text": "[[River law]] makes causal claims but has few links to supporting notes. What evidence or reasoning supports these cause-effect relationships?",
+    "notes": [
+      "River law"
+    ]
+  },
+  {
+    "geist_id": "concept_drift",
+    "text": "You've rewritten [[Field journal]] since your session on 2024-01-02. Of its current neighbours, the edits moved it most toward [[River law]]. What were you reaching for?",
+    "notes": [
+      "Field journal",
+      "River law"
+    ]
+  },
+  {
+    "geist_id": "scale_shifter",
+    "text": "[[Millhouse]] is very specific and concrete. What if you zoomed out? [[Millwrights]] might provide a broader framework for understanding what makes this case interesting.",
+    "notes": [
+      "Millhouse",
+      "Millwrights"
+    ]
+  }
+]

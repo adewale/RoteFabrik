@@ -1,0 +1,1 @@
+The mill beside the river uses water power to turn the wheel and grind grain. A theory, principle and framework explain how the river drives the wheel to turn the grain into flour. Small changes to the flow of water change the speed of the wheel.
