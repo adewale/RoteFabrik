@@ -175,7 +175,9 @@ async function main(){
   const g=measure(gf,false),r=measure(rf,true)
   const endpoints=gf.source.get('pyproject.toml').split('[project.scripts]\n')[1].split('\n[')[0]
   g.consoleNames=[...endpoints.matchAll(/^(\S+) = "geistfabrik.cli:main"/gm)].map(m=>m[1]).sort()
-  r.releaseExecutables=[...rf.source.get('tools/build').matchAll(/ -o build\/([\w-]+)$/gm)].map(m=>m[1]).sort()
+  // The ordinary and guarded branches both produce build/rf.
+  const targets = [...rf.source.get('tools/build').matchAll(/ -o build\/([\w-]+)$/gm)]
+  r.releaseExecutables = [...new Set(targets.map(m => m[1]))].sort()
   const comparison={}
   function compare(name,a,b){
     comparison[name]={gf:a,rf:b,delta:b-a,pct:a?Number(((b/a-1)*100).toFixed(1)):null}
