@@ -10,7 +10,7 @@ The check starts with twelve notes in a disposable vault. It verifies two six-no
 
 ## Scale regressions
 
-Run the first command for a quick check of four sensitive distance comparisons. The second encodes all 5,001 generated notes once and also verifies every assignment on five nested populations.
+Run the first command for a quick check of four sensitive distance comparisons. The second independently encodes each of five nested populations up to 5,001 notes and verifies every assignment.
 
 ```sh
 tools/check-cluster-scale /path/to/all-MiniLM-L6-v2 --pairs
@@ -38,6 +38,18 @@ SELECT json_group_array(member ORDER BY pos) AS assignments FROM members
 This projection compares the membership observable from saved labels. Each distinct label gets the one-based position of its first member. Noise gets zero. Label reuse in an unrelated vault could collapse distinct groups. For these fixtures compare labels, paths, vectors and full CLI replies separately using the [scale protocol](../benchmarks/scale/README.md). The full probe encodes each prefix independently because batch padding can change a vector. The short `--pairs` probe has different neighbors in each batch and serves only as a quick regression. Neither probe measures performance.
 
 At 10,000 notes, two distinct groups had the same displayed label, `museum log, records, group, field`. An independent replay of the tree on the reference vectors found 291 groups with 290 distinct labels. The [database checks](../benchmarks/scale/compare-index.cjs) compare membership under the 290 observable labels. They cannot resolve the two groups that share a label. See the [failed comparison](../benchmarks/qualification/large-v2/README.md) for the two notes whose assignment changed.
+
+### Checking a reused label
+
+The 78 notes with the shared label formed a connected subtree in a separate reconstruction of the mutual-reachability tree from GeistFabrik's saved semantic vectors. Its 77 internal edges had a unique longest edge between Field 04875 and Field 03147 (distance 0.2441190469). The closest outside edge was at 0.2452846344. Cutting the longest internal edge separated six paths from the other 72. We checked the same six paths in each of the three [corrected runs](../benchmarks/qualification/large/README.md). This is a regression fixture derived from the reconstructed tree. GeistFabrik stores the shared label and configuration without the numeric cluster ID.
+
+To reproduce the expected partition digest, use the SQL above on the 10,000-note reference database, replacing `PARTITION BY label` with this expression, which separates those six positions before computing the first member.
+
+```sql
+PARTITION BY label, (pos IN (159,1011,3147,8139,8535,8835))
+```
+
+The resulting SHA-256 is `d6ddc8e1b2db511a3189277eabb5c6251c1ccd96409af3170819de3155272819`. The [preview verifier](../benchmarks/scale/check-preview.cjs) computes the candidate digest independently from RoteFabrik's numeric layout IDs, maps each ID to its first member and checks the label for each path. Its recorded collision lists the smaller group using the same one-based positions.
 
 ## API
 

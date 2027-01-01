@@ -70,14 +70,10 @@ console.log('Verified legacy measurements and rejected '+controls+' damaged repo
 // and must not be mistaken for a compatibility failure or filtered out.
 function largeControl(){
   const notes=10000,bytes=2066823
-  const ids=readFileSync(join(__dirname,'../../fixtures/invocations/ids'),'utf8').trimEnd().split('\n')
-  const counts=ids.map(id=>id==='link_density_analyser'?3:1)
-  counts[0]=0
-  const raw=counts.reduce((a,b)=>a+b,0)
-  const stages=['boundary','quality','novelty','diversity'].map((name,i)=>({
-    name,input:raw-i,output:raw-i-1,rejected:1
-  }))
-  const registry={ids,counts,executed:45,produced:44,empty:1,raw,filtered:raw-4,selected:5,graph:3,stages,equal:true}
+  // Use the observed registry inventory from the failed run in this
+  // synthetic report. Its reference and transcripts were valid.
+  const {registry}=JSON.parse(readFileSync(join(__dirname,'large-v2/evidence.json'),'utf8'))[0]
+  const {raw}=registry
   const heads=name=>[original[name].split('\n')[0]]
   const samples=heads('samples.csv'),sizes=heads('databases.csv'),deltas=heads('deltas.csv')
   const rows={cold:5,repeat:5,raw,full:registry.filtered,graph:3}
@@ -86,7 +82,9 @@ function largeControl(){
   for(const b of blocks){
     Object.assign(b,{sample:String(notes),notes,bytes,registry,
       input:'fd6dc1b31c60b5eef3e1aff4a546d57ff21d19a75c9b4bc35111615a0c63cc7e'})
-    const {index,vectors}=b.database
+    const {index,vectors,groups}=b.database
+    Object.assign(groups,{gf:290,rf:290,gfAssigned:7599,rfAssigned:7599,
+      sameMembers:290,sameMembersAndLabel:290})
     index.gf.notes=index.rf.notes=notes
     index.gf.tags=index.rf.tags=notes
     index.gf.links=index.rf.links=18654
@@ -152,6 +150,31 @@ reject(b=>{b.phases.full.rows.matched--},large,true)
 reject(b=>{b.bytes--},large,true)
 reject((b,d)=>cell(d,'deltas.csv',3,7,'30'),large,true)
 reject((b,d)=>cell(d,'samples.csv',5,5,'raw'),large,true)
+// Coordinated mutations must fail even when all three repetitions agree.
+reject((_,d,all)=>all.forEach(b=>Object.assign(b.database.groups,
+  {gf:289,rf:289,sameMembers:289,sameMembersAndLabel:289})),large,true)
+reject((_,d,all)=>all.forEach(b=>Object.assign(b.database.groups,
+  {gfAssigned:7598,rfAssigned:7598})),large,true)
+reject((_,d,all)=>all.forEach(b=>{
+  b.registry.filtered--
+  const last=b.registry.stages.at(-1)
+  last.output--
+  last.rejected++
+  Object.assign(b.phases.full.rows,{gf:31,rf:31,matched:31})
+}),large,true)
+reject((_,d,all)=>all.forEach(b=>{
+  b.registry.counts[2]++
+  b.registry.raw++
+  b.registry.stages[0].input++
+  b.registry.stages[0].rejected++
+  Object.assign(b.phases.raw.rows,{gf:51,rf:51,matched:51})
+}),large,true)
+reject((_,d,all)=>all.forEach(b=>{
+  const counts=b.registry.counts
+  const saved=counts[0]
+  counts[0]=counts[2]
+  counts[2]=saved
+}),large,true)
 assert.throws(()=>load(large))
 assert.throws(()=>load(original,true))
 console.log('Both profiles verified. Kept slow samples and rejected '+controls+' damaged reports in total.')

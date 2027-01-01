@@ -7,7 +7,7 @@ const {join} = require('node:path')
 const inventories = [
   {notes:4096,first:'gf',bytes:845516,groups:99,input:'a94093619b42af96a1f82e6cb6e25077447ed136a7ba91c3e0ef8df789334d95'},
   {notes:5001,first:'rf',bytes:1032840,groups:98,input:'39cf7536c4f6e2d0e7714d1ca8c659fb05b8559fd729a9b6fc56e4ca2ed095ab'},
-  {notes:10000,first:'gf',bytes:2066823,input:'fd6dc1b31c60b5eef3e1aff4a546d57ff21d19a75c9b4bc35111615a0c63cc7e'}
+  {notes:10000,first:'gf',bytes:2066823,groups:290,assigned:7599,input:'fd6dc1b31c60b5eef3e1aff4a546d57ff21d19a75c9b4bc35111615a0c63cc7e'}
 ]
 const samplesHeader = 'sample,notes,rep,first,engine,phase,elapsed_ms,maxrss_kib,user_s,sys_s,status'
 const dbHeader = 'sample,rep,first,gf_bytes,rf_bytes'
@@ -31,7 +31,7 @@ function csv(text,header,count){
   })
 }
 
-function checkDatabase(db,{notes,groups}){
+function checkDatabase(db,{notes,groups,assigned}){
   assert.equal(db.day,'2026-01-31')
   const {index:i,vectors:v,groups:g}=db
   // tools/scale-vault adds one tag per file, six links every tenth
@@ -49,7 +49,8 @@ function checkDatabase(db,{notes,groups}){
     if(g[engine]===0) assert.equal(g[engine+'Assigned'],0)
   }
   assert(g.gf>0,'Missing reference labels')
-  if(groups!==undefined) assert.equal(g.gf,groups)
+  assert.equal(g.gf,groups)
+  if(assigned!==undefined) assert.equal(g.gfAssigned,assigned)
   integer(i.sharedPaths,0,notes)
   for(const key of ['fields','orderedLinks','orderedTags']) integer(i[key],0,i.sharedPaths)
   const sameIndex=i.fields===notes && i.orderedLinks===notes && i.orderedTags===notes
@@ -72,7 +73,7 @@ function checkDatabase(db,{notes,groups}){
 function checkRows(rows,phase,large){
   integer(rows.gf)
   integer(rows.rf)
-  const expected={cold:5,repeat:5,graph:3,...(large?{}:{raw:50})}
+  const expected={cold:5,repeat:5,graph:3,raw:50,...(large?{full:32}:{})}
   if(Object.hasOwn(expected,phase)) assert.equal(rows.gf,expected[phase])
   digest(rows.gfDigest)
   digest(rows.rfDigest)
@@ -206,6 +207,14 @@ function checkPairs(read,large=false){
       }
       if(large){
         require('../scale/registry.cjs').validateRegistry(b.registry)
+        // The fixed 10k reference run has a known result for every ID in
+        // fixtures/invocations/ids. Repetition alone cannot prove coverage.
+        assert.deepEqual(b.registry.counts,[
+          0,0,3,2,0,1,2,0,0,1,3,0,0,1,0,
+          3,0,3,0,3,0,2,3,1,0,3,0,1,0,0,
+          0,3,1,0,2,3,1,0,1,0,0,3,1,0,3
+        ],'Unexpected reference generator counts')
+        assert.deepEqual(b.registry.stages.map(s=>s.output),[50,50,50,32])
         for(const [name,phase] of Object.entries({raw:'raw',filtered:'full',selected:'cold',graph:'graph'})){
           assert.equal(b.registry[name],b.phases[phase].rows.gf,'Unexpected '+name+' count')
         }

@@ -47,15 +47,22 @@ function verify(read) {
     }
     assert.deepEqual(s,p.postAudit,'Explanation changed stored state')
     assert.deepEqual(s,preview[0].postTiming,'Preview state changed across repetitions')
-    assert.deepEqual([b.database.groups.gf,b.database.groups.gfAssigned],[290,7599])
-    assert.deepEqual([b.registry.produced,b.registry.empty,b.registry.raw,b.registry.filtered],[24,21,50,32])
+    // The reference stores only labels. The smaller group below comes
+    // from a separate tree reconstruction on reference vectors. See
+    // docs/clusters.md for the independent partition digest calculation.
+    assert.deepEqual(s.rfLayout,{
+      groups:291,labels:290,
+      collisions:[{label:'museum log, records, group, field',sizes:[6,72],
+        smaller:[[159,1011,3147,8139,8535,8835]]}],
+      partition:'d6ddc8e1b2db511a3189277eabb5c6251c1ccd96409af3170819de3155272819'
+    },'Unexpected partition behind the stored labels')
     assert(Number.isSafeInteger(s.exactSemantic) && s.exactSemantic>=0 && s.exactSemantic<=s.vectors)
     assert.deepEqual([s.notes,s.vectors,s.sessions,s.disabled,s.failures,s.suggestionsSaved],
       [b.notes,b.notes,1,0,0,0])
-    for(const key of ['terms','termDocuments','occurrences','gfStatuses','rfStatuses','rfAttempts'])
+    assert.deepEqual([s.terms,s.termDocuments,s.occurrences],[428,286646,319954])
+    for(const key of ['gfStatuses','rfStatuses','rfAttempts'])
       assert(Number.isSafeInteger(s[key]) && s[key]>=0)
-    assert(s.terms>0 && s.termDocuments>=s.notes && s.termDocuments>=s.terms && s.occurrences>=s.termDocuments)
-    assert.match(s.digest,/^[a-f0-9]{64}$/)
+    assert.equal(s.digest,'f7e31f4b6c708534636e1c2323a7923a04c5927960cbbbe239c3245122b082a1')
   }
   const build=json('build')
   assert.equal(build.geistfabrik,reference)
@@ -130,12 +137,16 @@ function collect(dir,statusFile,dest,replay) {
 
 function selfTest(read) {
   verify(read)
+  const allSnapshots=edit=>p=>p.forEach(b=>[b.postTiming,b.postAudit].forEach(edit))
   const cases=[
     ['status',s=>s.exit_code=1],['status',s=>s.command='other'],
     ['status',s=>s.signal=15],['status',s=>s.elapsed_ms=1],
     ['status',s=>s.argv=['private-path']],
     ['preview',p=>p.pop()],['preview',p=>p[0].postAudit.suggestionsSaved=1],
     ['preview',p=>p[1].discovery.creationBurst.titles.reverse()],
+    ['preview',allSnapshots(s=>s.rfLayout.collisions[0].smaller[0][0]++)],
+    ['preview',allSnapshots(s=>s.rfLayout.partition='a'.repeat(64))],
+    ['preview',allSnapshots(s=>s.termDocuments--)],
     ['preview',p=>p.reverse()],['build',b=>b.sha256.weights='0'.repeat(64)]
   ]
   for(const [file,change] of cases){

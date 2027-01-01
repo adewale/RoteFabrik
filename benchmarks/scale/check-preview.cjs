@@ -100,6 +100,44 @@ function checkTables(db,tables,n){
   for(const table of tables) assert.equal(count(db,table),n,'Wrong row count for '+table)
 }
 
+// cluster_plan labels follow first occurrence of a non-noise ID in path
+// order. A label is not a unique cluster key. Keep the smaller memberships
+// when names collide so the pinned workload can check the ambiguous split.
+function layoutSummary(r,sources) {
+  const {ids,labels}=JSON.parse(r.prepare('SELECT layout FROM cluster_plan WHERE day=?').get(day).layout)
+  assert(Array.isArray(ids) && ids.length===sources.length && Array.isArray(labels),'Invalid layout size')
+  const rows=r.prepare('SELECT path,label FROM session_vectors LEFT JOIN cluster_labels USING(day,path) WHERE day=? ORDER BY path').iterate(day)
+  const groups=new Map(),byLabel=new Map(),canonical=[]
+  for(const [i,{path}] of sources.entries()) {
+    const row=rows.next().value,id=ids[i]
+    assert(row?.path===path && Number.isSafeInteger(id) && id>=-1,'Invalid layout row')
+    if(id===-1){
+      assert.equal(row.label,null,'Noise has a label')
+      canonical.push(0)
+      continue
+    }
+    if(!groups.has(id)){
+      const label=labels[groups.size]
+      assert(typeof label==='string' && label.length,'Missing layout label')
+      const group={label,first:i+1,members:[]}
+      groups.set(id,group)
+      if(!byLabel.has(label))byLabel.set(label,[])
+      byLabel.get(label).push(group)
+    }
+    const group=groups.get(id)
+    assert.equal(group.label,row.label,'Layout and stored label disagree')
+    group.members.push(i+1)
+    canonical.push(group.first)
+  }
+  assert.equal(groups.size,labels.length,'Extra layout labels')
+  const collisions=[]
+  for(const [label,list] of byLabel)if(list.length>1){
+    list.sort((a,b)=>a.members.length-b.members.length)
+    collisions.push({label,sizes:list.map(g=>g.members.length),smaller:list.slice(0,-1).map(g=>g.members)})
+  }
+  return {groups:groups.size,labels:byLabel.size,collisions,partition:sha(JSON.stringify(canonical))}
+}
+
 function compare(g,r,sources) {
   for(const db of [g,r]){
     assert.deepEqual(db.prepare('PRAGMA integrity_check').all().map(row=>row.integrity_check),['ok'])
@@ -187,6 +225,7 @@ function compare(g,r,sources) {
   // Successful status records are implementation-specific. Expose their
   // counts while requiring zero failures and no disabled generators.
   return {notes,terms:docs.size,termDocuments,occurrences,sessions:1,vectors:notes,exactSemantic,
+    rfLayout:layoutSummary(r,sources),
     gfStatuses:count(g,'geist_status'),rfStatuses:count(r,'status'),rfAttempts:count(r,'attempts'),
     failures:0,disabled:0,suggestionsSaved:0,digest:digest.digest('hex')}
 }
@@ -230,6 +269,8 @@ function selfTest(dir) {
     const [g,r]=dbs
     compare(g,r,sources)
     const tests=[
+      [r,"UPDATE cluster_plan SET layout=json_remove(layout,'$.ids[0]')",/Invalid layout size/],
+      [r,"UPDATE cluster_plan SET layout=json_set(layout,'$.labels[0]','wrong')",/Layout and stored label disagree/],
       [g,"UPDATE notes SET content=content||'x'",/Wrong reference content/],
       [r,"UPDATE notes SET body=body||'x'",/Different stored body/],
       [r,"UPDATE projections SET metadata=json_set(metadata,'$.created_us',1)",/Wrong created date/],
