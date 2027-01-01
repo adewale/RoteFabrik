@@ -1,0 +1,92 @@
+namespace rotefabrik.encoder_probe
+
+// This command compares independently captured F32 blobs with a fresh
+// inference run. Use f64 for diagnostics so rounding here is much smaller
+// than the f32 differences being measured.
+priv fn product(a: [f32], b: [f32]) -> f64 {
+    let total = 0.0f64
+    for j in 0..a.len() { total += a[j].to_f64() * b[j].to_f64() }
+    total
+}
+
+priv fn cosine(a: [f32], b: [f32]) -> f64 {
+    product(a, b) / std.f64.sqrt(product(a, a) * product(b, b))
+}
+
+priv fn compare(got: Vec<Vec<f32>>, reference: Vec<Vec<f32>>) -> bool
+    needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let lowest = 1.0f64
+    let largest = 0.0f64
+    let pairs = 0u64
+    let threshold_changes = 0u64
+    let order_changes = 0u64
+    for i in 0..got.len() {
+        if got[i].len() != 384 || reference[i].len() != 384 { return false }
+        let norm = product(got[i], got[i])
+        let expected_norm = product(reference[i], reference[i])
+        if !std.f64.is_finite(norm) || !std.f64.is_finite(expected_norm) ||
+            std.f64.abs(norm - 1.0) > 0.00001 || std.f64.abs(expected_norm - 1.0) > 0.00001 {
+            return false
+        }
+        lowest = std.num.min(lowest, cosine(got[i], reference[i]))
+        for j in 0..384u64 {
+            largest = std.num.max(largest, std.f64.abs(got[i][j].to_f64() - reference[i][j].to_f64()))
+        }
+        let predicted: Vec<f64> = []
+        let expected: Vec<f64> = []
+        for j in 0..got.len() {
+            predicted.push(cosine(got[i], got[j]))
+            expected.push(cosine(reference[i], reference[j]))
+            if j > i {
+                pairs += 1
+                for cutoff in [0.3f64, 0.5f64, 0.85f64] {
+                    if (predicted[j] >= cutoff) != (expected[j] >= cutoff) { threshold_changes += 1 }
+                }
+            }
+        }
+        // Compare every pair in each query's ranking, excluding the query
+        // itself. A tie orders the earlier path first in either list.
+        for j in 0..got.len() {
+            if j == i { continue }
+            for k in j + 1..got.len() {
+                if k == i { continue }
+                if (predicted[j] >= predicted[k]) != (expected[j] >= expected[k]) { order_changes += 1 }
+            }
+        }
+    }
+    std.sys.Stdio.write_out("rows=${got.len()} min_cosine=$lowest max_abs_error=$largest pairs=$pairs order_changes=$order_changes threshold_changes=$threshold_changes\n")?
+    lowest >= 0.99999 && largest <= 0.0001 && order_changes == 0 && threshold_changes == 0
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs }
+    fails { std.sys.IoError, std.NotFound, std.Malformed, std.json.Bad, rotefabrik.minilm.InvalidWeights,
+            rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding } {
+    let args = std.os.args()
+    if args.len() != 1 {
+        std.sys.Stdio.eprintln("usage: tools/check-encoder /path/to/all-MiniLM-L6-v2")
+        return 2
+    }
+    let paths = std.json.decode<Vec<str>>(std.sys.Fs.read_text("fixtures/embeddings/paths.json")?)?
+    if paths.len() != 21 { return 1 }
+    let texts: Vec<str> = []
+    let vectors: Vec<Vec<f32>> = []
+    for i in 0..paths.len() {
+        let text = std.sys.Fs.read_regular_bounded("fixtures/mara-01/input/${paths[i]}", 1048576)?.to_str()?
+        texts.push(move text)
+        let bytes = std.sys.Fs.read_regular_bounded("fixtures/embeddings/$i.f32", 1536)?
+        if bytes.len() != 1536 { return 1 }
+        let expected: Vec<f32> = []
+        for j in 0..384u64 { expected.push(std.f32.from_bits(std.bytes.load_u32_le(bytes, 4 * j))) }
+        vectors.push(move expected)
+    }
+    let dir = args[0]
+    let start = std.perf.now_ns()
+    let weights = rotefabrik.minilm.load_weights("$dir/model.safetensors")?
+    let tok = rotefabrik.wordpiece.load_tokenizer("$dir/tokenizer.json")?
+    let loaded = std.perf.now_ns()
+    let output = rotefabrik.encoder.encode_batch(weights, tok, texts)?
+    let done = std.perf.now_ns()
+    let peak = std.perf.peak_rss_bytes() ?? 0
+    std.sys.Stdio.write_out("load_ms=${(loaded - start) / 1000000} encode_ms=${(done - loaded) / 1000000} peak_rss_bytes=$peak\n")?
+    if compare(output, vectors)? { 0 } else { 1 }
+}
