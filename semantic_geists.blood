@@ -1,0 +1,126 @@
+namespace rotefabrik.semantic_geists
+
+// Built-in geists adapted from GeistFabrik (fixtures/GEISTFABRIK-LICENSE).
+pub fn ids() -> Vec<str> {
+    ["attention_shift", "cluster_mirror", "surprisal"]
+}
+
+priv fn suggestion(id: str, text: str, refs: Vec<str>) -> rotefabrik.sdk.Suggestion {
+    rotefabrik.sdk.Suggestion { geist_id: id.clone(), text: text.clone(), notes: refs.clone() }
+}
+
+priv fn links(items: Vec<str>) -> str {
+    let values: Vec<str> = []
+    for name in items { values.push("[[$name]]") }
+    std.text.join(values, ", ")
+}
+
+priv fn mirror(notes: Vec<rotefabrik.notes.Note>, vectors: Vec<Vec<f32>>,
+    groups: Vec<rotefabrik.clusters.Cluster>, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion>
+    fails { rotefabrik.clusters.Invalid, rotefabrik.semantic.InvalidVector } {
+    if groups.len() < 2 { return [] }
+    let refs: Vec<str> = []
+    let lines: Vec<str> = []
+    for i in rotefabrik.rng.sample(mut stream, groups.len(), 3) {
+        let names: Vec<str> = []
+        for p in rotefabrik.clusters.representatives(groups[i], vectors)? {
+            if p >= notes.len() { fail rotefabrik.clusters.Invalid.Population }
+            names.push(notes[p].link_text.clone())
+            refs.push(notes[p].link_text.clone())
+        }
+        lines.push("${groups[i].formatted}\n→ ${links(names)}")
+    }
+    lines.push("What do these clusters remind you of?")
+    [suggestion("cluster_mirror", std.text.join(lines, "\n\n"), refs)]
+}
+
+priv fn first_three(paths: Vec<str>, names: Map<str, str>) -> Vec<str> {
+    let refs: Vec<str> = []
+    for i in 0..std.num.min(3u64, paths.len()) {
+        if names.get_view(paths[i]) is .Some(label) { refs.push(label.to_owned()) }
+    }
+    refs
+}
+
+priv fn shifts(notes: Vec<rotefabrik.notes.Note>, changes: Map<str, rotefabrik.clusters.Change>,
+    mut stream: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> {
+    let names: Map<str, str> = Map.new()
+    for n in notes { let _ = names.insert(n.path.clone(), n.link_text.clone()) }
+    let paths = changes.keys_view().to_vec()
+    paths.sort()
+    let candidates: Vec<rotefabrik.sdk.Suggestion> = []
+    for path in paths {
+        let .Some(change) = changes.get_view(path) else { continue }
+        if change.churn <= 0.6 { continue }
+        let .Some(name) = names.get_view(path) else { continue }
+        let before = first_three(change.departed, names)
+        let after = first_three(change.arrived, names)
+        if before.is_empty() || after.is_empty() { continue }
+        let refs: Vec<str> = [name.to_owned()]
+        for name_part in before { refs.push(name_part.clone()) }
+        for name_part in after { refs.push(name_part.clone()) }
+        let text = "The measured neighbour set for [[$name]] changed. Old neighbours: ${links(before)}. New neighbours: ${links(after)}. What, if anything, do the source notes reveal?"
+        candidates.push(suggestion("attention_shift", text, refs))
+    }
+    if candidates.is_empty() { return [] }
+    let chosen = rotefabrik.rng.sample(mut stream, candidates.len(), 1)[0]
+    [candidates[chosen].clone()]
+}
+
+priv fn surprise(notes: Vec<rotefabrik.notes.Note>, vectors: Vec<Vec<f32>>,
+    ids: Vec<u64>, mut stream: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion>
+    fails { rotefabrik.semantic.InvalidVector } {
+    let rows: Vec<Vec<f32>> = []
+    for i in ids { rows.push(vectors[i].clone()) }
+    let index = rotefabrik.semantic.prepare(rows)?
+    let scores = index.surprisal()?
+    let best: Vec<u64> = []
+    for i in 0..scores.len() {
+        if count_words(notes[ids[i]].body) < 50 { continue }
+        best.insert_top_k(i, 5) { a, b => scores[a] > scores[b] || (scores[a] == scores[b] && a < b) }
+    }
+    if best.is_empty() { return [] }
+    let key = best[rotefabrik.rng.sample(mut stream, best.len(), 1)[0]]
+    let title = notes[ids[key]].link_text
+    let nearby: Vec<str> = []
+    let refs: Vec<str> = [title.clone()]
+    for hit in index.nearest(key, 3)? {
+        let name = notes[ids[hit.index]].link_text
+        nearby.push(name.clone())
+        refs.push(name.clone())
+    }
+    if nearby.is_empty() { return [] }
+    let questions = ["Is it a seed of new thinking, or a stray thought?",
+        "What does it know that the others don't?", "What's it doing in your vault?"]
+    let q = questions[rotefabrik.rng.sample(mut stream, questions.len(), 1)[0]]
+    let text = "[[$title]] doesn't quite fit. Its neighbours are ${links(nearby)}, but it says something different. $q"
+    [suggestion("surprisal", text, refs)]
+}
+
+pub fn one(id: str, notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
+    day: std.time.Date, mut stream: rotefabrik.rng.Rng, directory: str, model: str,
+    vectors: Vec<Vec<f32>>, excluded: Vec<str> = ["Templates/"]) -> Vec<rotefabrik.sdk.Suggestion>
+    needs { std.sys.Fs }
+    fails { rotefabrik.clusters.Invalid, bsqlite.Error, std.sys.IoError, std.Malformed,
+            std.json.Bad, std.NotFound, rotefabrik.minilm.InvalidWeights,
+            rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding,
+            rotefabrik.semantic.InvalidVector } {
+    if notes.len() != vectors.len() { fail rotefabrik.clusters.Invalid.Population }
+    let allowed = graph.eligible.clone()
+    for i in allowed { if i >= notes.len() { fail rotefabrik.clusters.Invalid.Population } }
+    allowed.sort_by { a, b => notes[a].path.cmp(notes[b].path) }
+    if id == "cluster_mirror" {
+        let config = rotefabrik.clusters.Settings { excluded: excluded.clone() }
+        let groups = rotefabrik.clusters.classify(directory, model, notes, vectors, allowed, day, config)?
+        return mirror(notes, vectors, groups, mut stream)?
+    }
+    if id == "attention_shift" {
+        let eligible: Vec<rotefabrik.notes.Note> = []
+        for i in allowed { eligible.push(notes[i].clone()) }
+        let changes = rotefabrik.clusters.history(directory, eligible, day)?
+        return shifts(eligible, changes, mut stream)
+    }
+    if id == "surprisal" { return surprise(notes, vectors, allowed, mut stream)? }
+    []
+}
