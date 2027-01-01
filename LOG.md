@@ -85,3 +85,5 @@ RF-110 in review at 8e9c3de. Storage reviewer verified thresholds, medians and o
 RF-145 claimed by coordinator from 35f59d5 on rf/145-cli. Own cli*.blood, tools/build, tools/check-preview. Check in at first green example or 30 minutes.
 
 RF-055 claimed by coordinator from d41c191 on rf/055-kepano. Own notes*.blood, sync.blood, fixtures/kepano and tools/check-kepano. Check in at first green example or 30 minutes.
+
+RF-145 in review at 2e5c658. Inference reviewer found a session-diff race between reads. Added storage/diff.blood to the claim, changed to a single query and rechecked. Raw preview, opt-in write and replay passed on the nine-note vault.
