@@ -3,6 +3,8 @@
 set -euo pipefail
 gf=$(realpath "$1")
 bin=$(realpath "$2")
+current=
+if [[ -n ${GF_LARGE_REPORT:-} ]]; then current=$(realpath "$GF_LARGE_REPORT"); fi
 mkdir "$3"
 d=$(realpath "$3")
 cd "$(dirname "$0")"
@@ -38,7 +40,13 @@ for profile in smoke standard large dated_cohorts observed_additions large-prefi
             program=$bin/probe
             if [[ $profile == large ]]; then
                 oracle=$d/large-triples.json
-                xzcat "$ref/word_burst_bidirectional_large.json.xz" >"$oracle"
+                if [[ -n $current ]]; then
+                    cp "$current" "$oracle"
+                    test "$(jq -r .harness_sha256 "$oracle")" = "$(sha256sum "$gf/scripts/benchmark_temporal_geists.py" | cut -d " " -f1)"
+                    test "$(jq -r .manifest_sha256 "$oracle")" = "$(jq -r .manifest_sha256 "$inventory")"
+                else
+                    xzcat "$ref/word_burst_bidirectional_large.json.xz" >"$oracle"
+                fi
             fi
             ;;
     esac

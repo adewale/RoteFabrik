@@ -14,6 +14,8 @@ const verified=manifest(inventoryProfile,stream,source,read(inventory).manifest_
 const steps=prefix?verified.slice(0,2):verified
 assert.equal(steps.length,report.snapshots.length)
 assert.deepEqual(report.errors,[])
+if(report.manifest_sha256)assert.equal(report.manifest_sha256,read(inventory).manifest_sha256)
+if(report.stable_meaning_changes)assert.deepEqual(report.stable_meaning_changes,[])
 if(narrative){assert.equal(report.mode,profile);assert.equal(report.ngram_max,3)}
 else {assert.equal(report.initial_notes,({smoke:128,standard:1000,large:10000})[inventoryProfile]);assert.equal(report.ngram_max,profile==='large'?3:2)}
 const root=path.join(out,'vault')

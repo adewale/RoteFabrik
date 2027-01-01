@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Export verified Blood inputs to a clean pinned GeistFabrik installation.
+# The external reference runs its own unchanged production benchmark.
+set -euo pipefail
+if [[ $# != 3 ]]; then
+  echo "usage: current-reference GF_CHECKOUT GF_INTERPRETER NEW_DIR" >&2
+  exit 2
+fi
+gf=$(realpath "$1")
+case "$2" in /*) interpreter=$2 ;; *) interpreter=$PWD/$2 ;; esac
+test -x "$interpreter"
+test "$(git -C "$gf" rev-parse HEAD)" = ca5ffd26b09b4ad006852ac87ab82192a3d041ae
+test -z "$(git -C "$gf" status --short -- scripts src benchmarks/results)"
+mkdir "$3"
+out=$(realpath "$3")
+cd "$(dirname "$0")"
+export TZ=UTC LC_ALL=C.UTF-8 BLOOD_OFFLINE=1 GEISTFABRIK_OFFLINE=1 HF_HUB_OFFLINE=1
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_WAIT_POLICY=PASSIVE PYTHONHASHSEED=0
+blood build --dev corpora.main -o "$out/corpora"
+"$out/corpora" large >"$out/large.ndjson"
+xzcat "$gf/benchmarks/results/word_burst_lifecycle_repairs/temporal-large-after.json.xz" >"$out/inventory.json"
+node manifest.cjs large "$out/large.ndjson" "$out/inventory.json" "$out/corpus"
+cd "$gf"
+"$interpreter" scripts/benchmark_temporal_geists.py "$out/corpus" "$out/vault" \
+  --ngram-max 3 --output "$out/current-large.json"

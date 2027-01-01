@@ -36,3 +36,15 @@ node benchmarks/corpora/verify.cjs stress "$GF_CHECKOUT/benchmarks/results/word_
 ```
 
 Expect 10,000 files, 46,635,807 bytes and inventory SHA-256 `d361aa39ae4c4db4bad9adc96bb22be50db77d21fec36543bf149b6bf6c8235a`. Freeze inputs and run each engine on its own copy. Close the writer before taking a consistent database copy for analysis.
+
+## Comparing two reference revisions
+
+For the 32-week lexical profile, the bidirectional archive was committed at [f3e11cc](https://github.com/adewale/geist_fabrik/commit/f3e11cc), before lifecycle repairs. Keep its failures visible. To compare the **current pinned** behavior independently, run the reference project's own unchanged benchmark in its installed environment. RoteFabrik, its generators and the offline replay do not use that interpreter. This optional step only runs GeistFabrik itself. The reference's output includes elapsed observations, which vary with machine load. Compare rows, not file hashes across fresh runs.
+
+```sh
+benchmarks/corpora/current-reference "$GF_CHECKOUT" "$GF_CHECKOUT/.venv/bin/python" /tmp/gf-live
+GF_LARGE_REPORT=/tmp/gf-live/current-large.json \
+    benchmarks/corpora/replay "$GF_CHECKOUT" "$PWD/build" /tmp/rf-with-live-reference
+```
+
+This replaces just the large trigram oracle. The runner checks the harness and input manifest hashes. It leaves the other five reports unchanged. The optional historical run and the run against the pinned version answer different questions. Preserve both results.
