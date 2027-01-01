@@ -61,6 +61,7 @@ definition-list candidates are unavailable. These scanners approximate the
 reference regular expressions, especially around nested formatting, unusual
 whitespace, non-ASCII digits, word boundaries and punctuation. The inline-code
 mask reserves U+E000 through U+E00F. Variance uses two-pass binary64 arithmetic,
-which can differ very near an outlier threshold. The core suggestion type
-does not yet carry the uncertainty mapper's factual evidence key. Matching
-both raw captures leaves that history-dependent behaviour unverified.
+which can differ very near an outlier threshold. The CLI saves a factual
+identity for an uncertainty observation and checks the source fingerprint
+before deriving it. [The adversarial check](../tools/check-adversarial)
+covers suppression after one year and visibility in raw mode.

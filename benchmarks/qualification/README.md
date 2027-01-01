@@ -1,0 +1,33 @@
+# Qualification after the first scale study
+
+This directory records separate experiments. Each result applies to the identified binary and procedure. The original [scale study](../../docs/scale.md) remains a record of the earlier version. Its timings do not belong to these results.
+
+## Replaying completed comparisons
+
+The [scale receipt](scale-rc1.json) is a check against the **retained** GeistFabrik CLI results and databases for the five inputs in [the scale archive](../scale/evidence.json). We used a combined candidate built from [748454b](https://github.com/adewale/RoteFabrik/tree/748454b). RoteFabrik reindexed the copied notes and reused prior **RoteFabrik** semantic vectors after signature verification. No reference vectors were injected. A separate fresh 128-note run agreed with the cached result. Running the comparator on the old captures reproduced the original failures.
+
+| Check | Original | Candidate |
+| --- | ---: | ---: |
+| Unfiltered output, exact and ordered | 201/214 | 214/214 |
+| Default selection, exact and ordered | 24/25 | 25/25 |
+| Distinct stored groups by members and label | 114/162 | 162/162 |
+| Semantic vectors within tolerance | 5,926/5,926 | 5,926/5,926 |
+| Calendar components, bitwise per vector | 5,926/5,926 | 5,926/5,926 |
+
+Groups here mean equivalence classes by stored label. Separately formed clusters with the same label cannot be distinguished from those records. This test covers reindexing, selection, filtering and cluster decisions with an existing vector cache. Measure cold computation separately.
+
+Use [the scale procedure](../scale/README.md) to retain complete paired blocks, including source notes, the transcripts and both closed databases. The Git repository contains checksums and summaries, not gigabytes of database copies. Use the same directory enumeration and a fresh output directory on the same type of filesystem. A different model, original capture, path order or input fails the checks.
+
+```sh
+export RF_MODEL=/absolute/path/to/all-MiniLM-L6-v2
+benchmarks/qualification/replay-scale /path/to/retained/blocks "$PWD/build/rf" /path/to/new/results
+```
+
+## Independent checks
+
+- The [term receipt](terms-stored.json) comes from an actual fresh CLI index and query at [4cea6f8](https://github.com/adewale/RoteFabrik/tree/4cea6f8) compared to a detached source database. The [extractor-only check](../corpora/terms/) reached the same counts. The 10,000 files and 10,141,507 path-term frequencies matched exactly. This work tests lexical indexing without model inference in RoteFabrik.
+- The [graph check](graph-state.json) compares fresh live previews of the 128-note input at 748454b with GeistFabrik ca5ffd26. On January 31 the model-backed density preview returned three matching rows. On February 1, after appending one line to Field 00001, both engines abstained on cyclical thinking. Both days retained 128 matching vectors. This is a check on two specific calls, not proof of every historical sequence.
+- The [Mara runs](../corpora/) at 748454b use the two historical modes [dated cohorts](dated_cohorts.json) and [observed additions](observed_additions.json). Both ran all 24 months. Together they matched 1,737 raw rows, 1,648 filtered rows and 240 selections across **144 independently recorded stages**. All 48 saved counts agreed. Reloading RoteFabrik's own saved selections added 48 round-trip checks. The report's `saved` field compares the same selected rows again. The archive did not record independently read-back journal bodies.
+- The [smoke run](smoke.json) at [481d359](https://github.com/adewale/RoteFabrik/tree/481d359) matched 448/448 calls over 32 weeks and 749 projected rows. The earlier run matched 444/448. A noon file created a seasonal thread after the session's midnight cutoff and moved the random stream for three subsequent calls. See [the reproducer](../../season_tests.blood).
+
+The historical comparisons cover visible wording, order and note references. An aggregate match is not a count of successful internal plugin statuses. The earliest receipts predate the explicit `complete` flag. For these we checked the final day count, stage counts, saved counts, executable hashes and exit statuses separately.

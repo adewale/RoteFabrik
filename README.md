@@ -64,6 +64,12 @@ Compatibility covers the [recorded contracts](docs/testing.md) and [measured wor
 
 ## Benchmarks against GeistFabrik
 
+**Compatibility update.** After parser and clustering repairs, a [replay of all five retained vaults](benchmarks/qualification/README.md) matched **214/214 raw suggestions, 25/25 default selections and 162/162 stored label groups**. The replay reused verified RoteFabrik vectors. The two [24-month Mara histories](benchmarks/corpora/README.md) matched at all 144 recorded output stages. The [10,000-file lexical check](benchmarks/corpora/terms/README.md) matched all 10,141,507 path-term counts. These are separate tests with different scopes.
+
+### Original paired measurements
+
+The following table describes the earlier build, before these repairs. Its timings and discrepancies belong together.
+
 RoteFabrik used **67–69% less peak memory** on the first invocation across all five vaults below. Its speed advantage shrank as the synthetic vault grew.
 
 - At **1,024 notes**, the two CLIs effectively tied on the first invocation. RoteFabrik was **4.90× faster** on repeat.
@@ -88,6 +94,8 @@ The [original samples](docs/comparison.md) contained just 9–21 notes. RoteFabr
 [Full scale study](docs/scale.md) · [Raw timings](benchmarks/scale/samples.csv) · [Deltas](benchmarks/scale/deltas.csv) · [Reproduction steps](benchmarks/scale/README.md) · [Port audit](benchmarks/scale/audit.md) · [Platform and plugin checks](docs/portability.md)
 
 ## Verify locally
+
+For a full local run, provide `RF_MODEL` and a detached `RF_IMPORT_MARA_DB` and run [tools/qualify](tools/qualify). See the [separate corpus runner](benchmarks/corpora/README.md) for upstream history checks. All checks run locally.
 
 The developer scripts use shell, awk, jq, GNU core utilities and [EveryState 0.4.14](https://www.npmjs.com/package/everystate/v/0.4.14). Run the model checks with `RF_MODEL` set as above.
 

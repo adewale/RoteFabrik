@@ -85,7 +85,7 @@ and [code-level findings](../benchmarks/scale/audit.md).
 notes the result matched. At 201 with equal times it still matched. Moving
 only N201 from 09:00 to 19:00 UTC on the same day changed both GF suggestions
 and neither RF suggestion. The first GF bridge started at N201, while RF
-still started at N001. RF [drops the time of day](../time_notes.blood#L34-L42)
+still started at N001. That version of RF [dropped the time of day](../time_notes.blood#L34-L42)
 before [selecting 100 recent notes](../paths.blood#L9-L22) above the 200-note
 boundary. A common timestamp in the main grid concealed this difference.
 See the [paired excerpts](../benchmarks/scale/mtime.json).

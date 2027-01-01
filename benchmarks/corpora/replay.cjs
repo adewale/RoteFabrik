@@ -29,9 +29,14 @@ if(narrative){
 }
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 const summary={profile,manifest:read(inventory).manifest_sha256,oracle:digest(fs.readFileSync(oracle)),binary:digest(fs.readFileSync(program)),
-  days:0,passed:0,compared:0,comparisons:{},failures:[]}
+  days:0,passed:0,compared:0,comparisons:{},failures:[],complete:false}
 function project(rows) {
-  return rows.map(({geist_id,text,notes})=>{assert.equal(typeof text,'string');assert(Array.isArray(notes));return {geist_id,text,notes}})
+  return rows.map(({geist_id,text,notes})=>{
+    assert.equal(typeof geist_id,'string')
+    assert.equal(typeof text,'string')
+    assert(Array.isArray(notes)&&notes.every(x=>typeof x==='string'))
+    return {geist_id,text,notes}
+  })
 }
 function compare(date,id,want,got){
   const stat=summary.comparisons[id]??={calls:0,matched:0,rows:0,exact:0}
@@ -46,9 +51,9 @@ function compare(date,id,want,got){
     fs.writeFileSync(path.join(out,date+'-'+id+'.json'),JSON.stringify({expected,actual},null,2))
   }
 }
-function run(args) {
+function run(args,observed) {
   return new Promise((resolve,reject)=>{
-    const p=spawn(program,args,{stdio:['ignore','pipe','pipe']})
+    const p=spawn(program,args,{env:{...process.env,RF_OBSERVED_DAY:observed},stdio:['ignore','pipe','pipe']})
     let stdout='',stderr=''
     p.stdout.setEncoding('utf8').on('data',s=>stdout+=s)
     p.stderr.setEncoding('utf8').on('data',s=>stderr+=s)
@@ -78,17 +83,19 @@ async function replay(){
       assert.equal(expected.exit_code,0)
       assert.deepEqual(expected.execution_log.map(e=>e.geist_id),report.expected_geists)
       assert(expected.execution_log.every(e=>e.status==='success'))
+      assert.equal(expected.saved_count,expected.selected.length)
       const invoke=['invoke',root,'--date',date,'--json']
-      compare(date,'raw',expected.raw,await run([...invoke,'--no-filter']))
-      compare(date,'filtered',expected.filtered,await run([...invoke,'--full']))
-      const emit=await run([...invoke,'--write'])
+      compare(date,'raw',expected.raw,await run([...invoke,'--no-filter'],date))
+      compare(date,'filtered',expected.filtered,await run([...invoke,'--full'],date))
+      const emit=await run([...invoke,'--write'],date)
       compare(date,'selected',expected.selected,emit)
-      const saved=await run(['session',root,'--date',date,'--json'])
+      const saved=await run(['session',root,'--date',date,'--json'],date)
+      assert.equal(saved.length,expected.saved_count)
       compare(date,'saved',expected.selected,saved)
       assert.deepEqual(emit,saved)
       assert.equal(fs.existsSync(path.join(root,'geist journal',date+'.md')),expected.journal_written)
     }else{
-      const results=await run([root,date,profile==='large'?'lexical':'semantic'])
+      const results=await run([root,date,profile==='large'?'lexical':'semantic'],date)
       const want={dated_cohorts:expected.lexical.dated_cohorts.executor,observed_additions:expected.lexical.observed_additions.executor}
       for(const [id,v] of Object.entries(expected.geists))if(id!=='word_burst')want[id]=v
       assert.deepEqual(results.map(r=>r.id).sort(),Object.keys(want).sort())
@@ -103,6 +110,11 @@ async function replay(){
     console.log(date,summary.days,summary.passed,summary.compared)
     fs.writeFileSync(path.join(out,'summary.json'),JSON.stringify(summary,null,2)+'\n')
   }
+  assert.equal(summary.days,steps.length)
+  assert.equal(summary.compared,steps.length*(narrative?4:profile==='large'?2:14))
+  assert.equal(summary.binary,digest(fs.readFileSync(program)),'binary changed during replay')
+  summary.complete=true
+  fs.writeFileSync(path.join(out,'summary.json'),JSON.stringify(summary,null,2)+'\n')
   if(summary.failures.length)process.exitCode=1
 }
 replay().catch(e=>{console.error(e);process.exitCode=2})

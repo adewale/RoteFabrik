@@ -118,3 +118,8 @@ Use three checks for a historical replay.
 3. **Results.** Compare per-step outcomes and the state they leave. Both programs abstained on one 10,000-file query. Image references and formatting tags accounted for 37,616 differing frequencies. After the parser repair, all 10,141,507 path-and-term counts matched. Keep a small example for every difference.
 
 Give the comparison tool its own tests. Change a citation, swap two rows, omit one day and alter an input byte. Each should invalidate the corresponding claim. Publish a count with its unit and denominator so readers can distinguish documents, generator calls, rows and saved sessions.
+
+### Two further checks from the replays
+
+- Preserve **both clocks**. A replay may be viewed on Monday, cover a session dated last Friday and include an edit at midday on Friday. The reference used midnight for session membership and the observation clock for captured changes. Dropping the time created an extra seasonal prompt. Its random draw changed three later generators. When several components first disagree at the same step, find the earliest different decision before assigning four bug fixes.
+- Verify optimized code at two levels. Compare the optimized and portable implementations component by component. Then inspect what the compiler actually emitted. Selecting an AVX-512 target still produced 256-bit arithmetic in an early trial. Keep the portable path available, record the compiler flags and do a paired end-to-end benchmark before publishing a speed claim.

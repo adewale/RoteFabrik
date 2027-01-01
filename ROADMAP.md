@@ -58,16 +58,17 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-240 | done | coordinator | RF-230 | Capture the product specification, implementation sequence, release criteria and verified limits. |
 | RF-250 | done | coordinator | RF-240 | Measure larger vaults with the pinned engines, expose output differences and audit benchmark validity. |
 | RF-251 | done | coordinator | RF-250 | Check standalone external plugin coverage and platform limits. |
-| RF-260 | review | words | RF-250 | Match six-word excerpt context and Unicode word boundaries in word_burst. Replay Field 00580, the narrative heading and long-passage cases. |
-| RF-261 | review | groups | RF-250 | Trace and correct cluster membership, feature cutoffs and label ordering. Check the 512-note groups and all 99 reference groups at 4,096 notes. |
-| RF-262 | active | coordinator | RF-250 | Preserve within-day modification order for candidate selection. Match both 201-note bridge outputs after changing only N201 and retain the 200-note control. |
-| RF-263 | active | coordinator | RF-250 | Resolve graph-only history semantics without silently requiring a model. Compare the next temporal session after a fresh density preview. |
+| RF-260 | done | words | RF-250 | Match six-word excerpt context and Unicode word boundaries in word_burst. Replay Field 00580, the narrative heading and long-passage cases. |
+| RF-261 | done | groups | RF-250 | Trace and correct cluster membership, feature cutoffs and label ordering. Check the 512-note groups and all 99 reference groups at 4,096 notes. |
+| RF-262 | review | coordinator | RF-250 | Preserve within-day modification order for candidate selection. Match both 201-note bridge outputs after changing only N201 and retain the 200-note control. |
+| RF-263 | review | coordinator | RF-250 | Resolve graph-only history semantics without silently requiring a model. Compare the next temporal session after a fresh density preview. |
 | RF-264 | review | speed | RF-250 | Profile model loading, batching and pair searches. Demonstrate lower first and repeat median latency with equal outputs at 4,096 notes on a controlled host. |
-| RF-265 | active | coordinator | RF-251 | Make the metadata size refusal actionable. Retain the 4 MiB limit tests and specify capability and admission checks for additional external roles. |
+| RF-265 | review | coordinator | RF-251 | Make the metadata size refusal actionable. Retain the 4 MiB limit tests and specify capability and admission checks for additional external roles. |
 | RF-266 | todo | - | RF-251 | Exercise native ARM and additional operating systems with full semantic, peer and recovery cases. Record unsupported targets and exact toolchains. |
 | RF-268 | active | coordinator | RF-250 | Guard failed queries and saved days, isolate generator failures, validate settings and close adversarial regressions. |
 | RF-269 | active | coordinator | RF-250 | Verify the original 10,000-file corpus, temporal matrix and full Mara histories with independent state and output checks. |
-| RF-270 | todo | - | RF-267,RF-265,RF-266,RF-268,RF-269 | Qualify release on matched workloads with independent review. |
+| RF-271 | active | groups | RF-250 | Preserve the earliest estimated physical creation time through edits and reset it after a committed deletion. Check declaration precedence. |
+| RF-270 | todo | - | RF-267,RF-265,RF-266,RF-268,RF-269,RF-271 | Qualify release on matched workloads with independent review. |
 | RF-267 | todo | - | RF-260,RF-261,RF-262,RF-263,RF-264 | Repeat scale qualification with matched outputs, histories, multiple runs at 4,096 and a full registry above the 5,000-note clustering threshold. |
 
 ## Release evidence

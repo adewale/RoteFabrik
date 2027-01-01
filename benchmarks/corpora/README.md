@@ -27,7 +27,7 @@ The archive lives in the pinned checkout. The [lifecycle reports](https://github
 
 ## Independent 10,000-file stress input
 
-The real corpus is a separate workload. Extract only the Markdown note directory from [40c11a4](https://github.com/Zettelkasten-Method/10000-markdown-files/tree/40c11a4bb9b96dbcf1cd3c109d32f50dbc8b61a2). Keep the repository README outside the vault. For a locally downloaded tarball, use GNU tar and a new directory.
+The real corpus is a separate workload. Extract only the Markdown note directory from [40c11a4](https://github.com/Zettelkasten-Method/10000-markdown-files/tree/40c11a4bb9b96dbcf1cd3c109d32f50dbc8b61a2). See the [term comparison](terms/README.md) for direct extraction and closed-database checks. Keep the repository README outside the vault. For a locally downloaded tarball, use GNU tar and a new directory.
 
 ```sh
 mkdir stress

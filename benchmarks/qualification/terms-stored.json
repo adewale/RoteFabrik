@@ -1,0 +1,8 @@
+{
+  "paths": 10000,
+  "exact_paths": 10000,
+  "geistfabrik_path_terms": 10141507,
+  "rotefabrik_path_terms": 10141507,
+  "differing_frequencies": 0,
+  "ordered_gf_path_counts_sha256": "4bca2ca6ff870ed6ad9a213965659a7fc2754fce2fffd2ed53b4dc6899c1765b"
+}
