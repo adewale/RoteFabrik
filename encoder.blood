@@ -4,53 +4,102 @@ priv const D: u64 = rotefabrik.minilm.WIDTH
 priv const HEADS: u64 = 12
 priv const HEAD: u64 = 32
 
-// Compute four affine projections against the same output neuron at once.
-// The checkpoint has only 384- and 1536-column matrices. Reuse each weight
-// vector across four rows and sum once at the end of each dot product.
+// One output tile keeps twelve vector accumulators live. Check each row
+// boundary once when taking its slice. Every input retains the original
+// eight-lane FMA order and a single horizontal reduction at the end.
 priv fn project(x: [f32], kernel: [f32], bias: [f32], mut out: [f32]) {
     let width = bias.len()
     let cols = kernel.len() / width
     let rows = x.len() / cols
+    let tiles = cols / 8
     let i = 0u64
     while i + 4 <= rows {
         let start = i * cols
-        for j in 0..width {
+        let x0 = x[start..start + cols]
+        let x1 = x[start + cols..start + 2*cols]
+        let x2 = x[start + 2*cols..start + 3*cols]
+        let x3 = x[start + 3*cols..start + 4*cols]
+        let j = 0u64
+        while j + 3 <= width {
             let w = j * cols
-            let a = std.simd.f32x8.splat(0.0)
-            let b = a
-            let c = a
-            let d = a
-            let k = 0u64
-            while k < cols {
-                let v = std.simd.f32x8.load_slice(kernel, w + k)
-                let p = start + k
-                a = std.simd.f32x8.fma(v, std.simd.f32x8.load_slice(x, p), a)
-                b = std.simd.f32x8.fma(v, std.simd.f32x8.load_slice(x, p + cols), b)
-                c = std.simd.f32x8.fma(v, std.simd.f32x8.load_slice(x, p + 2 * cols), c)
-                d = std.simd.f32x8.fma(v, std.simd.f32x8.load_slice(x, p + 3 * cols), d)
-                k += 8
+            let w0 = kernel[w..w + cols]
+            let w1 = kernel[w + cols..w + 2*cols]
+            let w2 = kernel[w + 2*cols..w + 3*cols]
+            let a0 = std.simd.f32x8.splat(0.0)
+            let b0 = a0
+            let c0 = a0
+            let d0 = a0
+            let a1 = a0
+            let b1 = a0
+            let c1 = a0
+            let d1 = a0
+            let a2 = a0
+            let b2 = a0
+            let c2 = a0
+            let d2 = a0
+            for t in 0..tiles {
+                let k = t * 8
+                let u = std.simd.f32x8.load_slice(w0, k)
+                let v = std.simd.f32x8.load_slice(w1, k)
+                let z = std.simd.f32x8.load_slice(w2, k)
+                let a = std.simd.f32x8.load_slice(x0, k)
+                a0 = std.simd.f32x8.fma(u, a, a0)
+                a1 = std.simd.f32x8.fma(v, a, a1)
+                a2 = std.simd.f32x8.fma(z, a, a2)
+                let b = std.simd.f32x8.load_slice(x1, k)
+                b0 = std.simd.f32x8.fma(u, b, b0)
+                b1 = std.simd.f32x8.fma(v, b, b1)
+                b2 = std.simd.f32x8.fma(z, b, b2)
+                let c = std.simd.f32x8.load_slice(x2, k)
+                c0 = std.simd.f32x8.fma(u, c, c0)
+                c1 = std.simd.f32x8.fma(v, c, c1)
+                c2 = std.simd.f32x8.fma(z, c, c2)
+                let d = std.simd.f32x8.load_slice(x3, k)
+                d0 = std.simd.f32x8.fma(u, d, d0)
+                d1 = std.simd.f32x8.fma(v, d, d1)
+                d2 = std.simd.f32x8.fma(z, d, d2)
             }
             let dest = i * width + j
-            out[dest] = std.simd.f32x8.reduce_add(a) + bias[j]
-            out[dest + width] = std.simd.f32x8.reduce_add(b) + bias[j]
-            out[dest + 2 * width] = std.simd.f32x8.reduce_add(c) + bias[j]
-            out[dest + 3 * width] = std.simd.f32x8.reduce_add(d) + bias[j]
+            out[dest] = std.simd.f32x8.reduce_add(a0) + bias[j]
+            out[dest+1] = std.simd.f32x8.reduce_add(a1) + bias[j+1]
+            out[dest+2] = std.simd.f32x8.reduce_add(a2) + bias[j+2]
+            out[dest+width] = std.simd.f32x8.reduce_add(b0) + bias[j]
+            out[dest+width+1] = std.simd.f32x8.reduce_add(b1) + bias[j+1]
+            out[dest+width+2] = std.simd.f32x8.reduce_add(b2) + bias[j+2]
+            out[dest+2*width] = std.simd.f32x8.reduce_add(c0) + bias[j]
+            out[dest+2*width+1] = std.simd.f32x8.reduce_add(c1) + bias[j+1]
+            out[dest+2*width+2] = std.simd.f32x8.reduce_add(c2) + bias[j+2]
+            out[dest+3*width] = std.simd.f32x8.reduce_add(d0) + bias[j]
+            out[dest+3*width+1] = std.simd.f32x8.reduce_add(d1) + bias[j+1]
+            out[dest+3*width+2] = std.simd.f32x8.reduce_add(d2) + bias[j+2]
+            j += 3
+        }
+        if j < width {
+            for row in i..i+4 {
+                project_tail(x, kernel, bias, mut out, row, j, cols)
+            }
         }
         i += 4
     }
     while i < rows {
-        for j in 0..width {
-            let sum = std.simd.f32x8.splat(0.0)
-            let k = 0u64
-            while k < cols {
-                let a = std.simd.f32x8.load_slice(kernel, j * cols + k)
-                let b = std.simd.f32x8.load_slice(x, i * cols + k)
-                sum = std.simd.f32x8.fma(a, b, sum)
-                k += 8
-            }
-            out[i * width + j] = std.simd.f32x8.reduce_add(sum) + bias[j]
-        }
+        project_tail(x, kernel, bias, mut out, i, 0, cols)
         i += 1
+    }
+}
+
+priv fn project_tail(x: [f32], kernel: [f32], bias: [f32], mut out: [f32], i: u64, first: u64, cols: u64) {
+    let start = i * cols
+    let row = x[start..start+cols]
+    for j in first..bias.len() {
+        let offset = j * cols
+        let weights = kernel[offset..offset+cols]
+        let sum = std.simd.f32x8.splat(0.0)
+        for t in 0..cols/8 {
+            let a = std.simd.f32x8.load_slice(weights, t*8)
+            let b = std.simd.f32x8.load_slice(row, t*8)
+            sum = std.simd.f32x8.fma(a, b, sum)
+        }
+        out[i*bias.len()+j] = std.simd.f32x8.reduce_add(sum) + bias[j]
     }
 }
 
@@ -127,15 +176,23 @@ priv fn attention(q: [f32], k: [f32], v: [f32]) -> Vec<f32> {
                 scores[j] = std.simd.f32x8.reduce_add(dot) * scale
             }
             softmax(mut scores.view_of_mut())
-            for lane in 0..4u64 {
-                let sum = std.simd.f32x8.splat(0.0)
-                for j in 0..n {
-                    let p = j * D + head * HEAD + 8 * lane
-                    let value = std.simd.f32x8.load_slice(v, p)
-                    sum = std.simd.f32x8.fma(value, std.simd.f32x8.splat(scores[j]), sum)
-                }
-                std.simd.f32x8.store_slice(sum, mut out, dest + 8 * lane)
+            // Share each score across the whole 32-component value head.
+            let a = std.simd.f32x8.splat(0.0)
+            let b = a
+            let c = a
+            let d = a
+            for j in 0..n {
+                let p = j * D + head * HEAD
+                let s = std.simd.f32x8.splat(scores[j])
+                a = std.simd.f32x8.fma(std.simd.f32x8.load_slice(v, p), s, a)
+                b = std.simd.f32x8.fma(std.simd.f32x8.load_slice(v, p+8), s, b)
+                c = std.simd.f32x8.fma(std.simd.f32x8.load_slice(v, p+16), s, c)
+                d = std.simd.f32x8.fma(std.simd.f32x8.load_slice(v, p+24), s, d)
             }
+            std.simd.f32x8.store_slice(a, mut out, dest)
+            std.simd.f32x8.store_slice(b, mut out, dest+8)
+            std.simd.f32x8.store_slice(c, mut out, dest+16)
+            std.simd.f32x8.store_slice(d, mut out, dest+24)
         }
     }
     result
@@ -198,6 +255,36 @@ priv fn sentence(w: rotefabrik.minilm.Weights, row: rotefabrik.wordpiece.Input) 
         x = block(w, i, x)?
     }
     pool(x, n)?
+}
+
+priv enum Outcome { Value(Vec<f32>), Missing(std.NotFound), Zero, Infinite }
+
+priv fn encode_row(w: rotefabrik.minilm.Weights, row: rotefabrik.wordpiece.Input) -> Outcome {
+    try { Outcome.Value(sentence(w, row)?) } catch {
+        InvalidEmbedding.ZeroNorm => .Zero,
+        InvalidEmbedding.NonFinite => .Infinite,
+        e => .Missing(e)
+    }
+}
+
+/// At most four sentence chunks per batch. The map joins all work before
+/// we return any error, so request order determines the first failure.
+pub fn encode_batch_parallel(w: rotefabrik.minilm.Weights, tok: rotefabrik.wordpiece.Tokenizer, texts: Vec<str>)
+    -> Vec<Vec<f32>> needs { std.tasks.Tasks } fails { std.NotFound, InvalidEmbedding } {
+    if texts.len() < 2 { return encode_batch(w, tok, texts)? }
+    let vectors: Vec<Vec<f32>> = []
+    let rows = tok.batch(texts)
+    let chunk_size = (rows.len() + 3) / 4
+    let values = std.tasks.par_map_dynamic(rows.view_of(), chunk_size) { row => encode_row(w, row) }
+    for entry in move values {
+        match move entry {
+            .Value(v) => vectors.push(move v),
+            .Missing(e) => fail e,
+            .Zero => fail InvalidEmbedding.ZeroNorm,
+            .Infinite => fail InvalidEmbedding.NonFinite
+        }
+    }
+    vectors
 }
 
 /// Semantic vectors for single-sentence inputs in request order.
