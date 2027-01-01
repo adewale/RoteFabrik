@@ -163,3 +163,5 @@ RF-211 claimed by inference from 28426ff on rf/211-speed. Own encoder*.blood, mi
 RF-204 in review at 143ae16. Reviewer checked history cutoff, first-five targets and hysteresis. Storage passed 8 native and 100 generated cases.
 
 RF-205 in review at c1f6b6f. Examined eligible ordering and scoped lookup. Native 5, VM 3, generated 1000 and three real encoder comparisons passed.
+
+RF-208 in review at 3b1e897. Six ordered suggestions on a 52-note seasonal reference with 1000 winter cases and four native checks.
