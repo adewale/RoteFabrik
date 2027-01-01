@@ -1,0 +1,108 @@
+# Porting a project with AI agents
+
+Start with a question a reviewer can answer independently. **What would prove that the port did the same job?** Give one agent the original project and the user's workflows before handing the others implementation tasks. Keep the original runnable. This guide uses our [GeistFabrik comparison](docs/scale.md) as a worked example.
+
+## 1. Collect the evidence before assigning components
+
+Ask a researcher to work from a pinned source checkout.
+
+> Find every public entry point, test suite, benchmark, generated corpus, historical regression and migration example. Search release notes, scripts and archived results as well as test directories. For each one, record how to run it, the inputs, whether it uses real dependencies or substitutes, and exactly what it can establish. Flag tests whose inputs are missing.
+
+Start with these searches and inspect the results. Follow any links to data outside the repository.
+
+```sh
+git rev-parse HEAD
+git ls-files | grep -Ei 'fixture|bench|corpus|test|example|migrat|regression'
+git grep -inE 'snapshot|stress|replay|baseline|timeout|skip|large' -- '*.md'
+git log --oneline --grep='regression' -i
+```
+
+Keep a table with a row per contract. Record exclusions before measuring. A missing input leaves its row open.
+
+| Contract | Independent evidence | Acceptance | Owner |
+| --- | --- | --- | --- |
+| Import a saved session | Closed source database with a recorded digest | Same ordered rows, unchanged source, idempotent retry | Storage |
+| Preview after an edit | Two snapshots and the previous session | Same suggestions, evidence and subsequent replay | History |
+| Failed lookup | Valid history followed by an invalid target | Stable history and the expected error category | CLI |
+
+Record an input manifest with source and binary revisions, **installed** dependency versions, lockfiles, model hashes, locale, time zone, path order, timestamps, initial database, seed, thread limits and CPU quota. Record the language toolchain and which agent read its versioned skill. Check that the installed environment really matches the lock. A compiler installation alone says nothing about whether anyone read its guidance.
+
+## 2. Freeze an independent reference
+
+Run the original on disposable copies. Capture the exit status, per-component outcomes, ordered output, writes and the next operation. Keep raw captures outside the project if they contain personal data. Commit safe fixtures, hashes, provenance and reproduction instructions. Make the comparison fail deliberately once by mutating a known answer.
+
+- Preserve order, duplicates, errors, timeouts and empty results. A component that failed and one that deliberately abstained can both produce an empty list.
+- Compare logical state by stable keys when storage formats differ. Include counters, retained history, caches that affect answers and the next day's behaviour.
+- Separate matching the reference from protecting users. If both engines lose history, write a safety regression and document any deliberate departure.
+- Give every dependency replacement a small contract test. Try quoted and unquoted YAML `On`, equal similarity scores, differing directory enumeration, Unicode punctuation and a seed shared across generators. Capture these from the actual reference.
+
+Our initial [112 matching rows](docs/comparison.md#compatibility) came from eight small comparisons. The [larger study](docs/scale.md#output-and-stored-state) matched 201 of 214 unfiltered rows. All 5,926 semantic vectors passed tolerance, yet only 71 of 99 reference groups at 4,096 notes matched on both members and label. Assert the discrete decision after each numerical tolerance check.
+
+## 3. Give the swarm independent jobs
+
+A small team can rotate roles. One coordinator owns shared interfaces, the [dependency graph](ROADMAP.md) and [task log](LOG.md). One agent captures expectations, one implements, and one tries to disprove the result. Keep reference answers outside the implementer's write scope.
+
+Copy this assignment into each worker's context.
+
+```text
+Task ID and prerequisite commits
+Pinned reference, base commit, branch and isolated worktree
+Owned files, interfaces and forbidden changes
+Versioned toolchain and guidance to read
+Smallest failing example and expected result from the reference
+Commands to run, including one negative control
+Return the commit, tests, failed seeds, evidence paths and remaining risks
+Check in at the first green example or in 30 minutes
+```
+
+Use one writer per file. Commit the reproducer, repair and broader tests in reviewable steps. Review an immutable commit, merge one change at a time and repeat the checks on the combined tree. Reopen downstream work when a prerequisite regresses. Never let an agent remove a failing case or change a tolerance to get a green dashboard.
+
+## 4. Test boundaries and sequences
+
+For each threshold **T**, test T−1, T and T+1. Combine limits. At 101 of 404 notes a day satisfied a 25% selection rule but exceeded a 100-citation limit. Check that unrelated generators still return their results.
+
+Generate sequences as well as individual inputs. Try this loop.
+
+```text
+for each seed:
+    generate a small input and a sequence of valid and invalid operations
+    replay against isolated copies of each engine with the same clock
+    after each step compare outputs, failures, durable state and a follow-up read
+    if they differ, remove operations and shrink inputs while preserving the failure
+    save the reduced case, seed, manifest and both outputs
+```
+
+Use properties for invariants and a separate reference for equivalence. Try repeated imports, renames, deletions, stale writes, empty results, a missing note at a retention boundary and interrupted publication. Include unchanged controls. Test whether a failed call alters a later answer.
+
+Give a separate reviewer this prompt.
+
+> Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates. Compare guards and side effects with the reference. Give a minimal failing trace for each discrepancy.
+
+Model the risky transitions in a checker such as [EveryState](docs/audits.md). Disable a guard and require a counterexample. Replay the trace against the application. A passing model only covers transitions that someone included.
+
+## 5. Benchmark equivalent work
+
+Run paired cases with the same machine budget, inputs, prior history and dependencies. Alternate engine order. Separate initialization, first invocation, a fresh process reusing the same database, incremental edits and sustained use. Include startup for a CLI. Record cache policy, wall time, CPU, peak resident memory, storage, failures and work counts. Keep all observations. Use at least three paired repetitions for a median and publish the spread.
+
+Report the absolute values alongside the ratios. Compute elapsed change as `100 × (port / reference − 1)` and speedup as `reference / port`. For an end-to-end number, add phases within each run before computing medians. Label unmatched or single-pair timings as diagnostic.
+
+| Question to ask before publishing | What happened here |
+| --- | --- |
+| Did both engines do the same work? | At 10,000 notes the same three density suggestions concealed 10,000 persisted session vectors versus zero. |
+| Is this the same corpus? | Our generated 10,000 files held 2.07 MB of Markdown. The [upstream stress corpus](https://github.com/adewale/geist_fabrik/blob/ca5ffd26/docs/WORD_BURST_PERFORMANCE.md) held 46.64 MB. |
+| Does the advantage survive growth? | The original small samples favoured the port. At 1,024 notes first calls were effectively tied. A single mismatched 4,096-note pair favoured the reference. |
+
+Vary document length, vocabulary, link density, edits, churn and history depth. Use the upstream workload first. Keep additional synthetic cases to isolate a specific threshold or bottleneck. A static directory cannot reproduce an edit history.
+
+## 6. Decide what can ship
+
+Ask a fresh reviewer to rerun the following checks from a clean checkout. Publish separate verdicts for each supported platform and plugin contract.
+
+- [ ] Every required input is present and verified. The runner fails when an input is removed.
+- [ ] Each component has positive examples, abstentions and failure cases. The unfiltered and selected outputs match.
+- [ ] State and follow-up behaviour agree across the historical workloads. Document any intentional differences.
+- [ ] Numerical bounds and downstream decisions pass. Every discovered discrepancy has a regression or a tracked owner.
+- [ ] Performance goals hold on equivalent work. Raw samples, environment, exclusions and variance are available.
+- [ ] Native platform tests, real plugin contracts and migration checks passed for the support claims being made.
+
+A useful release report names the exact revisions, what passed, what failed, what was skipped and why. Count tasks separately from tested behaviours. A completed implementation list cannot answer whether users can safely switch.
