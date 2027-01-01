@@ -17,3 +17,5 @@ tools/check-density
 tools/check-journal
 tools/check-preview
 tools/check-kepano
+
+tools/check-extensions
