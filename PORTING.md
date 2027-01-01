@@ -127,7 +127,7 @@ Give the comparison tool its own tests. Change a citation, swap two rows, omit o
 
 ### Test the build as well as the switch
 
-An optimization flag may change the executable before a runtime switch is evaluated. Our first whole-program AVX-512 build returned all the expected suggestions. Every vector passed tolerance. One note left its cluster at 4,096 notes. At 5,001 notes, three groups differed. Switching the fast path off inside that executable left the mismatch intact.
+An optimization flag may change the executable before a runtime switch is evaluated. Our first whole-program AVX-512 build returned all the expected suggestions. Every vector passed tolerance. One note left its cluster at 4,096 notes. Switching the fast path off inside that executable left the vector mismatch intact. At 5,001 notes three groups differed even with the portable build. A single build flag explained only the first case.
 
 Use [three separate runs](benchmarks/qualification/check-encoder-builds) with empty caches. Compare a portable build, an optimized build with the feature off, and the same optimized build with it on. If the last two agree and the first disagrees, investigate compiler flags and surrounding code. Limit the optimization to the intended functions and check the final user-visible decision again. Keep [failed benchmark blocks](benchmarks/qualification/global-v4/) with their failure reasons. Never use an epsilon to excuse a changed decision.
 
@@ -143,3 +143,11 @@ Run this sequence with an input large enough to cross the storage library's limi
 4. Edit a file, reload it and compare the next observation. Include paths with multiple derived records.
 
 We reused the locked snapshot of the notes and loaded one stored payload per path. Keeping the old path order mattered. The same input in a different iteration order can change a seeded decision. [The large regression](benchmarks/corpora/terms/reopen) covers steps 1–3. [Small history tests](lexical_tests.blood) exercise edits and virtual sections.
+
+### Find the first reversed comparison
+
+At 5,001 notes both programs chose the same endpoints for all 5,000 edges of the clustering tree. The order of two edge lengths flipped. That moved one item across a partition in the reference sort and changed the order of several exact ties, altering the final membership of three groups. Higher precision alone reproduced the wrong order. The original used particular floating-point reductions.
+
+Give the numerical investigator a small example and a separate accuracy sample. Give the reviewer every previous population. Keep the comparison primitive, cutoffs and original data fixed. One experimental reduction restored 5,001 and broke 4,096. A change that happens to put one pair on the desired side of a boundary needs an independent reason to be there. Check the original library's actual operations and compare error across the other samples.
+
+Test each size against its own reference capture. A larger batch can change padding and reduction order even for unchanged documents. In our case, hundreds of stored reference vectors differed bitwise between two vault sizes. Never splice the smaller reference into a larger one. Recompute the candidate from scratch, and version every derived cache affected by a numerical change, including caches of labels.

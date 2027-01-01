@@ -7,3 +7,5 @@ Every default and raw suggestion matched in these [captures](evidence.json). Eve
 [The cross-build check](../check-encoder-builds) rejects this binary. The switched-on and switched-off paths agreed inside the binary while differing from the portable build on all five example notes. The fix targets only the guarded projection functions. Compare fresh databases to prevent old vector caches masking a difference. If you used a whole-application v4 development build on scratch data, reindex a fresh copy. Existing cache signatures do not distinguish that experimental profile.
 
 [Samples](samples.csv) and [derived medians](deltas.csv) retain both execution orders and every phase.
+
+A separate portable comparison retained the three differences at 5,001. That finding changes the diagnosis. Isolating the compiler target addressed the 4,096-note regression. The larger case also needed an independent investigation of the encoder's reduction order. See the [porting guide](../../../PORTING.md#find-the-first-reversed-comparison).
