@@ -1,27 +1,48 @@
 #!/usr/bin/env bash
 # Run on an idle machine after both builds have finished. Keep all observations.
 set -euo pipefail
-if [[ $# != 3 ]];then echo "usage: paired GF_CLI RF_CLI NEW_RESULTS_DIRECTORY" >&2; exit 2;fi
+large=0
+if [[ ${1:-} == --large ]]; then large=1; shift; fi
+if [[ $# != 3 ]];then echo "usage: paired [--large] GF_CLI RF_CLI NEW_RESULTS_DIRECTORY" >&2; exit 2;fi
 : "${RF_MODEL:?Supply the same pinned model directory for both engines}"
 gf=$(realpath -e "$1")
 rf=$(realpath -e "$2")
 mkdir "$3"
 out=$(realpath "$3")
 cd "$(dirname "$0")/../.."
-unset RF_OBSERVED_DAY
-export BLOOD_OFFLINE=1 TZ=UTC
+unset RF_OBSERVED_DAY RF_AUDIT_GEISTS
+export BLOOD_OFFLINE=1 TZ=UTC LC_ALL=C.UTF-8
 node benchmarks/scale/rows.cjs --self-test
+node benchmarks/scale/registry.cjs --self-test
 node --no-warnings benchmarks/scale/compare-index.cjs --self-test
-sha256sum "$gf" "$rf" "$RF_MODEL/model.safetensors" "$RF_MODEL/tokenizer.json" >"$out/binaries"
+files=("$gf" "$rf" "$RF_MODEL/model.safetensors" "$RF_MODEL/tokenizer.json")
+if (( large )); then
+    files+=("$(dirname "$rf")/link_density_analyser" "$(dirname "$rf")"/grammars/*.yaml)
+    # An editable installation's launcher can stay identical across upgrades.
+    # Include the actual reference sources when the checkout is supplied.
+    if [[ -n ${GF_CHECKOUT:-} ]]; then
+        ref=$(realpath -e "$GF_CHECKOUT")
+        git -C "$ref" rev-parse HEAD >"$out/reference.commit"
+        dirty=$(git -C "$ref" status --porcelain --untracked-files=all -- src)
+        [[ -z $dirty ]]
+        git -C "$ref" ls-files -z -- src >"$out/reference.files"
+        test -s "$out/reference.files"
+        while IFS= read -r -d '' file; do files+=("$ref/$file"); done <"$out/reference.files"
+    fi
+fi
+sha256sum "${files[@]}" >"$out/binaries"
 printf 'sample,rep,first,gf_bytes,rf_bytes\n' >"$out/databases.csv"
 blocks=()
+mismatch=0
 measure() {
     local sample=$1 rep=$2 order=$3 mode=$4 phase
     export OUT="$out/$sample-$rep-$order-$mode"
     taskset -c "${RF_CPUS:-0-3}" tools/scale-run "$gf" "$rf" "$sample" "$rep" "$order" "$mode"
     sha256sum -c --quiet "$out/binaries"
-    # A successful exit alone can mask a rejected built-in geist.
-    for phase in init cold repeat raw graph; do
+    # Audited invocations emit a validated record for each completion.
+    local quiet=(init cold repeat raw graph)
+    if [[ $mode == audited ]]; then quiet=(init); fi
+    for phase in "${quiet[@]}"; do
         local err="$OUT/rf-$phase.err"
         if [[ ! -f $err || -s $err ]]; then
             echo "Missing or nonempty RF diagnostic file: $err" >&2
@@ -29,24 +50,65 @@ measure() {
         fi
     done
     local gf_bytes rf_bytes
-    gf_bytes=$(stat -c %s "$OUT/gf/_geistfabrik/vault.db")
-    rf_bytes=$(stat -c %s "$OUT/rf/_rotefabrik/rote.db")
+    if [[ $mode == audited ]]; then
+        gf_bytes=$(stat -c %s "$OUT/gf-post-timing.db")
+        rf_bytes=$(stat -c %s "$OUT/rf-post-timing.db")
+    else
+        gf_bytes=$(stat -c %s "$OUT/gf/_geistfabrik/vault.db")
+        rf_bytes=$(stat -c %s "$OUT/rf/_rotefabrik/rote.db")
+    fi
     printf '%s,%s,%s,%s,%s\n' "$sample" "$rep" "$order" "$gf_bytes" "$rf_bytes" >>"$out/databases.csv"
     blocks+=("$OUT")
     local status=0
     node --no-warnings tools/scale-compare "$OUT" >"$OUT/comparison.json" || status=$?
+    printf '%s\n' "$status" >"$OUT/comparison.status"
     if (( status>1 )); then return "$status"; fi
+    # A thrown exception can also return 1. Only a complete, consistent
+    # mismatch report is eligible to continue to the next pair.
+    node - "$OUT/comparison.json" "$status" <<'JS' || return 2
+const fs=require('node:fs'), assert=require('node:assert/strict')
+const data=JSON.parse(fs.readFileSync(process.argv[2],'utf8'))
+assert(Array.isArray(data) && data.length===1)
+assert.equal(data[0].equal,process.argv[3]==='0','Comparison disagrees with its exit code')
+JS
+    if (( status==1 )); then mismatch=1; fi
     echo "Comparison for $sample pair $rep exited $status"
 }
-measure 4096 1 gf all
-measure 4096 2 rf all
-measure 4096 3 gf all
-measure 5001 1 rf all
-measure 5001 2 gf all
-measure 5001 3 rf all
+if (( large )); then
+    measure 10000 1 gf audited
+    measure 10000 2 rf audited
+    measure 10000 3 gf audited
+else
+    measure 4096 1 gf all
+    measure 4096 2 rf all
+    measure 4096 3 gf all
+    measure 5001 1 rf all
+    measure 5001 2 gf all
+    measure 5001 3 rf all
+fi
 status=0
 node --no-warnings tools/scale-compare "${blocks[@]}" >"$out/evidence.json" || status=$?
 if (( status>1 )); then exit "$status"; fi
-node benchmarks/scale/summary.cjs "$out/evidence.json" | tee "$out/deltas.csv"
+if (( status!=mismatch )); then echo "Aggregate and individual statuses disagree" >&2; exit 2; fi
+node - "$out/evidence.json" "${blocks[@]}" <<'JS' || exit 2
+const fs=require('node:fs'), assert=require('node:assert/strict')
+const read=file=>JSON.parse(fs.readFileSync(file,'utf8'))
+const [file,...blocks]=process.argv.slice(2)
+const all=read(file)
+assert(Array.isArray(all) && all.length===blocks.length)
+for(const [i,dir] of blocks.entries()){
+  assert.deepEqual([all[i]],read(dir+'/comparison.json'))
+  assert.equal(read(dir+'/comparison.status'),all[i].equal ? 0 : 1)
+}
+JS
+node benchmarks/scale/summary.cjs "$out/evidence.json" | tee "$out/deltas.csv" || exit 2
 awk 'FNR==1 && NR!=1 {next} {print}' "${blocks[@]/%//run.csv}" >"$out/samples.csv"
+# Require independent checks of the final CSVs, identities and medians.
+node - "$out" "$large" "$status" <<'JS' || exit 2
+const {checkPairs}=require('./benchmarks/qualification/check-pairs.cjs')
+const {readFileSync}=require('node:fs'),assert=require('node:assert/strict')
+const [dir,large,status]=process.argv.slice(2)
+const report=checkPairs(name=>readFileSync(dir+'/'+name,'utf8'),large==='1')
+assert.equal(report.equal,status==='0','Independent check changed the compatibility verdict')
+JS
 exit "$status"

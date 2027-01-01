@@ -135,6 +135,14 @@ assert.equal(failed.equal,false)
 assert.equal(failed.differences.length,3)
 reject(b=>{b.phases.full.rows.mismatches[0].position=0},different,true)
 reject(b=>{b.equal=true},different,true)
+reject(b=>Object.assign(b.phases.repeat.rows,{gf:0,rf:0,matched:0}),large,true)
+reject((b,d)=>cell(d,'databases.csv',1,4,'512'),large,true)
+reject((b,d,all)=>all.forEach(a=>Object.assign(a.database.groups,
+  {gf:0,rf:0,gfAssigned:0,rfAssigned:0,sameMembers:0,sameMembersAndLabel:0})),large,true)
+reject((b,d,all)=>all.forEach(a=>{
+  a.registry.graph=0
+  Object.assign(a.phases.graph.rows,{gf:0,rf:0,matched:0})
+}),large,true)
 reject(b=>{delete b.registry},large,true)
 reject(b=>{b.registry.ids.pop()},large,true)
 reject(b=>{b.registry.counts[1]++},large,true)

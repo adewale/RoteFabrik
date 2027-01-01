@@ -18,9 +18,9 @@ for(const blocks of samples.values()) {
   assert.equal(new Set(blocks.map(b=>b.first)).size,Math.min(blocks.length,2))
   for(const b of blocks){
     assert.deepEqual([b.notes,b.bytes,b.input,b.discovery],[notes,bytes,input,discovery])
-    assert(b.database.index.equal,'Different index projections')
+    assert.equal(typeof b.database.index.equal,'boolean','Missing index verdict')
   }
-  for(const phase of ['init','cold','init+cold','repeat','raw','graph']) {
+  for(const phase of ['init','cold','init+cold','repeat','raw','full','graph']) {
     const selected=blocks.filter(b=>b.phases[phase==='init+cold'?'cold':phase])
     if(!selected.length)continue
     const observations=selected.map(b=>{

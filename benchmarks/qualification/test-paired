@@ -8,6 +8,8 @@ trap 'rm -rf -- "$tmp"' EXIT
 mkdir -p "$tmp"/{benchmarks/qualification,tools,fixtures/grammars}
 cp benchmarks/qualification/paired "$tmp/benchmarks/qualification/"
 cp -R benchmarks/scale "$tmp/benchmarks/"
+mkdir "$tmp/fixtures/invocations"
+cp fixtures/invocations/ids "$tmp/fixtures/invocations/"
 cd "$tmp"
 export RF_MODEL="$tmp/fixtures"
 export RF_CPUS
@@ -64,6 +66,16 @@ if(aggregate){
 console.log(JSON.stringify(records))
 JS
 
+# The synthetic CLI fixture omits real index and measurement details. Model
+# both successful and failed independent validation of the completed tables.
+cat >benchmarks/qualification/check-pairs.cjs <<'JS'
+module.exports.checkPairs=(read,large)=>{
+  require('node:assert/strict').equal(read('samples.csv').trim().split('\n').length,large?4:7)
+  if(process.env.FAULT==='tables') throw Error('Invalid final CSVs')
+  return {equal:process.env.FAULT!=='mismatch'}
+}
+JS
+
 check() {
     local scenario=$1 expected=$2 runs=$3 status=0
     shift 3
@@ -79,7 +91,7 @@ check() {
         test -s "$scenario/deltas.csv"
         test -s "$scenario/evidence.json"
         test "$(wc -l <"$scenario/samples.csv")" -eq "$((runs+1))"
-    elif [[ -s $scenario/samples.csv ]]; then
+    elif [[ $scenario != tables && -s $scenario/samples.csv ]]; then
         echo "$scenario published samples for an invalid run" >&2
         exit 1
     fi
@@ -94,6 +106,7 @@ for fault in invalid multiple notBoolean falseSuccess falseFailure; do
     check "$fault" 2 1
 done
 check large 0 3 --large
+check tables 2 3 --large
 check mismatch 1 3 --large
 for fault in lost changed reordered missing late wrongExit; do
     check "$fault" 2 3 --large

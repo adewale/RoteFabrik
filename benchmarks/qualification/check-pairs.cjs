@@ -48,6 +48,7 @@ function checkDatabase(db,{notes,groups}){
     integer(g[engine],0,notes)
     if(g[engine]===0) assert.equal(g[engine+'Assigned'],0)
   }
+  assert(g.gf>0,'Missing reference labels')
   if(groups!==undefined) assert.equal(g.gf,groups)
   integer(i.sharedPaths,0,notes)
   for(const key of ['fields','orderedLinks','orderedTags']) integer(i[key],0,i.sharedPaths)
@@ -71,7 +72,8 @@ function checkDatabase(db,{notes,groups}){
 function checkRows(rows,phase,large){
   integer(rows.gf)
   integer(rows.rf)
-  if(!large) assert.equal(rows.gf,({cold:5,repeat:5,raw:50,graph:3})[phase])
+  const expected={cold:5,repeat:5,graph:3,...(large?{}:{raw:50})}
+  if(Object.hasOwn(expected,phase)) assert.equal(rows.gf,expected[phase])
   digest(rows.gfDigest)
   digest(rows.rfDigest)
   assert(Array.isArray(rows.differingGeists) && Array.isArray(rows.mismatches))
@@ -88,6 +90,7 @@ function checkRows(rows,phase,large){
     }
   }
   const same=rows.gfDigest===rows.rfDigest
+  if(same) assert.equal(rows.gf,rows.rf)
   assert.equal(same,rows.matched===count,'Row digests disagree with mismatch positions')
   if(same) assert.deepEqual(rows.differingGeists,[])
   return same
@@ -150,6 +153,7 @@ function checkPairs(read,large=false){
   const sizes=csv(read('databases.csv'),dbHeader,n)
   const deltas=csv(read('deltas.csv'),deltasHeader,profiles.length*(phases.length+1))
   const metrics=[],differences=[],storage=[]
+  const lengths=new Map()
   for(const profile of profiles){
     const {notes}=profile
     const blocks=all.splice(0,3)
@@ -175,7 +179,8 @@ function checkPairs(read,large=false){
       for(const e of first==='gf'?['gf','rf']:['rf','gf']){
         const value=size[e==='gf'?3:4]
         assert.match(value,/^\d+$/)
-        integer(+value,512)
+        // Each DB stores a 387-component float32 vector per note.
+        integer(+value,notes*387*4)
         assert.equal(+value%512,0,'Invalid SQLite file length')
         db[e].push(+value)
         records[e]=samples.splice(0,phases.length)
@@ -192,6 +197,9 @@ function checkPairs(read,large=false){
           same=false
         }
         for(const e of ['gfDigest','rfDigest']){
+          const count=rows[e.slice(0,2)]
+          if(lengths.has(rows[e])) assert.equal(count,lengths.get(rows[e]),'Inconsistent length for the same ordered output')
+          lengths.set(rows[e],count)
           if(phase==='repeat') assert.equal(rows[e],b.phases.cold.rows[e],'Non-repeatable selection')
           assert.equal(rows[e],blocks[0].phases[phase].rows[e],'Output changed between repetitions')
         }
