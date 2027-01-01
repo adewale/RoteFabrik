@@ -12,3 +12,4 @@ tools/check-models
 tools/check-plugins
 tools/check-notes
 tools/check-graph
+tools/check-host
