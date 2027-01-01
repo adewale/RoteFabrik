@@ -72,10 +72,12 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-272 | done | words | RF-260 | Validate declared and filename cohort dates and distinguish newly observed paths from previously empty documents. |
 | RF-270 | blocked | coordinator | RF-267,RF-265,RF-266,RF-268,RF-269,RF-271,RF-272 | Qualify release on matched workloads with independent review. |
 | RF-273 | done | groups | RF-261 | Isolate the first reversed comparison at 5,001 notes. Require all 98 groups without changing sorting rules or tolerances. |
-| RF-267 | active | coordinator | RF-260,RF-261,RF-262,RF-263,RF-264,RF-273 | Repeat scale qualification with matched outputs, histories, multiple runs at 4,096 and a full registry above the 5,000-note clustering threshold. |
+| RF-267 | done | coordinator | RF-260,RF-261,RF-262,RF-263,RF-264,RF-273 | Repeat scale qualification with matched outputs, histories, multiple runs at 4,096 and a full registry above the 5,000-note clustering threshold. |
 
 ## Release evidence
 
-The first pass through the graph is complete on Linux x86-64 with Blood 0.0.29 and Clang 19. See the [comparison](docs/comparison.md), [test commands](docs/testing.md) and [task log](LOG.md) for the tested scope. Other platforms remain unverified. File any newly discovered compatibility issue as a separate row with a reproducer and explicit dependencies.
+The implementation and the [measured Linux x86-64 contracts](benchmarks/qualification/README.md) passed at 5344ba5 with Blood 0.0.29 and Clang 19. The [paired runs](benchmarks/qualification/guarded/README.md) include the independent recheck, latency, peak memory and the larger database sizes. See the [test commands](docs/testing.md) and [task log](LOG.md) for the scope.
 
-The [larger study](docs/scale.md) found compatibility and performance regressions. RF-250 and RF-251 record completed measurements. The [audit](benchmarks/scale/audit.md) and [portability report](docs/portability.md) describe the failures and coverage limits behind the open work.
+RF-266 and therefore RF-270 remain blocked. The available environment runs Linux on x86-64. The [additional ABI checks](docs/portability.md) used native x86-64 musl and emulated AArch64 on the same kernel. Native ARM, additional operating systems and recovery on those targets need their own machines. Third-party executables can be assessed against the three defined contracts individually.
+
+The [earlier scale study](docs/scale.md) and [audit](benchmarks/scale/audit.md) retain the original failures for comparison. File new compatibility issues as separate rows with a reproducer and explicit dependencies.
