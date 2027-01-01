@@ -8,4 +8,4 @@ Every default and raw suggestion matched in these [captures](evidence.json). Eve
 
 [Samples](samples.csv) and [derived medians](deltas.csv) retain both execution orders and every phase.
 
-A separate portable comparison retained the three differences at 5,001. That finding changes the diagnosis. Isolating the compiler target addressed the 4,096-note regression. The larger case also needed an independent investigation of the encoder's reduction order. See the [porting guide](../../../PORTING.md#find-the-first-reversed-comparison).
+A separate portable comparison retained the three differences at 5,001. That finding changes the diagnosis. Isolating the compiler target addressed the 4,096-note regression. The larger case also needed an independent investigation of the encoder's reduction order. See the [porting guide](../../../Porting_lessons.md#find-the-first-reversed-comparison).

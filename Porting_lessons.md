@@ -1,0 +1,287 @@
+# Porting lessons for teams using AI agents
+
+We ported [GeistFabrik](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae), a Python application that suggests connections between notes, to Blood. In our [first full run on 10,000 notes](benchmarks/qualification/large-v2/README.md), **every suggestion matched and the port was wrong**. Two notes lost their cluster assignments. The next session could have started from different history.
+
+Before assigning implementation work, ask one agent to answer **“What could the port get wrong while still passing this test?”** Turn each credible answer into a check. Keep the original runnable so a reviewer can reproduce the answer independently.
+
+| If you're about to… | Start here |
+| --- | --- |
+| Divide the work | [Inventory the original](#1-collect-the-evidence-before-assigning-components), [freeze the reference](#2-freeze-an-independent-reference) and [assign independent roles](#3-give-the-swarm-independent-jobs) |
+| Test a working port | [Exercise boundaries and sequences](#4-test-boundaries-and-sequences) and [replay real histories](#5-replay-real-histories) |
+| Investigate a near match | [Trace the first changed decision](#6-track-numerical-errors-to-decisions) |
+| Publish a speedup | [Compare equivalent work](#7-benchmark-equivalent-work), [test the benchmark](#8-test-the-benchmark) and [scope the claim](#9-decide-what-can-ship) |
+
+## 1. Collect the evidence before assigning components
+
+Ask a researcher to work from a pinned source checkout.
+
+> Find every public entry point, test suite, benchmark, generated corpus, historical regression and migration example. Search release notes, scripts and archived results as well as test directories. For each one, record how to run it, the inputs, whether it uses real dependencies or substitutes, and exactly what it can establish. Flag tests whose inputs are missing.
+
+Start with these searches and inspect the results. Follow any links to data outside the repository.
+
+```sh
+git rev-parse HEAD
+git ls-files | grep -Ei 'fixture|bench|corpus|test|example|migrat|regression'
+git grep -inE 'snapshot|stress|replay|baseline|timeout|skip|large' -- '*.md'
+git log --oneline --grep='regression' -i
+```
+
+Keep a table with a row per contract. Record exclusions before measuring. A missing input leaves its row open.
+
+| Contract | Independent evidence | Acceptance | Owner |
+| --- | --- | --- | --- |
+| Import a saved session | Closed source database with a recorded digest | Same ordered rows, unchanged source, idempotent retry | Storage |
+| Preview after an edit | Two snapshots and the previous session | Same suggestions, evidence and subsequent replay | History |
+| Failed lookup | Valid history followed by an invalid target | Stable history and the expected error category | CLI |
+
+### Account for what each dependency does
+
+Ask the implementer to classify each dependency as retained, replaced, reimplemented or deliberately unsupported. Name the test that would catch a difference. Separate runtime code, data files and tools used to evaluate the port.
+
+| Responsibility | RoteFabrik decision | What to verify in your port |
+| --- | --- | --- |
+| Database | Use [bsqlite](docs/storage.md) with a separate schema and [history importer](docs/import.md) | Try the original schema, triggers, rollback, reopening and a duplicate import before promising in-place migration. |
+| Text and inference | Implement [tokenization](docs/tokenizer.md) and [inference](docs/encoder.md) in Blood. Reuse the trained weights and tokenizer data. | Compare token IDs, intermediate tensors and downstream choices. Record the origin and licence of any adapted code or constants. |
+| Extensions | Define a [compiled plugin protocol](docs/plugins.md) | Build a peer independently of the host SDK. Try a malformed response, timeout and retry. State which existing plugins need to be rewritten. |
+
+Test the riskiest dependency assumption early. Our database package accepted a reduced schema but rejected a trigger in the original schema. That result changed the migration plan. We now import selected history from a closed copy and leave the original database untouched.
+
+## 2. Freeze an independent reference
+
+Record the source revision, actual executable, **installed** dependency versions, lockfile, model hashes, locale, time zone, file order, timestamps, initial database, seed, thread limits and CPU quota. For a launcher, check which checkout it imports.
+
+Ask each coding agent to read the guidance shipped with the installed toolchain and report which instructions affected the work. In this project the [task log](LOG.md) records when we read the Blood 0.0.29 skill. Having a compiler installed tells you little about which guidance a worker followed.
+
+Our [reference installation](benchmarks/qualification/large/reference-packages.txt) used CPU PyTorch 2.16.0, scikit-learn 1.10.0 and NumPy 2.6.0. Its [lockfile](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/uv.lock) specified 2.9.0, 1.7.2 and 2.3.4 respectively. We kept the installed baseline for continuity. If users deploy the locked versions, run that configuration separately and label both results.
+
+Run the original on disposable copies. Capture the exit status, per-component outcomes, ordered output, writes and the next operation. Keep raw captures outside the project if they contain personal data. Commit safe fixtures, hashes, provenance and reproduction instructions. Make the comparison fail deliberately once by mutating a known answer.
+
+- Preserve order, duplicates, errors, timeouts and empty results. A component that failed and one that deliberately abstained can both produce an empty list.
+- Compare logical state by stable keys when storage formats differ. Include counters, retained history, caches that affect answers and the next day's behaviour.
+- Separate matching the reference from protecting users. If both engines lose history, write a safety regression and document any deliberate departure.
+- Give every dependency replacement a small contract test. Try quoted and unquoted YAML `On`, equal similarity scores, differing directory enumeration, Unicode punctuation and a seed shared across generators. Capture these from the actual reference.
+
+Our initial [112 matching rows](docs/comparison.md#compatibility) came from eight small comparisons. The [larger study](docs/scale.md#output-and-stored-state) matched 201 of 214 unfiltered rows. All 5,926 semantic vectors passed tolerance, yet only 71 of 99 reference groups at 4,096 notes matched on both members and label. Assert the discrete decision after each numerical tolerance check.
+
+### Verify the fixture that each agent actually opened
+
+Two databases on the test host contained the same session date. One held zero saved suggestions. The other held the five rows required by our migration test. A run using the first file failed correctly.
+
+Have the coordinator record the digest, schema, session IDs, row counts and generating command in the work assignment. Ask the runner to return those values with the result. When a database can be regenerated with different physical bytes, check the ordered logical rows against the oracle. For an upgrade, create state using a real earlier binary, switch binaries in place and check both the new result and the untouched prior day. See the [cross-build and upgrade test](benchmarks/qualification/check-encoder-builds).
+
+## 3. Give the swarm independent jobs
+
+A small team can rotate roles. One coordinator owns shared interfaces, the [dependency graph](ROADMAP.md) and [task log](LOG.md). One agent captures expectations, one implements, and one tries to disprove the result. Keep reference answers outside the implementer's write scope.
+
+Copy this assignment into each worker's context.
+
+```text
+Task ID and prerequisite commits
+Pinned reference, base commit, branch and isolated worktree
+Owned files, interfaces and forbidden changes
+Versioned toolchain and guidance to read
+Smallest failing example and expected result from the reference
+Commands to run, including one negative control
+Return the commit, tests, failed seeds, evidence paths and remaining risks
+Check in at the first green example or in 30 minutes
+```
+
+Use one writer per file. Commit the reproducer, repair and broader tests in reviewable steps. Review an immutable commit, merge one change at a time and repeat the checks on the combined tree. Reopen downstream work when a prerequisite regresses. Never let an agent remove a failing case or change a tolerance to get a green dashboard.
+
+For a review, give the agent a falsifiable claim and the files needed to challenge it. Withhold the implementer's diagnosis until the reviewer has a reproducer. One useful assignment was to find a wrong answer that survived our existing checks.
+
+> Starting from this commit and the retained reference data, change one fact in a disposable copy so the claimed result becomes false. Does the verifier still pass? Return the smallest mutation, expected and actual exit codes, and the command to replay it. Leave the reference and implementation untouched.
+
+## 4. Test boundaries and sequences
+
+For each integer threshold **T**, test T−1, T and T+1. Then combine limits. In a vault of 404 notes, 101 notes created on the same day met the 25% selection rule but exceeded a 100-citation limit. Check that unrelated generators still return their results.
+
+### Treat discovery order as an input
+
+Directory order can affect seeded output. It can also fool the reviewer. Our first 10,000-note attempt stopped because the two GNU `find` lists differed at 6,566 positions. Direct directory reads matched on all 10,000 names. The ten references in a date-based suggestion followed that raw sequence. The manifest tool had introduced a difference the application never saw.
+
+Record names and times before each invocation and hash content separately. Identify the enumeration API the application uses. Cross-check its order against a user-visible result. Our [audited workload](tools/scale-run) generates both copies in numeric order and checks both manifests before timing. The [independent preview verifier](benchmarks/scale/check-preview.cjs) reads the retained directories with `opendir` and checks the complete ordered citation list for the selected date against the source files.
+
+A flat directory with 10,000 files never exercises recursion. A [six-note fixture](tools/check-nested) with two siblings, children and grandchildren exposed a real traversal bug. Our port descended into the first sibling before visiting the second. That changed the citation order. Pair each large test with a tiny example whose **shape** forces a different path.
+
+### Generate histories and shrink failures
+
+Generate sequences as well as individual inputs. Try this loop.
+
+```text
+for each seed:
+    generate a small input and a sequence of valid and invalid operations
+    replay against isolated copies of each engine with the same clock
+    after each step compare outputs, failures, durable state and a follow-up read
+    if they differ, remove operations and shrink inputs while preserving the failure
+    save the reduced case, seed, manifest and both outputs
+```
+
+Use property-based testing to check invariants and a separate reference to check equivalence. Try repeated imports, renames, deletions, stale writes, empty results, a missing note at a retention boundary and interrupted publication. Include unchanged controls. Test whether a failed call alters a later answer.
+
+Keep fixed regression cases alongside property-based tests. In our [Blood test suite](docs/testing.md#reproduce-and-shrink) a seeded run skips the fixed cases. Check how many tests each command actually executed. Use a simple independent model for generated inputs, such as comparing bounded top-k selection with a stable full sort.
+
+Give a separate reviewer this prompt.
+
+> Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates. Compare guards and side effects with the reference. Give a minimal failing trace for each discrepancy.
+
+Model the risky transitions in a checker such as [EveryState](docs/audits.md). Disable a guard and require a counterexample. Replay the trace against the application. A passing model only covers transitions that someone included.
+
+## 5. Replay real histories
+
+An agent can disturb the very run it is checking. During our 10,000-file experiment a long SQLite read overlapped two failed writes. Both returned `database is locked`. Give auditors a consistent backup taken after the writer has closed. A read-only transaction on the live copy can hold a lock. Keep compilers and other benchmarks off the measurement host while collecting paired timings.
+
+Use three checks for a historical replay.
+
+1. **Inputs.** Verify every snapshot, including deletions and timestamps. Our four matching manifest hashes established that the generator reproduced the upstream inputs.
+2. **Procedure.** Check the reference revision, flags, policy, execution order, seed, filters and history separately. Two captures of the same files can use different maximum phrase lengths. A two-week sample cannot stand in for a 32-week run.
+3. **Results.** Compare per-step outcomes and the state they leave. Both programs abstained on one 10,000-file query. Image references and formatting tags accounted for 37,616 differing frequencies. After the parser repair, all [10,141,507 path-and-term counts](benchmarks/corpora/terms/README.md) matched. Keep a small example for every difference.
+
+Preserve **both clocks**. A replay may be viewed on Monday, cover a session dated last Friday and include an edit at midday on Friday. The reference used midnight for session membership and the observation clock for captured changes. Dropping the time created an extra seasonal prompt. Its random draw changed three later generators. When several components first disagree at the same step, find the earliest different decision before assigning four bug fixes.
+
+Freeze the port's output **before** asking a newer reference for answers. Our [large lexical replay](benchmarks/qualification/README.md#when-reference-versions-disagree) matched only nine empty calls against an older archive. We recorded an ordered digest for each suggestion, independently reran the pinned original and matched all 64 calls and 165 suggestions. Treat an old result as evidence for the exact version that produced it. Keep the disagreement visible even after explaining it.
+
+Report the time span, unit and entry point for each replay. Our [six upstream histories](benchmarks/qualification/minilm-v3/README.md#replayed-upstream-histories) yielded 1,180 comparisons, including 48 read-backs of saved selections. At 10,000 starting notes the reference covered 32 weeks of lexical behaviour and only two weeks of semantic behaviour. The weekly checks used a probe that called production functions. The monthly checks used the CLI. Timing the CLI took a separate experiment.
+
+### Test the second process on the biggest data
+
+A new index can fit comfortably while a query over its cached data fails. We moved lexical indexing into initialization so that edits before the first query would be observed. That change passed the small histories. On the [10,000-file Markdown corpus](benchmarks/corpora/terms/README.md), 46.6 MB of input produced 346 MB of serialized term data. Loading the entire cache on the next command exceeded a 128 MiB query result limit in the database library.
+
+Run this sequence with an input large enough to cross the storage library's limits.
+
+1. Initialize an empty directory of managed state. Close the process.
+2. Query twice in separate processes. Require the expected empty or populated response, a successful exit and no unexplained diagnostics.
+3. Compare the stored data after the last query to a detached reference. Measure disk size separately from memory use.
+4. Edit a file, reload it and compare the next observation. Include paths with multiple derived records.
+
+We reused the locked snapshot of the notes and loaded one stored payload per path. Keeping the old path order mattered. The same input in a different iteration order can change a seeded decision. [The large regression](benchmarks/corpora/terms/reopen) covers steps 1–3. [Small history tests](lexical_tests.blood) exercise edits and virtual sections.
+
+### Check that your comparison preserves identity
+
+Before grouping by a human-readable name, count distinct IDs and distinct names. If those totals differ, keep the groups separate and compare their actual members. When IDs vary across implementations, sort items by a stable key and represent each group by its first member. Compare the resulting assignment list and the display names separately.
+
+At 10,000 notes we found 291 clusters and 290 display labels. Two groups shared one label, so comparing saved names could miss a transfer between groups. The reference saved each name without the internal cluster ID. We [reconstructed the split](docs/clusters.md#checking-a-reused-label) from reference vectors and checked the six-note and 72-note memberships separately. Label a reconstruction as such. Preserve the reference's direct observations alongside it.
+
+## 6. Track numerical errors to decisions
+
+### Find the first reversed comparison
+
+At 5,001 notes both programs chose the same endpoints for all 5,000 edges of the clustering tree. The order of two edge lengths flipped. That moved one item across a partition in the reference sort and changed the order of several exact ties, altering the final membership of three groups. Higher precision alone reproduced the wrong order. The original used particular floating-point reductions.
+
+Give the numerical investigator a small example and a separate accuracy sample. Give the reviewer every previous population. Keep the comparison primitive, cutoffs and original data fixed. One experimental reduction fixed the 5,001-note case and broke the 4,096-note case. A change that happens to put one pair on the desired side of a boundary needs an independent reason to be there. Check the original library's actual operations and compare error across the other samples.
+
+Test each size against its own reference capture. A larger batch can change padding and reduction order even for unchanged documents. In our case, hundreds of stored reference vectors differed bitwise between two vault sizes. Never splice the smaller reference into a larger one. Recompute the candidate from scratch, and version every derived cache affected by a numerical change, including caches of labels.
+
+### When a tolerance passes and a decision changes
+
+Keep the failing inputs until a reviewer can trace a wrong output back to the arithmetic. In the [10,000-note case](benchmarks/qualification/large-v2/README.md), all 95 output rows per pair agreed, all vectors were within tolerance and all 9,999 tree edges had the same endpoints. Two notes still went from assigned to noise. A comparison between two distances that differed by about 39 billionths changed how a later sort handled ties.
+
+1. Record the decision, its inputs and their ordering. Trace both executions to the first divergent comparison.
+2. Compare intermediate tensors at each operation, starting with a single real input. Use the reference library as a development oracle. We found exact equality through the first 86,016 intermediate projection values, then 22,271 differences at the activation.
+3. Give independent agents different hypotheses. Reserve a separate set of examples for the final reviewer. Check one operator at a time. Direct tests let us leave layer normalization alone, correct the activation and pooling arithmetic, and reproduce a separate one-query attention path.
+4. Recompute smaller workloads independently. A change to the set of cache misses can alter the batch shape and move the end of a vectorized loop. Our earlier shortcut of computing the largest input once and slicing it into prefixes missed that effect.
+5. Version the affected caches. Run both an upgrade from a real old binary and a fresh installation. Check both vector error and stored decisions. Publish the old failure alongside the [corrected result](benchmarks/qualification/large/README.md).
+
+### Test the build as well as the switch
+
+An optimization flag may change the executable before a runtime switch is evaluated. Our first whole-program AVX-512 build returned all the expected suggestions. Every vector passed tolerance. One note left its cluster at 4,096 notes. Switching the fast path off inside that executable left the vector mismatch intact. At 5,001 notes three groups differed even with the portable build. A single build flag explained only the first case.
+
+Use [three separate runs](benchmarks/qualification/check-encoder-builds) with empty caches. Compare a portable build, an optimized build with the feature off, and the same optimized build with it on. If the last two agree and the first disagrees, investigate compiler flags and surrounding code. Limit the optimization to the intended functions and check the final user-visible decision again. Keep [failed benchmark blocks](benchmarks/qualification/global-v4/) with their failure reasons. Never use an epsilon to excuse a changed decision.
+
+Verify optimized code at two levels. Compare the optimized and portable implementations component by component. Then inspect what the compiler actually emitted. Selecting an AVX-512 target still produced 256-bit arithmetic in an early trial. Keep the portable path available, record the compiler flags and do a paired end-to-end benchmark before publishing a speed claim.
+
+## 7. Benchmark equivalent work
+
+Run paired cases with the same machine budget, inputs, prior history and model files. Alternate engine order. Separate initialization, first invocation, a fresh process reusing the same database, incremental edits and sustained use. Include startup for a CLI. Record cache policy, wall time, CPU, peak resident memory, storage, failures and work counts. Keep all observations. Choose the repetition count before timing and publish the spread. Three pairs gave us a median and a range. If the difference is small relative to run-to-run variation, collect more pairs or report the result as inconclusive.
+
+Report the absolute values alongside the ratios. Compute elapsed change as `100 × (port / reference − 1)` and speedup as `reference / port`. For an end-to-end number, add phases within each run before computing medians. Label unmatched or single-pair timings as diagnostic.
+
+| Question to ask before publishing | What happened here |
+| --- | --- |
+| Did both engines do the same work? | In the [early 10,000-note test](docs/scale.md#indexing-and-fresh-density-previews) the same three density suggestions concealed 10,000 persisted session vectors versus zero. |
+| Is this the same corpus? | Our generated 10,000 files held 2.07 MB of Markdown. The [upstream stress corpus](https://github.com/adewale/geist_fabrik/blob/ca5ffd26/docs/WORD_BURST_PERFORMANCE.md) held 46.64 MB. |
+| Does the advantage survive growth? | The original small samples favoured the port. At 1,024 notes first calls were effectively tied. A single mismatched 4,096-note pair favoured the reference. |
+
+Vary document length, vocabulary, link density, edits, churn and history depth. Use the upstream workload first. Keep additional synthetic cases to isolate a specific threshold or bottleneck. A static directory cannot reproduce an edit history.
+
+### Count executed work and distinct cases separately
+
+For a multi-stage system, collect a row for each component and a total at each stage. Record an explicit outcome for every empty result. Compare the whole stream before sampling. Check the database before running extra diagnostics so the diagnostic call cannot repair evidence of a missing write.
+
+| What we measured in the [corrected 10,000-note run](benchmarks/qualification/large/README.md) | What it establishes |
+| --- | --- |
+| 45 generators completed, 24 produced rows and 21 abstained | All ran. Find a positive fixture for each of the other 21 before claiming output coverage. |
+| 50 raw rows, 32 after filtering, five selected | Comparing only the default view would hide 27 surviving rows and all 18 rejected rows. |
+| Five selections, five repeats, 50 raw, 32 filtered and three isolated density results | 95 ordered observations per pair. Three repetitions yielded 285 matches on one workload. |
+| 10,000 paths, 7,599 assigned and 2,401 unassigned | Check every path, including the ones that no longer have an assignment. Counts alone can hide a swap. |
+
+### Keep the build fixed when measuring growth
+
+Our [4,096 and 5,001 timings](benchmarks/qualification/guarded/README.md) used one build and the [10,000 timings](benchmarks/qualification/large/README.md) used another. The individual comparisons are useful. A claim about how speedup changes with size requires retiming all sizes with the same executables, flags and measurement procedure. Rerunning correctness checks alone leaves that question open.
+
+Show the cost that got worse, too. On the measured Linux x86-64 AVX-512 host, the median first invocation at 10,000 notes took 201.34 seconds in GeistFabrik and 122.91 seconds in RoteFabrik, a 39.0% reduction. Repeat invocations were 11.07× faster. Peak resident memory on the first invocation fell 45.0%, while database size grew 10.7%. A new application database says nothing about whether the OS page cache is cold.
+
+## 8. Test the benchmark
+
+### Give reviewers different ways to break the benchmark
+
+Ask for a failing test on the runner before trusting an improvement. Split the review into three independent assignments.
+
+1. **Process reviewer.** Replace the expensive child with a deterministic command. Make it exit 0, 1 and 7, die by signal, fail to start and return an empty report. Run it through the exact shell used to collect results. [Capture the child status](benchmarks/qualification/with-status) outside the shell and test [the whole wrapper](benchmarks/qualification/test-paired) as well. We found a separate path that turned an empty failed comparison into aggregate success.
+2. **Coverage reviewer.** List every component, its terminal outcome and the number of rows it produced. Compare the raw stream, each filter's input and output counts, every surviving row before sampling and the final selection. Require a reason for an empty result. A skipped generator and a healthy abstention can produce identical text. Build a separate positive fixture for every unexercised output path. [The registry checker](benchmarks/scale/registry.cjs) uses an extra diagnostic invocation on each side after saving the timed database.
+3. **Evidence reviewer.** Independently recompute paired totals, medians, ratios and the verdict. Delete a digest, duplicate a block, change a count and remove a timer. Keep one deliberately slower but correct control. The [report tests](benchmarks/qualification/test-pairs.cjs) require each damaged report to fail and the slower observation to survive.
+
+A byte-for-byte replay proves that the recorded data reproduce the calculation. It cannot establish whether the original process exited successfully or whether missing stages ran. Publish the direct exit receipt with the phase inventory. When the reference executable is a launcher, identify the code it imports and the model files actually available to it.
+
+Our first checker rejected a damaged count in one repetition but accepted the same wrong count in every repetition. For a fixed workload, record the reference inventory independently and mutate all copies together. Include a case that swaps two generators' counts while preserving the total.
+
+### Try the failed and corrected records
+
+From the repository root with Node 24, run the following commands. They read committed evidence and mutate disposable copies in memory. They do not need either application or the model.
+
+```sh
+set -eu
+q=benchmarks/qualification
+status=0
+failed=$(node "$q/check-pairs.cjs" --large "$q/large-v2" 2>&1) || status=$?
+test "$status" -eq 1
+printf '%s\n' "$failed" | grep -F 'Compatibility failed on 10000 pair 1 database, 10000 pair 2 database, 10000 pair 3 database'
+node "$q/check-pairs.cjs" --large
+node "$q/check-large.cjs" --self-test
+node "$q/test-pairs.cjs"
+```
+
+The old report must fail on all three databases. The corrected report must pass. The last two commands exercise corruption controls. To collect fresh data, follow the [full procedure](benchmarks/qualification/README.md#auditing-a-10000-note-run).
+
+| Comparator result | Decision |
+| --- | --- |
+| Exit 0 with a complete matching report | Evaluate the performance goal separately. Keep slower samples. |
+| Exit 1 with a complete mismatch report | Keep the failure and use its timings for diagnosis only. |
+| Missing, malformed or contradictory evidence, or a process that never finished | Investigate the runner. Record the compatibility verdict as unknown. |
+
+These exit codes belong to this comparator. Another program might use exit 1 for an unhandled exception. Require both the status and the expected report structure. A failed logout hook [changed both 0 and 7 to 1](benchmarks/qualification/guarded/README.md#why-the-original-shell-returned-1) on our host. Replaying the calculation could verify the numbers, but the original child status was lost.
+
+## 9. Decide what can ship
+
+Ask a fresh reviewer to rerun the following checks from a clean checkout. Publish separate verdicts for each supported platform and plugin contract.
+
+- [ ] Every required input is present and verified. The runner fails when an input is removed.
+- [ ] Each component has positive examples, abstentions and failure cases. The raw, filtered and selected outputs match.
+- [ ] State and follow-up behaviour agree across the historical workloads. Document any intentional differences.
+- [ ] Numerical bounds and downstream decisions pass. Every discovered discrepancy has a regression or a tracked owner.
+- [ ] Performance goals hold on equivalent work. Raw samples, environment, exclusions and observed ranges are available.
+- [ ] Native platform tests, real plugin contracts and migration checks passed for the support claims being made.
+
+A useful release report names the exact revisions, what passed, what failed, what was skipped and why. Count tasks separately from tested behaviours. A completed implementation list cannot answer whether users can safely switch.
+
+For example, our [platform checks](docs/portability.md) exercised AArch64 under emulation. They leave native ARM performance and recovery open. An [independently built peer](benchmarks/portability/README.md) demonstrated specific extension contracts. A third-party plugin needs its own compatibility test.
+
+Ask the reviewer for a conclusion another team could reproduce.
+
+```text
+We compared [reference revision and installed environment] with [candidate build].
+On [inputs, history, machine and flags], [matched count / total] [unit] agreed.
+We measured [absolute values and changes], including [regressions].
+[Failed, skipped or untested cases] limit this conclusion.
+Reproduce with [commands]. Inspect [raw evidence and failing control].
+```

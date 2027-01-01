@@ -4,7 +4,7 @@ RoteFabrik reads an Obsidian vault and suggests connections between notes. It ru
 
 **Start on a scratch copy.** RoteFabrik owns `_rotefabrik/`. It keeps a separate index, embeddings, receipts and session history. Both programs use the same journal filenames. Preview updates managed state. Only `--write` creates a journal entry. Do not use `--force` on a journal you want to keep.
 
-See the [benchmarks against GeistFabrik](#benchmarks-against-geistfabrik) for speed, memory use and output agreement. The [product specification](SPEC.md) covers behaviour and limits. The [implementation plan](PLAN.md) describes the build sequence, swarm workflow and release checks. See [Porting with AI agents](PORTING.md) for a practical guide to reproducing behaviour and measuring a port.
+See the [benchmarks against GeistFabrik](#benchmarks-against-geistfabrik) for speed, memory use and output agreement. The [product specification](SPEC.md) covers behaviour and limits. The [implementation plan](PLAN.md) describes the build sequence, swarm workflow and release checks. See [Porting lessons for teams using AI agents](Porting_lessons.md) for a practical guide to reproducing behaviour and measuring a port.
 
 ## Build
 
