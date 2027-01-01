@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Use isolated one-shot databases so a previous encoder cannot satisfy a hit.
+set -euo pipefail
+if [[ $# != 2 ]]; then
+    echo "usage: check-encoder-builds PORTABLE_RF ACCELERATED_RF" >&2
+    exit 2
+fi
+portable=$(realpath -e "$1")
+accelerated=$(realpath -e "$2")
+: "${RF_MODEL:?Supply the pinned local MiniLM model}"
+cd "$(dirname "$0")/../.."
+export BLOOD_OFFLINE=1 TZ=UTC LC_ALL=C.UTF-8
+unset RF_OBSERVED_DAY
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+tools/scale-vault 1847 "$tmp/source"
+for build in portable off on; do
+    program=$accelerated
+    mode=0
+    if [[ $build == portable ]]; then program=$portable; fi
+    if [[ $build == on ]]; then mode=1; fi
+    vault=$tmp/$build
+    mkdir "$vault"
+    for n in 00005 00119 01847 00240 00011; do
+        cp -a "$tmp/source/Field $n.md" "$vault/"
+    done
+    RF_AVX512=$mode "$program" invoke "$vault" --date 2026-01-31 --geist link_density_analyser --no-filter >"$tmp/$build.txt"
+done
+node --no-warnings - "$tmp" <<'JS'
+const {DatabaseSync}=require('node:sqlite')
+const assert=require('node:assert/strict')
+const {createHash}=require('node:crypto')
+function read(build){
+  const db=new DatabaseSync(process.argv[2]+'/'+build+'/_rotefabrik/rote.db',{readOnly:true})
+  try{
+    const rows=db.prepare('SELECT path,semantic FROM vector_cache ORDER BY path').all()
+    assert.equal(rows.length,5)
+    return rows.map(r=>{
+      assert.equal(r.semantic.length,384*4)
+      return [r.path,createHash('sha256').update(r.semantic).digest('hex')]
+    })
+  }finally{db.close()}
+}
+const a=read('portable'),b=read('off'),c=read('on')
+assert.deepEqual(c,b,'Enabling the accelerated path changed semantic vectors')
+assert.deepEqual(a,c,'Accelerated build differs from the portable executable')
+console.log('All 1,920 components matched bitwise in the three fresh databases.')
+JS
