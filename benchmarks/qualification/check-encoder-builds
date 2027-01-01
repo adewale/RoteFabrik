@@ -2,7 +2,7 @@
 # Use isolated one-shot databases so a previous encoder cannot satisfy a hit.
 set -euo pipefail
 if [[ $# != 2 && $# != 3 ]]; then
-    echo "usage: check-encoder-builds PORTABLE_RF ACCELERATED_RF [PRIOR_V1_RF]" >&2
+    echo "usage: check-encoder-builds PORTABLE_RF ACCELERATED_RF [PRIOR_RF]" >&2
     exit 2
 fi
 portable=$(realpath -e "$1")
@@ -79,8 +79,8 @@ if(process.argv[3]){
     const history=db=>db.prepare("SELECT path,combined FROM session_vectors WHERE day='2026-01-30' ORDER BY path").all()
     const previous=keys(before)
     assert.equal(previous.length,5)
-    assert(previous.every(k=>k.startsWith('minilm-v1/')))
-    assert.deepEqual(keys(after),previous.map(k=>k.replace('minilm-v1/','minilm-v2/')))
+    assert(previous.every(k=>/^minilm-v[12]\//.test(k)))
+    assert.deepEqual(keys(after),previous.map(k=>k.replace(/^minilm-v[12]\//,'minilm-v3/')))
     assert.equal(history(before).length,5)
     assert.deepEqual(history(after),history(before))
     assert.deepEqual(read('upgrade'),c)

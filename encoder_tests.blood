@@ -112,3 +112,15 @@ test "omitted masked keys retain the padded softmax arithmetic" {
     }
     assert distinguished
 }
+
+test "token pooling combines the partial tail after the first block" {
+    let x = Vec.filled<f32>(18 * 384, 0.0)
+    x[0] = 1.0e9
+    x[1] = 18.0
+    x[16 * 384] = -1.0e9
+    x[17 * 384] = 1.0
+    // The last two terms round to -1e9 within their own partial.
+    // A flat running sum would retain the one instead.
+    let y = pool(x, 18)?
+    assert y[0] == 0.0 && y[1] == 1.0
+}

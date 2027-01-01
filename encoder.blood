@@ -254,10 +254,6 @@ priv fn residual(w: rotefabrik.minilm.Weights, name: str, mut x: [f32], skip: [f
     layer_norm(mut x, w.tensor("${name}.LayerNorm.weight")?, w.tensor("${name}.LayerNorm.bias")?)
 }
 
-priv fn gelu(x: f32) -> f32 {
-    0.5f32 * x * (1.0f32 + std.f32.erf(x * 0.7071067811865476f32))
-}
-
 // Match the two-ULP exponential used for full 16-score groups by the CPU
 // attention kernel. Reduce by the nearest multiple of ln(2), evaluate its
 // degree-five polynomial, then scale by the corresponding power of two.
@@ -380,7 +376,14 @@ priv fn pool(x: [f32], n: u64) -> Vec<f32> fails { InvalidEmbedding } {
     let pooled = Vec.filled<f32>(D, 0.0)
     for j in 0..D {
         let sum = 0.0f32
-        for i in 0..n { sum += x[i * D + j] }
+        // The CPU strided sum combines 16-token partials. Padding adds
+        // zeros to the last partial and never changes the divisor.
+        for block in 0..(n+15)/16 {
+            let partial = 0.0f32
+            let start = block*16
+            for i in start..std.num.min(start+16, n) { partial += x[i * D + j] }
+            sum += partial
+        }
         let mean = sum / n.to_f32()
         pooled[j] = mean
     }

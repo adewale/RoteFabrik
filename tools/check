@@ -18,5 +18,6 @@ tools/check-journal
 tools/check-preview
 tools/check-kepano
 tools/check-cli "$PWD/build/rf"
+tools/check-nested "$PWD/build/rf"
 
 tools/check-extensions
