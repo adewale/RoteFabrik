@@ -38,12 +38,19 @@ fn execute(opts: Options) -> u8
     needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
     fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid, rotefabrik.journal.Error } {
     if opts.command == "session" || opts.command == "diff" {
-        let items = history(opts.root, opts.date)?
         if opts.command == "diff" {
-            let prior = history(opts.root, opts.from_day)?
+            rotefabrik.journal.recover(opts.root, opts.from_day)?
+            if opts.date != opts.from_day { rotefabrik.journal.recover(opts.root, opts.date)? }
+            let store = storage.Store.open(rotefabrik.sync.managed_dir(opts.root)?)?
+            defer storage.Store.close(move store)
+            let pair = store.session_pair(opts.from_day, opts.date)?
+            let .Some(a) = pair.get_view(opts.from_day) else { fail Invalid.MissingSession }
+            let .Some(b) = pair.get_view(opts.date) else { fail Invalid.MissingSession }
+            let prior = std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(a)?
+            let items = std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(b)?
             let delta = difference(prior, items)
             std.sys.Stdio.write_out("${std.json.encode(delta)}\n")?
-        } else { show(items, opts.date, opts.json, false)? }
+        } else { show(history(opts.root, opts.date)?, opts.date, opts.json, false)? }
         return 0
     }
     let snapshot = rotefabrik.sync.refresh(opts.root)?
