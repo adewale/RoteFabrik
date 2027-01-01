@@ -204,3 +204,5 @@ RF-170, RF-180, RF-190 and RF-201 through RF-209 verification. At the integrated
 RF-226 verification. The safe Shadow model explored 11 states and the unsafe control lost a day. The reviewer verified the RF-221 fix captures both rows in one database transaction.
 
 RF-210 claimed by coordinator from 50c9e00 on rf/210-registry. Own cli*.blood, tools/check-compat, fixtures/invocations, pipeline*.blood except cache. Integrate full registry first, then add settings and cache in RF-220.. Check in at first green example or 30 minutes.
+
+RF-210 in review at 78f876d. Registry matches all 42 stock code IDs and 3 grammar IDs from the independent config. The first trial matched the two smaller sessions and exposed RF-212 on Mara. Rerun tools/check-compat with the corrected partition, then freeze the CLI.

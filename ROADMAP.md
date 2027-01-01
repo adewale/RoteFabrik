@@ -41,7 +41,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-207 | done | coordinator | RF-120,RF-100 | Replay bridge hunter, method scrambler, pattern finder and creative collision. |
 | RF-208 | done | inference | RF-120 | Verify seasonal patterns, temporal clustering and recent focus geists. |
 | RF-209 | done | plugins | RF-120 | Verify assumption challenger, scale shifter and concept drift. |
-| RF-210 | active | coordinator | RF-170,RF-180,RF-190,RF-200,RF-201,RF-202,RF-203,RF-204,RF-205,RF-206,RF-207,RF-208,RF-209 | Split geists by family and verify per-geist outputs, errors and abstentions across all 42 code geists. |
+| RF-210 | review | coordinator | RF-170,RF-180,RF-190,RF-200,RF-201,RF-202,RF-203,RF-204,RF-205,RF-206,RF-207,RF-208,RF-209 | Split geists by family and verify per-geist outputs, errors and abstentions across all 42 code geists. |
 | RF-221 | review | storage | RF-140 | Import date-keyed suggestions from a copied GeistFabrik history without modifying it. Verify duplicate and conflict handling. |
 | RF-222 | review | plugins | RF-145 | Parse and validate vault settings for selection, count and exclusions. |
 | RF-211 | review | inference | RF-120 | Measure and improve MiniLM throughput. Preserve embedding, threshold, cluster and ranking parity. |
