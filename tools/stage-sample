@@ -1,0 +1,23 @@
+#!/bin/sh
+# Build a fresh, deterministic fixture. The creation-burst reference uses
+# readdir order within each date. Linux tmpfs returns newest entries first.
+set -eu
+cd "$(dirname "$0")/.."
+sample=$1
+dest=$2
+case "$sample" in
+    mara-01) cp -R fixtures/mara-01/input "$dest" ;;
+    density|kepano)
+        mkdir "$dest"
+        order="fixtures/invocations/$sample.order"
+        tac "$order" | while IFS= read -r name; do
+            cp "fixtures/$sample/input/$name" "$dest/$name"
+        done
+        diff -r "fixtures/$sample/input" "$dest"
+        if ! LC_ALL=C ls -1U "$dest" | diff -u "$order" -; then
+            echo 'Filesystem returned a different fixture order. Set TMPDIR to an available Linux tmpfs.' >&2
+            exit 1
+        fi ;;
+    *) exit 2 ;;
+esac
+find "$dest" -type f -exec touch -d 2024-01-31T12:00:00Z {} +
