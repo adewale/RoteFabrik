@@ -437,3 +437,5 @@ RF-303 completed with documentation only. Review through d5b2783 added the guard
 Local verification passed tools/check (190 VM and 250 native cases plus 22 seeded properties), the seven sampler tests, tools/test-avx512, the closed-copy import tests, a separate CLI import and retry, and the installed README checks. After tools/build all four ordinary executables and three grammars matched their control hashes. Blood check passed and lint still reports zero warnings and 34 advice items. Both sets of retained corpus summaries and the 15-pair study verified. The archive verification commands passed on a fresh extraction. The measured binaries were unchanged, so no new timing or six-profile run was needed.
 
 RF-304 claimed from 6bed9eb on main. The coordinator owns Porting_lessons.md and the tracking documents. Check in at the independent review of the worked example and release guidance.
+
+RF-304 entered review at 032b9d3. Ran the sampler example and the failed and corrected report examples from the guide. The original fixture passed. Exchanging the first two selections kept membership and length unchanged and made the position check fail.
