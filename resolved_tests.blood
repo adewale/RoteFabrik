@@ -48,3 +48,12 @@ test "heading across virtual entries and links to dated notes" {
     assert g.outgoing[1][0] == 2
     assert g.outgoing[2][0] == 1
 }
+
+test "excluded aliases outweigh a virtual journal date shortcut" {
+    let ns: Vec<rotefabrik.notes.Note> = []
+    add(mut ns, "J.md", "## June 1, 2024\n[[2024-06-02]]\n## 2024-06-02\nSecond")?
+    add(mut ns, "Private/2024-06-02.md", "Hidden")?
+    let g = build(ns, ["a/../Private\\"])
+    assert g.eligible.len() == 2
+    assert g.outgoing[0].is_empty()
+}

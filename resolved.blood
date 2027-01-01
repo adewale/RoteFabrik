@@ -9,7 +9,7 @@ pub struct Graph {
 }
 
 struct Index {
-    paths: Map<str,u64>, forms: Map<str,Vec<u64>>,
+    paths: Map<str,Vec<u64>>, forms: Map<str,Vec<u64>>,
     visible: Vec<bool>, parents: Vec<str>
 }
 
@@ -33,7 +33,7 @@ fn index(notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>) -> Index {
         let n = notes[i]
         let path = n.path.replace("\\", "/")
         let source = n.source.replace("\\", "/")
-        idx.paths.insert(path.clone(), i)
+        idx.paths.push_entry(path.clone(), i)
         idx.visible.push(visible(path, excluded) && visible(source, excluded))
         idx.parents.push(parent(source))
         let names: Set<str> = Set.new()
@@ -76,7 +76,9 @@ fn resolve_name(idx: Index, target: str, dir: str) -> Match {
     let global = forms(idx, target, dir, !target.contains("/"))
     if global == .Excluded { return global }
     for name in [target.clone(), "$target.md"] {
-        if idx.paths.lookup(name) is .Some(id) {
+        if idx.paths.get_view(name) is .Some(ids) {
+            if ids.len() != 1 { return .Ambiguous }
+            let id = ids[0]
             return if idx.visible[id] { .Id(id) } else { .Excluded }
         }
     }
@@ -90,6 +92,12 @@ fn resolve_name(idx: Index, target: str, dir: str) -> Match {
 
 fn resolve(idx: Index, source: rotefabrik.notes.Note, dir: str, raw: str) -> Match {
     let s = raw.replace("\\", "/")
+    for alias in [s.clone(), std.path.normalize(s)] {
+        if forms(idx, alias, dir, false) == .Excluded { return .Excluded }
+        if (try std.text.split_once(alias, "#")) is .Ok(split) {
+            if forms(idx, split.before, dir, false) == .Excluded { return .Excluded }
+        }
+    }
     let target = if s.starts_with("#") { "${source.source}$s" } else { s.clone() }
     if !s.contains("#") && source.date != "" {
         let date = rotefabrik.notes.heading_date(s)
@@ -112,7 +120,13 @@ fn resolve(idx: Index, source: rotefabrik.notes.Note, dir: str, raw: str) -> Mat
 }
 
 pub fn build(notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>) -> Graph {
-    let idx = index(notes, excluded)
+    let prefixes: Vec<str> = []
+    for prefix in excluded {
+        let p = prefix.replace("\\", "/")
+        let n = std.path.normalize(p)
+        prefixes.push(if p.is_empty() { "" } else if p.ends_with("/") { "$n/" } else { n.clone() })
+    }
+    let idx = index(notes, prefixes)
     let g = Graph { eligible: [], outgoing: [], incoming: [], written: [], orphans: [], hubs: [] }
     let linked: Vec<bool> = Vec.filled(notes.len(), false)
     for i in 0..notes.len() {
