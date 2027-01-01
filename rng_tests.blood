@@ -1,0 +1,79 @@
+namespace rotefabrik.rng
+
+// CPython 3.12.7, Lib/test/test_random.py, test_getrandbits. The expected
+// 100 bits are 97904845777343510404718956115, split low word first.
+test "integer seed reproduces CPython bit stream" {
+    let r = seeded(1234567)
+    assert word(mut r) == 4136668755
+    assert word(mut r) == 1858453631
+    assert word(mut r) == 1012465028
+    assert word(mut r) >> 28 == 1
+}
+
+// CPython test_strong_reference_implementation. Verify the last ten
+// numerators of 2000 draws to exercise multiple wraps of the 624-word state.
+test "53-bit float numerators match CPython across state refreshes" {
+    let r = from_words([61731,24903,614,42143])
+    for _ in 0..1990 { let _ = random(mut r) }
+    let tail: Vec<u64> = [
+        0x0eab3258d2231f, 0x1b89db315277a5, 0x1db622a5518016, 0x0b7f9af0d575bf,
+        0x029e4c4db82240, 0x04961892f5d673, 0x02b291598e4589, 0x11388382c15694,
+        0x02dad977c9e1fe, 0x191d96d4d334c6
+    ]
+    for n in tail { assert random(mut r) * 9007199254740992.0 == n.to_f64() }
+}
+
+test "integer seed width includes zero and high words" {
+    let zero = seeded(0)
+    let wide = seeded(5990528763808513177)
+    assert random(mut zero) * 9007199254740992.0 == 0x1b0580f98a7dbeu64.to_f64()
+    assert random(mut wide) * 9007199254740992.0 == 0x18645314505ad7u64.to_f64()
+}
+
+test "seed 42 pool, sparse, full sample and shuffle are distinct contracts" {
+    let a = seeded(42)
+    let b = seeded(42)
+    let c = seeded(42)
+    let pool: Vec<u64> = [1,0,4,9,6,5,8,2,3,7]
+    let sparse: Vec<u64> = [81,14,3,94,35]
+    let shuffled: Vec<u64> = [7,3,2,8,5,6,9,4,0,1]
+    assert sample(mut a, 10, 0).len() == 0
+    assert sample(mut a, 0, 10).len() == 0
+    assert sample(mut a, 10, 11) == pool
+    assert sample(mut b, 100, 5) == sparse
+    let ids: Vec<u64> = [i for i in 0..10]
+    shuffle(mut c, mut ids)
+    assert ids == shuffled
+}
+
+// Each selected item in the recorded Mara receipt appears once in filtered.
+// Source: fixtures/mara-01/expected.json, filtered -> selected, 5cff8faf.
+test "final selection replays Mara's five ordered suggestions from twenty-five" {
+    let date = std.time.parse_date("2024-01-31")?
+    let expected: Vec<u64> = [3,5,12,14,0]
+    assert final_selection(rotefabrik.session_seed(date), 25, 5, false) == expected
+}
+
+test "final selection keeps input order for full mode and exact-fit ties" {
+    let expected: Vec<u64> = [0,1,2,3]
+    assert final_selection(42, 4, 4, false) == expected
+    assert final_selection(42, 4, 2, true) == expected
+    assert pool_limit(5) == 21 && pool_limit(6) == 85
+    assert pool_limit(21) == 85 && pool_limit(22) == 277
+}
+
+test "sampling returns unique positions, shuffle preserves their multiset" (seed: u64, mut t: std.Tape) {
+    let n = t.pick(160)
+    let requested = t.pick(64)
+    let stream = seeded(seed)
+    let selected = sample(mut stream, n, requested)
+    assert selected.len() == (if n < requested { n } else { requested })
+    let original = selected.clone()
+    shuffle(mut stream, mut selected)
+    let seen: Vec<u64> = []
+    for id in selected {
+        assert id < n && original.contains(id) && !seen.contains(id)
+        seen.push(id)
+    }
+    assert seen.len() == original.len()
+}

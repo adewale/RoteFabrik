@@ -1,0 +1,133 @@
+namespace rotefabrik.rng
+
+// Replay integer-seeded MT19937 streams for deterministic suggestion sampling.
+// See CPython 3.12.7 Modules/_randommodule.c and Lib/random.py for the
+// reference output contract. This generator is for sampling only.
+pub struct Rng { priv state: Vec<u32>, priv cursor: u64 }
+
+pub fn seeded(seed: u64) -> Rng {
+    let low = (seed & 0xffffffff).to_u32()
+    let high = (seed >> 32).to_u32()
+    if high == 0 { return from_words([low]) }
+    from_words([low, high])
+}
+
+// Keys are 1..624 little-endian words. MT's initialization recurrence
+// operates modulo 2^32. Keep the overflow policy local to this function.
+@overflow(wrap)
+fn from_words(key: [u32]) -> Rng {
+    let v = Vec.filled(624, 19650218u32)
+    for i in 1..624 {
+        let x = v[i - 1]
+        v[i] = (x ^ (x >> 30)) * 1812433253 + i.to_u32()
+    }
+    // Walk positions 1..623 repeatedly. Position 0 mirrors 623 on wrap.
+    for pass in 0..1247 {
+        let i = 1 + (pass % 623)
+        let prev = v[i - 1]
+        let x = prev ^ (prev >> 30)
+        if pass < 624 {
+            let k = pass % key.len()
+            v[i] = (v[i] ^ (x * 1664525)) + key[k] + k.to_u32()
+        } else {
+            v[i] = (v[i] ^ (x * 1566083941)) - i.to_u32()
+        }
+        if i == 623 { v[0] = v[i] }
+    }
+    v[0] = 0x80000000
+    Rng { state: v, cursor: 0 }
+}
+
+// Twist one word on demand. The ring intentionally reads already refreshed
+// positions when the lag crosses its end.
+fn word(mut r: Rng) -> u32 {
+    let i = r.cursor
+    let j = (i + 1) % 624
+    let joined = (r.state[i] & 0x80000000) | (r.state[j] & 0x7fffffff)
+    let odd = if (joined & 1) == 1 { 0x9908b0dfu32 } else { 0u32 }
+    let x = r.state[(i + 397) % 624] ^ (joined >> 1) ^ odd
+    r.state[i] = x
+    r.cursor = j
+    let y = x ^ (x >> 11)
+    let z = y ^ ((y << 7) & 0x9d2c5680)
+    let w = z ^ ((z << 15) & 0xefc60000)
+    w ^ (w >> 18)
+}
+
+pub fn random(mut r: Rng) -> f64 {
+    let high = word(mut r) >> 5
+    let low = word(mut r) >> 6
+    (high.to_f64() * 67108864.0 + low.to_f64()) / 9007199254740992.0
+}
+
+// CPython draws bit_length(n) bits even when n is a power of two, rejecting
+// candidates outside [0, n). The final word contributes its most significant bits.
+fn below(mut r: Rng, n: u64) -> u64 {
+    let bits = 64 - n.leading_zeros()
+    loop {
+        let first = word(mut r).to_u64()
+        let value = if bits <= 32 {
+            first >> (32 - bits)
+        } else {
+            let last = word(mut r).to_u64() >> (64 - bits)
+            first | (last << 32)
+        }
+        if value < n { return value }
+    }
+}
+
+// Switch algorithms at the reference pool-size cutoff. k is bounded by
+// the number of items that fit into a materialized Vec<u64>.
+fn pool_limit(k: u64) -> u64 {
+    if k <= 5 { return 21 }
+    let power = 4u64
+    while power < 3 * k {
+        if power == (1u64 << 62) { return std.u64.MAX }
+        power *= 4
+    }
+    21 + power
+}
+
+/// Return distinct positions in draw order using VaultContext.sample's cap.
+/// Equal values are separate candidates. Full-size requests still consume draws.
+pub fn sample(mut r: Rng, n: u64, k: u64) -> Vec<u64> {
+    let count = if k < n { k } else { n }
+    let out = Vec.with_capacity<u64>(count)
+    if count == 0 { return out }
+    if n <= pool_limit(count) {
+        let pool: Vec<u64> = [i for i in 0..n]
+        for i in 0..count {
+            let index = below(mut r, n - i)
+            out.push(pool[index])
+            pool[index] = pool[n - i - 1]
+        }
+    } else {
+        let seen: Set<u64> = Set.new()
+        while out.len() < count {
+            let index = below(mut r, n)
+            if seen.insert(index) { out.push(index) }
+        }
+    }
+    out
+}
+
+pub fn shuffle(mut r: Rng, mut indices: Vec<u64>) {
+    let end = indices.len()
+    while end > 1 {
+        let j = below(mut r, end)
+        end -= 1
+        indices.swap(j, end)
+    }
+}
+
+/// Positions for the command's final selection. Unlike VaultContext.sample,
+/// filtering.select_suggestions preserves ties and order when all fit.
+/// This stage owns a fresh stream, independent of any earlier geist draws.
+pub fn final_selection(seed: u64, n: u64, count: u64, full: bool) -> Vec<u64> {
+    if full || n <= count {
+        let ordered: Vec<u64> = [i for i in 0..n]
+        return ordered
+    }
+    let stream = seeded(seed)
+    sample(mut stream, n, count)
+}
