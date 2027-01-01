@@ -1,6 +1,8 @@
 # How the port scales
 
-**The larger cases fail exact compatibility.** The default five suggestions can
+**Historical measurements at 69c1035.** See the [new qualification results](../benchmarks/qualification/README.md) for repairs and separate replays. All figures and failures on this page refer to the earlier build.
+
+**The original larger cases failed exact compatibility.** The default five suggestions can
 match while the candidate pool and stored history differ. The first-invocation
 speed advantage also shrinks with size. Treat the results as a measurement
 of the tested CLIs. They do not qualify a new release.

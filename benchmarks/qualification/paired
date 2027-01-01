@@ -13,12 +13,25 @@ export BLOOD_OFFLINE=1 TZ=UTC
 node benchmarks/scale/rows.cjs --self-test
 node --no-warnings benchmarks/scale/compare-index.cjs --self-test
 sha256sum "$gf" "$rf" "$RF_MODEL/model.safetensors" "$RF_MODEL/tokenizer.json" >"$out/binaries"
+printf 'sample,rep,first,gf_bytes,rf_bytes\n' >"$out/databases.csv"
 blocks=()
 measure() {
-    local sample=$1 rep=$2 order=$3 mode=$4
+    local sample=$1 rep=$2 order=$3 mode=$4 phase
     export OUT="$out/$sample-$rep-$order-$mode"
     taskset -c "${RF_CPUS:-0-3}" tools/scale-run "$gf" "$rf" "$sample" "$rep" "$order" "$mode"
     sha256sum -c --quiet "$out/binaries"
+    # A successful exit alone can mask a rejected built-in geist.
+    for phase in init cold repeat raw graph; do
+        local err="$OUT/rf-$phase.err"
+        if [[ ! -f $err || -s $err ]]; then
+            echo "Missing or nonempty RF diagnostic file: $err" >&2
+            return 2
+        fi
+    done
+    local gf_bytes rf_bytes
+    gf_bytes=$(stat -c %s "$OUT/gf/_geistfabrik/vault.db")
+    rf_bytes=$(stat -c %s "$OUT/rf/_rotefabrik/rote.db")
+    printf '%s,%s,%s,%s,%s\n' "$sample" "$rep" "$order" "$gf_bytes" "$rf_bytes" >>"$out/databases.csv"
     blocks+=("$OUT")
     local status=0
     node --no-warnings tools/scale-compare "$OUT" >"$OUT/comparison.json" || status=$?
@@ -26,9 +39,11 @@ measure() {
     echo "Comparison for $sample pair $rep exited $status"
 }
 measure 4096 1 gf all
-measure 4096 2 rf selected
-measure 4096 3 gf selected
+measure 4096 2 rf all
+measure 4096 3 gf all
 measure 5001 1 rf all
+measure 5001 2 gf all
+measure 5001 3 rf all
 status=0
 node --no-warnings tools/scale-compare "${blocks[@]}" >"$out/evidence.json" || status=$?
 if (( status>1 )); then exit "$status"; fi

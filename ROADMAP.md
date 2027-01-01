@@ -64,13 +64,15 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-263 | done | coordinator | RF-250 | Resolve graph-only history semantics without silently requiring a model. Compare the next temporal session after a fresh density preview. |
 | RF-264 | review | speed | RF-250 | Profile model loading, batching and pair searches. Demonstrate lower first and repeat median latency with equal outputs at 4,096 notes on a controlled host. |
 | RF-265 | done | coordinator | RF-251 | Make the metadata size refusal actionable. Retain the 4 MiB limit tests and specify capability and admission checks for additional external roles. |
-| RF-266 | todo | - | RF-251 | Exercise native ARM and additional operating systems with full semantic, peer and recovery cases. Record unsupported targets and exact toolchains. |
-| RF-268 | active | coordinator | RF-250 | Guard failed queries and saved days, isolate generator failures, validate settings and close adversarial regressions. |
-| RF-269 | review | coordinator | RF-250 | Verify the original 10,000-file corpus, temporal matrix and full Mara histories with independent state and output checks. |
+| RF-266 | blocked | coordinator | RF-251 | Exercise native ARM and additional operating systems with full semantic, peer and recovery cases. Record unsupported targets and exact toolchains. |
+| RF-268 | done | coordinator | RF-250 | Guard failed queries and saved days, isolate generator failures, validate settings and close adversarial regressions. |
+| RF-274 | active | coordinator | RF-268 | Reopen the 10,000-file lexical store after init and verify word_burst twice on a closed, reloaded index. |
+| RF-269 | blocked | coordinator | RF-250,RF-274 | Verify the original 10,000-file corpus, temporal matrix and full Mara histories with independent state and output checks. |
 | RF-271 | done | groups | RF-250 | Preserve the earliest estimated physical creation time through edits and reset it after a committed deletion. Check declaration precedence. |
 | RF-272 | done | words | RF-260 | Validate declared and filename cohort dates and distinguish newly observed paths from previously empty documents. |
-| RF-270 | todo | - | RF-267,RF-265,RF-266,RF-268,RF-269,RF-271,RF-272 | Qualify release on matched workloads with independent review. |
-| RF-267 | todo | - | RF-260,RF-261,RF-262,RF-263,RF-264 | Repeat scale qualification with matched outputs, histories, multiple runs at 4,096 and a full registry above the 5,000-note clustering threshold. |
+| RF-270 | blocked | coordinator | RF-267,RF-265,RF-266,RF-268,RF-269,RF-271,RF-272 | Qualify release on matched workloads with independent review. |
+| RF-273 | active | groups | RF-261 | Isolate the first reversed comparison at 5,001 notes. Require all 98 groups without changing sorting rules or tolerances. |
+| RF-267 | todo | - | RF-260,RF-261,RF-262,RF-263,RF-264,RF-273 | Repeat scale qualification with matched outputs, histories, multiple runs at 4,096 and a full registry above the 5,000-note clustering threshold. |
 
 ## Release evidence
 
