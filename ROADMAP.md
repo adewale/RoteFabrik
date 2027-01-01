@@ -8,7 +8,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-002 | done | core | RF-001 | Check ordered neighbours and civil-date seeds with fixed and generated examples. |
 | RF-003 | done | verification | RF-001 | Check journal and attempt safety models, negative controls and a native reducer trace. |
 | RF-004 | done | coordinator | RF-002,RF-003 | Run an offline verification command and validate the task graph. |
-| RF-010 | active | coordinator | RF-004 | Define a versioned fixture format and import one independently recorded reference session with provenance. |
+| RF-010 | review | coordinator | RF-004 | Define a versioned fixture format and import one independently recorded reference session with provenance. |
 | RF-020 | active | inference | RF-004 | Parse a bounded safetensors header and validate all MiniLM tensor names, offsets, shapes and dtypes. |
 | RF-030 | active | plugins | RF-004 | Specify the compiled plugin protocol and test handshake, unsupported versions and bounded frames with a tiny Blood executable. |
 | RF-040 | active | storage | RF-004 | Probe bsqlite on a synthetic v15 copy for triggers, durability, rollback and reopen. Record the migration decision. |

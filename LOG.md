@@ -21,3 +21,5 @@ From 2f02be7, each worker checks in at the first passing test or 30 minutes. Rev
 | RF-020 | inference | rf/020-weights | minilm*.blood, docs/weights.md, tools/check-weights |
 | RF-030 | plugins | rf/030-plugins | plugin*.blood, docs/plugins.md, tools/check-plugins |
 | RF-040 | storage | rf/040-storage | storage/, docs/storage.md, tools/check-storage |
+
+RF-010 in review at 952d9f6. The imported 21 input digests match the independent corpus manifest. The receipt records an earlier reference engine (5cff8faf).
