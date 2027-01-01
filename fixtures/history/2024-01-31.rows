@@ -1,0 +1,68 @@
+## bridge_builder
+What if [[Hub]] and [[Island]] were connected? They're semantically similar but in different parts of your vault: [[Elm]], [[Gum]] and 1 other note link to [[Hub]], but no link joins [[Island]] to it or to any note linked with it. A link might bridge important concepts.
+_Notes: [[Hub]], [[Island]], [[Elm]], [[Gum]]_
+## bridge_hunter
+Semantic bridge from [[Elm]] to [[Gum]]: [[Elm]] → [[Fir]] → [[Alder]] → [[Gum]]. No direct links exist, but the ideas connect through these stepping stones.
+_Notes: [[Elm]], [[Fir]], [[Alder]], [[Gum]]_
+## bridge_hunter
+Semantic bridge from [[Alder]] to [[Birch]]: [[Alder]] → [[Cedar]] → [[Dogwood]] → [[Birch]]. No direct links exist, but the ideas connect through these stepping stones.
+_Notes: [[Alder]], [[Cedar]], [[Dogwood]], [[Birch]]_
+## concept_cluster
+What if you named the cluster around [[Gum]]? These notes are tightly related, but none of them links to another: [[Gum]], [[Elm]], [[Fir]], [[Alder]]. What's the theme you haven't named yet?
+_Notes: [[Gum]], [[Elm]], [[Fir]], [[Alder]]_
+## concept_cluster
+What if you named the cluster around [[Alder]]? These notes are tightly related, but none of them links to another: [[Alder]], [[Birch]], [[Cedar]], [[Dogwood]]. What's the theme you haven't named yet?
+_Notes: [[Alder]], [[Birch]], [[Cedar]], [[Dogwood]]_
+## creation_burst
+On 2024-01-31, you created 9 notes in one day: [[Dogwood]], [[Island]], [[Elm]], [[Alder]], [[Birch]], [[Hub]], [[Fir]], [[Gum]], and 1 more. What was special about that day?
+_Notes: [[Dogwood]], [[Island]], [[Elm]], [[Alder]], [[Birch]], [[Hub]], [[Fir]], [[Gum]], [[Cedar]]_
+## creative_collision
+What if you combined ideas from [[Gum]] and [[Birch]]? They're unlinked and only loosely related, which might spark something unexpected.
+_Notes: [[Gum]], [[Birch]]_
+## creative_collision
+[[Elm]] and [[Alder]] are unlinked and only loosely related. Could their intersection be fertile ground?
+_Notes: [[Elm]], [[Alder]]_
+## creative_collision
+[[Fir]] and [[Alder]] are unlinked and only loosely related. Could their intersection be fertile ground?
+_Notes: [[Fir]], [[Alder]]_
+## link_density_analyser
+What do these have in common?
+- [[Birch]] (202 words)
+- [[Alder]] (202 words)
+- [[Cedar]] (202 words)
+
+Each is over 200 words and links to or from at most one other note in your vault. What pattern does this reveal?
+_Notes: [[Birch]], [[Alder]], [[Cedar]]_
+## link_density_analyser
+[[Elm]] has 4 links in 64 words (6.2 per 100 words; the median among your notes of 50+ words is 0.5). Is it a hub spreading through your vault, or is the density hiding which links matter?
+_Notes: [[Elm]]_
+## link_density_analyser
+[[Gum]] has 4 links in 64 words (6.2 per 100 words; the median among your notes of 50+ words is 0.5). Is it a hub spreading through your vault, or is the density hiding which links matter?
+_Notes: [[Gum]]_
+## orphan_connector
+[[Island]] has no links in or out. What would connect it to your other work? Could it link to [[Hub]] or [[Alder]], the notes closest to it in meaning?
+_Notes: [[Island]], [[Hub]], [[Alder]]_
+## question_generator
+What if you reframed [[Hub]] as a question: "Who benefits from “Hub”?"
+_Notes: [[Hub]]_
+## question_generator
+What if you reframed [[Cedar]] as a question: "What question is “Cedar” an answer to?"
+_Notes: [[Cedar]]_
+## question_generator
+What if you reframed [[Island]] as a question: "How does “Island” work?"
+_Notes: [[Island]]_
+## contradictor
+[[Alder]] exists. But what about the opposite?
+_Notes: [[Alder]]_
+## hub_explorer
+Many paths lead through [[Hub]]. Is the structure still clear?
+_Notes: [[Hub]]_
+## what_if
+What if [[Gum]] split into five smaller notes? What emerges?
+_Notes: [[Gum]]_
+## what_if
+[[Cedar]] is one of the notes you have left alone longest. What if you rewrote it as it would read now?
+_Notes: [[Cedar]]_
+## what_if
+What if you had to explain [[Elm]] to a skeptic, what would you learn?
+_Notes: [[Elm]]_

@@ -60,6 +60,10 @@ Use `--geists ID,ID` to pick a subset. `--no-filter` bypasses filtering and fina
 
 Compatibility covers the [recorded contracts](docs/testing.md) and [measured workloads](docs/comparison.md). The two CLIs have different flags and output formats. RoteFabrik has its own database schema, a smaller stats report and an in-memory search backend. Settings for upstream modules and sqlite-vec do not load external code. See the individual guides for numerical, Markdown, Unicode and filesystem limits.
 
+## Compatibility results
+
+[Read the full comparison](docs/comparison.md) for all eight recorded sessions, test totals, measured speedups, memory and storage deltas. The [benchmark guide](benchmarks/README.md) includes the exact commands and sample definitions.
+
 ## Verify locally
 
 The developer scripts use shell, awk, jq, GNU core utilities and [EveryState 0.4.14](https://www.npmjs.com/package/everystate/v/0.4.14). Run the model checks with `RF_MODEL` set as above.
@@ -68,6 +72,7 @@ The developer scripts use shell, awk, jq, GNU core utilities and [EveryState 0.4
 tools/check
 tools/build
 tools/check-compat
+tools/check-session
 tools/check-encoder "$RF_MODEL"
 tools/check-search "$RF_MODEL"
 tools/check-clusters "$RF_MODEL"

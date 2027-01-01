@@ -1,0 +1,22 @@
+#!/bin/sh
+# Inputs are two fresh directories made by tools/measure.
+set -eu
+test "$#" -eq 2 || { echo "usage: tools/compare-metrics REFERENCE PORT" >&2; exit 2; }
+for row in "$1"/*.rows; do cmp "$row" "$2/${row##*/}"; done
+for run in "$1" "$2"; do
+    test "$(find "$run" -maxdepth 1 -name '*.rows' | wc -l)" -eq 27
+    test "$(wc -l < "$run/measure.csv")" -eq 37
+done
+jq -n -r --rawfile gf "$1/measure.csv" --rawfile rf "$2/measure.csv" '
+    def records: split("\n")[1:] | map(select(length > 0) | split(",") |
+        {sample:.[0],rep:.[1],phase:.[2],ms:(.[3]|tonumber),rss:(.[4]|tonumber)});
+    def summary($rows;$sample;$phase):
+        [$rows[]|select(.sample==$sample and .phase==$phase)] |
+        if length!=3 or (map(.rep)|sort)!=["1","2","3"] then error("invalid repetitions") else
+            {ms:(map(.ms)|sort|.[1]),rss:(map(.rss)|sort|.[1])} end;
+    def pct($x;$y): ((1000*($y-$x)/$x)|round)/10;
+    ($gf|records) as $base | ($rf|records) as $new |
+    (["sample","phase","gf_ms","rf_ms","delta_ms","time_pct","gf_KiB","rf_KiB","delta_KiB","rss_pct"]|@csv),
+    (("density","kepano","mara-01") as $s | ("init","cold","repeat","graph") as $p |
+       summary($base;$s;$p) as $g | summary($new;$s;$p) as $r |
+       [$s,$p,$g.ms,$r.ms,($r.ms-$g.ms),pct($g.ms;$r.ms),$g.rss,$r.rss,($r.rss-$g.rss),pct($g.rss;$r.rss)] | @csv)'
