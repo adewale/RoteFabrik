@@ -102,3 +102,28 @@ test "churn keeps each epoch separate, ignores calendar movement and orders depa
     assert got.get("B")?.drift == 1.0 && got.get("B")?.arrived[0] == "D"
     assert compare(paths, pair, 0)?.get("A")?.churn == 0.0
 }
+
+// GF ca5ffd26, benchmarks/scale/differences.json, first 128-note
+// cluster_mirror. These are the words left after the existing title,
+// 200-character body and stop-word filters on the nine transit members.
+// A label can only contain a phrase that survived both ranking steps.
+test "feature ties keep the leading phrase of the captured transit cluster" {
+    let doc = """
+        field field small transit log records testing routines group
+        field field winter transit log records listening space group
+        field field summer transit log records waiting traffic group field field
+        field field cooperative transit log records borrowing trust group team visited transit compare new plan earlier trial easier ask ab
+        field field summer transit log records listening attention group field
+        field field weekly transit log records changing practice group field
+        field field local transit log records sharing space group field
+        field field cooperative transit log records keeping consent group
+        field field cooperative transit log records changing consent group field
+    """
+    let terms = words(doc, stopwords())
+    assert phrases(terms, 3).len() == 151
+    let pools = candidates([terms], 3, 16)
+    let names: Vec<str> = [item.text.clone() for item in pools[0]]
+    for phrase in ["cooperative transit log", "group", "records", "transit"] {
+        assert names.contains(phrase)
+    }
+}
