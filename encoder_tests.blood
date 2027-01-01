@@ -82,3 +82,31 @@ test "attention weights preserve complete SIMD groups and the scalar tail" {
         assert std.f64.abs(mass - 1.0) < 0.000001
     }
 }
+
+test "CPU microbatches sort unique inputs by character length and restore caller order" {
+    // The emoji is one character, so it occupies the partial batch alone.
+    // Counting bytes or sorting before duplicate removal moves "xy" into it.
+    let texts: Vec<str> = ["🙂", "abcdefgh", "abcdef", "xy", "abc", "abcd",
+                           "abcde", "abcdefg", "!!!!!!!!!!!!!!", "!!!!!!!!!!!!!!"]
+    let lengths: Vec<u64> = [3, 8, 6, 4, 5, 6, 7, 9, 16, 16]
+    let expected: Vec<u64> = [3, 16, 16, 16, 16, 16, 16, 16, 16, 16]
+    assert batch_widths(texts, lengths) == expected
+}
+
+test "omitted masked keys retain the padded softmax arithmetic" {
+    // An explicitly masked score contributes zero. It can still complete
+    // a vector group and change rounding for the other scores in that group.
+    for n in [15u64, 17u64, 31u64, 45u64, 65u64] {
+        let width = (n/16 + 1)*16
+        let actual: Vec<f32> = [-(j%15).to_f32()/4.0 for j in 0..n]
+        let plain = actual.clone()
+        let explicit = actual.clone()
+        while explicit.len() < width { explicit.push(-1000.0) }
+        let expected = softmax(mut explicit.view_of_mut())
+        let gain = softmax(mut actual.view_of_mut(), width)
+        assert gain == expected
+        for i in 0..n { assert actual[i] == explicit[i] }
+        let unpadded = softmax(mut plain.view_of_mut())
+        if n == 15 { assert actual != plain || gain != unpadded }
+    }
+}
