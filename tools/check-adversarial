@@ -164,3 +164,13 @@ RF_MODEL= "$rf" invoke "$v" --date 2024-01-31 --geists link_density_analyser,con
     jq -e 'map(.geist_id)==["link_density_analyser","link_density_analyser","link_density_analyser","contradictor"]' >/dev/null
 cmp "$d/original.yaml" "$v/_geistfabrik/config.yaml"
 echo 'Verified partial configuration order without changing settings.'
+
+# With a model, even a fully paused registry records the vector snapshot.
+v=$d/paused
+cp -R fixtures/density/input "$v"
+mkdir "$v/_rotefabrik"
+{ echo 'default_geists:'; sed 's/^/  /;s/$/: false/' fixtures/invocations/ids; } >"$v/_rotefabrik/config.yaml"
+"$rf" invoke "$v" --date 2024-02-01 --write --no-filter --json | jq -e '.==[]' >/dev/null
+test ! -e "$v/geist journal/2024-02-01.md"
+"$rf" stats "$v" --json | jq -e '.coverage.vector_only_sessions==1 and .sessions.total_suggestions==0' >/dev/null
+echo 'Verified a paused registry retained vectors without writing a journal.'

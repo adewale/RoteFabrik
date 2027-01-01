@@ -277,13 +277,6 @@ fn execute(input: Options) -> u8
         if cfg.burst.history_mode == "observed_additions" { docs = move report.additions }
         else { docs = move report.current }
     }
-    // The reference still synchronizes a paused vault. A paused registry
-    // must never replace an existing journal with an empty session.
-    if opts.command == "invoke" && opts.ids.is_empty() {
-        if opts.json { std.sys.Stdio.write_out("[]\n")? }
-        else if !opts.quiet { std.sys.Stdio.write_out("No geists are enabled.\n")? }
-        return 0
-    }
     if opts.command == "validate" && snapshot.notes != rotefabrik.notes.read(opts.root,dates)? {
         fail Invalid.InvalidIndex
     }
@@ -314,6 +307,13 @@ fn execute(input: Options) -> u8
         let wide = std.sys.Env.var_non_empty("RF_AVX512") == .Some("1")
         let cached = rotefabrik.semantic.refresh(dir, opts.root, model, snapshot.notes, date, .Some(dates.clone()), cfg.retention, wide)?
         vectors = move cached.vectors
+    }
+    // The reference still synchronizes a paused vault. A paused registry
+    // must never replace an existing journal with an empty session.
+    if opts.command == "invoke" && opts.ids.is_empty() {
+        if opts.json { std.sys.Stdio.write_out("[]\n")? }
+        else if !opts.quiet { std.sys.Stdio.write_out("No geists are enabled.\n")? }
+        return 0
     }
     let index = rotefabrik.semantic.prepare(vectors)?
     if opts.command == "nearest" {
