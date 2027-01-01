@@ -25,6 +25,31 @@ priv fn dot(a: [f64], b: [f64], mut work: [f64]) -> f64 {
     work[0]
 }
 
+// MiniLM directions have 384 components. Evaluate the same adjacent-pair
+// binary tree in registers, carrying the final 128 components to the last
+// addition. Keep the general reduction above for arbitrary vector widths.
+priv fn dot4(a: [f64], b: [f64], offset: u64) -> f64 {
+    let x = std.simd.f64x4.load_slice(a, offset)
+    let y = std.simd.f64x4.load_slice(b, offset)
+    let p = std.simd.f64x4.to_array(std.simd.f64x4.mul(x, y))
+    (p[0] + p[1]) + (p[2] + p[3])
+}
+
+priv fn dot16(a: [f64], b: [f64], offset: u64) -> f64 {
+    (dot4(a,b,offset) + dot4(a,b,offset+4)) + (dot4(a,b,offset+8) + dot4(a,b,offset+12))
+}
+
+priv fn dot64(a: [f64], b: [f64], offset: u64) -> f64 {
+    (dot16(a,b,offset) + dot16(a,b,offset+16)) + (dot16(a,b,offset+32) + dot16(a,b,offset+48))
+}
+
+priv fn dot384(a: [f64], b: [f64]) -> f64 {
+    let first = dot64(a,b,0) + dot64(a,b,64)
+    let second = dot64(a,b,128) + dot64(a,b,192)
+    let third = dot64(a,b,256) + dot64(a,b,320)
+    (first + second) + third
+}
+
 priv fn width_of(row: [f32]) -> u64 {
     if row.len() == 387 { 384 } else { row.len() }
 }
@@ -58,12 +83,13 @@ pub fn prepare(vectors: Vec<Vec<f32>>) -> Index fails { InvalidVector } {
 priv fn canonical(a: Vec<f64>, b: Vec<f64>, mut work: [f64]) -> f64 {
     if a.is_empty() || b.is_empty() { return 0.0 }
     if a == b { return 1.0 }
-    std.num.clamp(dot(a, b, mut work), -1.0f64, 1.0f64)
+    let score = if a.len() == 384 { dot384(a, b) } else { dot(a, b, mut work) }
+    std.num.clamp(score, -1.0f64, 1.0f64)
 }
 
 pub fn Index.score(index: Index, left: u64, right: u64) -> f64 fails { InvalidVector } {
     if left >= index.rows.len() || right >= index.rows.len() { fail .Missing }
-    let work = Vec.filled<f64>(index.width, 0.0)
+    let work: Vec<f64> = if index.width == 384 { [] } else { Vec.filled(index.width, 0.0) }
     canonical(index.rows[left], index.rows[right], mut work.view_of_mut())
 }
 
@@ -106,9 +132,17 @@ pub fn Index.nearest(index: Index, row: u64, count: u64) -> Vec<Hit> fails { Inv
 /// Use the full binary64 prepared rows, including the zero sentinel.
 pub fn Index.surprisal(index: Index, count: u64 = 10) -> Vec<f64> fails { InvalidVector } {
     if count == 0 || count >= index.rows.len() { return [] }
+    let keys: Vec<u64> = [i for i in 0..index.rows.len()]
+    index.surprisal_for(keys, count)?
+}
+
+/// Score selected queries in caller order. Keep every row in the candidate
+/// pool, including ones the caller would never present as a query.
+pub fn Index.surprisal_for(index: Index, keys: Vec<u64>, count: u64 = 10) -> Vec<f64> fails { InvalidVector } {
+    if count == 0 || count >= index.rows.len() { return [] }
     let scores: Vec<f64> = []
     let work = Vec.filled<f64>(index.width, 0.0)
-    for i in 0..index.rows.len() {
+    for i in keys {
         let center = Vec.filled<f64>(index.width, 0.0)
         for hit in index.nearest(i, count)? {
             let row = index.rows[hit.index]
