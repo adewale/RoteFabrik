@@ -50,3 +50,68 @@ fn decode(data: [u8]) -> Envelope fails { Error } {
     } catch { _ => fail Error.Malformed }
     Envelope { attempt, payload }
 }
+
+// Runs inside a trusted plugin. The host must wait for READY before sending
+// the frame. EOF closes the one-request stream.
+pub fn receive(plugin_id: str) -> Envelope needs { std.sys.Stdio } fails { std.sys.IoError, Error } {
+    let greeting = hello(plugin_id)?
+    let line = std.bytes.Bytes.new()
+    while line.len() < greeting.len() {
+        let count = std.sys.Stdio.read_in_max(mut line, greeting.len() - line.len())?
+        if count == 0 || std.bytes.cmp(line, greeting[..line.len()]) != .Equal { fail .Handshake }
+    }
+    std.sys.Stdio.write_out_no_sigpipe(ready(plugin_id)?)?
+    let data = std.sys.Stdio.read_all_bytes(HEADER + MAX_PAYLOAD)?
+    decode(data)?
+}
+
+pub fn reply(attempt: u64, payload: str) needs { std.sys.Stdio } fails { std.sys.IoError, Error } {
+    let data = encode(attempt, payload)?
+    std.sys.Stdio.write_out_no_sigpipe(data)?
+}
+
+fn exchange(mut child: std.sys.IoChild, id: str, attempt: u64, request: [u8]) -> str
+    needs { std.sys.Process } fails { std.sys.IoError, Error } {
+    let expected = ready(id)?
+    child.write_all(hello(id)?)?
+    let line = std.bytes.Bytes.new()
+    while line.len() < expected.len() {
+        let n = child.read_stdout_some(mut line)?
+        if n == 0 || line.len() > expected.len() || std.bytes.cmp(line, expected[..line.len()]) != .Equal {
+            fail .Handshake
+        }
+    }
+    child.write_all(request)?
+    child.close_stdin()
+    let data = std.bytes.Bytes.new()
+    while child.read_stdout_some(mut data)? > 0 {
+        if data.len() > MAX_PAYLOAD + HEADER { fail .Size }
+    }
+    let response = decode(data)?
+    if response.attempt != attempt { fail .WrongAttempt }
+    response.payload
+}
+
+pub fn invoke(program: str, plugin_id: str, attempt: u64, payload: str, timeout_ns: u64) -> str
+    needs { std.sys.Process } fails { std.sys.IoError, Error } {
+    validate_id(plugin_id)?
+    if timeout_ns == 0 { fail .NoDeadline }
+    let request = encode(attempt, payload)?
+    let command = std.sys.command(program)
+    command.timeout_ns = timeout_ns
+    let child = std.sys.spawn_io(command, std.sys.SpawnOptions {
+        stdin: .Pipe, stdout: .Capture, stderr: .Null,
+        own_group: true, reset_sigpipe: true
+    })?
+    let result = try {
+        exchange(mut child, plugin_id, attempt, request)?
+    } catch {
+        e => {
+            child.abort()
+            fail e
+        }
+    }
+    let status = child.wait()?
+    if status != (std.sys.Exit.Code { code: 0 }) { fail .Exit }
+    result
+}

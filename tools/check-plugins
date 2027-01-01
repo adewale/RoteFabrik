@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+dir=$(mktemp -d)
+trap 'rm -f "$dir/plugin" "$dir/probe" "$dir/log"; rmdir "$dir"' EXIT
+blood build rotefabrik.graph_plugin.main -o "$dir/plugin"
+blood build rotefabrik.probe.main -o "$dir/probe"
+unset RF_PROBE
+test "$("$dir/probe" "$dir/plugin")" = '[4,2,3,1]'
+test "$(RF_PROBE=protocol "$dir/probe" "$dir/probe")" = handshake
+test "$(RF_PROBE=wrong "$dir/probe" "$dir/probe")" = attempt
+test "$(RF_PROBE=duplicate "$dir/probe" "$dir/probe")" = size
+# The plugin must refuse the host's unsupported version before sending READY.
+if printf 'RF/2 HELLO graph_1\n' | "$dir/plugin" >"$dir/log" 2>/dev/null; then
+    echo "Plugin accepted protocol version 2" >&2
+    exit 1
+fi
+test ! -s "$dir/log"
+echo "Verified compiled graph plugin and rejected unsupported handshakes, stale IDs and duplicate frames."
