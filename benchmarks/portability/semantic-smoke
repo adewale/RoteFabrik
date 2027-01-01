@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Run in the source root. Supply the same runner and args as the ABI checks.
+set -euo pipefail
+umask 077
+[[ $# -ge 2 && $1 == /* && -x $1 ]]
+: "${RF_MODEL:?Set RF_MODEL to the absolute path of the pinned MiniLM model}"
+cli=$1
+out=$(realpath -m "$2")
+shift 2
+export TZ=UTC LC_ALL=C.UTF-8 BLOOD_OFFLINE=1
+unset RF_AVX512 RF_OBSERVED_DAY
+mkdir -- "$out"
+sha256sum "$cli" >"$out/binary.sha256"
+tools/check-fixtures
+(cd fixtures/embeddings && sha256sum --check --quiet SHA256SUMS)
+v=$out/vault
+mkdir -p "$v/Learning"
+for path in Journal.md "Learning/Permission to stop.md" "Learning/Waiting time.md"; do
+    cp -- "fixtures/mara-01/input/$path" "$v/$path"
+    touch -d '2024-01-31 12:00 UTC' "$v/$path"
+done
+rf=("$@" "$cli")
+query() {
+    "${rf[@]}" nearest "$v" --date 2024-01-31 --note "$2" --count 2 > "$out/$1.json" 2>"$out/$1.err"
+    test ! -s "$out/$1.err"
+}
+query cold Journal.md
+# Use the cache only. The directory given to the CLI no longer contains a model.
+export RF_MODEL="$out/absent"
+test ! -e "$RF_MODEL"
+query warm Journal.md
+cmp "$out/cold.json" "$out/warm.json"
+query one "Learning/Permission to stop.md"
+query two "Learning/Waiting time.md"
+sha256sum --check --quiet "$out/binary.sha256"
+node --no-warnings - "$cli" "$out" <<'JS'
+const fs=require('node:fs')
+const assert=require('node:assert/strict')
+const {join,isAbsolute}=require('node:path')
+const {DatabaseSync}=require('node:sqlite')
+const {createHash}=require('node:crypto')
+const [cli,out]=process.argv.slice(2)
+assert(isAbsolute(cli) && process.env.RF_MODEL)
+const read=p=>fs.readFileSync(p)
+const digest=p=>createHash('sha256').update(read(p)).digest('hex')
+const parse=p=>JSON.parse(read(p))
+const list=parse('fixtures/embeddings/paths.json')
+const ids=[7,12,13], names=ids.map(i=>list[i])
+const vault=join(out,'vault')
+const facts={cli:digest(cli),notes:names,components:0,minCosine:1,maxAbsError:0,rankedPaths:0,maxScoreError:0}
+const vec=b=>{
+  assert.equal(b.length,1536)
+  return Array.from({length:384},(_,i)=>b.readFloatLE(i*4))
+}
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0)
+const cosine=(a,b)=>dot(a,b)/Math.sqrt(dot(a,a)*dot(b,b))
+const expected=ids.map(i=>vec(read('fixtures/embeddings/'+i+'.f32')))
+for(const [key,i] of [['cold',0],['one',1],['two',2]]){
+  const got=parse(join(out,key+'.json'))
+  const want=names.map((path,k)=>({path,score:cosine(expected[i],expected[k])}))
+    .filter(h=>h.path!==names[i]).sort((a,b)=>b.score-a.score)
+  assert.deepEqual(got.map(h=>h.path),want.map(h=>h.path))
+  for(const [j,h] of got.entries()){
+    assert(Number.isFinite(h.score))
+    facts.maxScoreError=Math.max(facts.maxScoreError,Math.abs(h.score-want[j].score))
+    facts.rankedPaths++
+  }
+}
+const dbPath=join(vault,'_rotefabrik/rote.db')
+for(const suffix of ['-wal','-shm','-journal'])assert(!fs.existsSync(dbPath+suffix))
+fs.copyFileSync(dbPath,join(out,'closed.db'))
+const db=new DatabaseSync(join(out,'closed.db'),{readOnly:true})
+try {
+  const rows=db.prepare('select path,semantic from vector_cache order by path').all()
+  assert.deepEqual(rows.map(r=>r.path),names)
+  for(const [i,r] of rows.entries()){
+    const got=vec(Buffer.from(r.semantic)), want=expected[i]
+    assert(Math.abs(dot(got,got)-1)<=0.00001 && Math.abs(dot(want,want)-1)<=0.00001)
+    facts.minCosine=Math.min(facts.minCosine,cosine(got,want))
+    facts.maxAbsError=Math.max(facts.maxAbsError,...got.map((x,j)=>Math.abs(x-want[j])))
+    facts.components+=got.length
+    assert(read(join('fixtures/mara-01/input',r.path)).equals(read(join(vault,r.path))))
+  }
+} finally {db.close()}
+assert.equal(facts.cli,digest(cli))
+console.log(JSON.stringify(facts,null,2))
+assert(facts.minCosine>=0.99999 && facts.maxAbsError<=0.0001)
+assert(facts.maxScoreError<=0.0001)
+JS

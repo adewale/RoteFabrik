@@ -1,5 +1,15 @@
 # What runs outside the primary environment
 
+## Follow-up at 5344ba5
+
+The [new checks](../benchmarks/portability/abi-report.json) repeat the 45-ID registry, indexing, validation, statistics and suggestion cases below. Both the **static x86-64 musl** executable and the **AArch64 glibc executable under QEMU** passed. They used generic CPU targets and development builds. The external density peer ran on the x86-64 glibc host.
+
+Each build also matched six ordered neighbours on three Mara notes. All 1,152 semantic components passed the pinned tolerance. The largest absolute error was 1.155 × 10⁻⁷. A second query used the stored vectors with the model path unavailable. Both builds returned identical query transcripts and stored vector bytes. The native x86-64 glibc candidate passed the same three-note check. See [reproduction steps](../benchmarks/portability/platforms.md#semantic-smoke-test).
+
+This adds a small inference and cache check. Native ARM hardware, other operating systems, full recovery on both additional Linux targets and performance outside native x86-64 glibc remain open.
+
+## Earlier checks at 69c1035
+
 The [scale study](scale.md) uses the Linux x86-64 glibc release binaries.
 The swarm checked two more Linux targets with the same application source
 at [69c1035](https://github.com/adewale/RoteFabrik/tree/69c10352bbe88e2d2ba1c075a084ee3646d4d891).

@@ -69,3 +69,16 @@ benchmarks/portability/check "$out/rf" "$PWD/build/link_density_analyser"
 ## Limits
 
 See the [Blood build targets](https://github.com/anomalyco/blood/blob/v0.0.29/docs/targets.md) for other toolchain arrangements. User-mode emulation uses the Linux host kernel. This exercise establishes a narrow functional result. Native ARM timing, full semantic inference, the full large-vault pipeline on these targets, native ARM plugin execution and other operating systems remain unverified.
+
+## Semantic smoke test
+
+We repeated the matrix and added [semantic checks](semantic-smoke) at [5344ba5](https://github.com/adewale/RoteFabrik/tree/5344ba5). The [report](abi-report.json) records the two executable digests, host peer, fixture identities, accuracy, transcript hashes and vector hashes. The test requires Node with node:sqlite and the pinned local MiniLM files. From the project root, provide the matching executable and a new directory for each run.
+
+```sh
+export RF_MODEL=/absolute/path/to/all-MiniLM-L6-v2
+benchmarks/portability/semantic-smoke "$MUSL_CLI" /tmp/rf-musl-test
+benchmarks/portability/semantic-smoke "$ARM_CLI" /tmp/rf-arm-test \
+    "$ARM_SYSROOT/usr/bin/qemu-aarch64" -L "$ARM_SYSROOT/usr/aarch64-linux-gnu"
+```
+
+The first call populates the cache. The test then points the model path to a nonexistent directory and repeats the same query, followed by two additional queries. It compares six scores and their order with GeistFabrik's recorded embeddings. It checks every component against the reference, using the [encoder thresholds](../../docs/encoder.md#evidence). Never compare emulator latency with native latency.

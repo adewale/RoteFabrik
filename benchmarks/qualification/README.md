@@ -2,6 +2,10 @@
 
 This directory records separate experiments. Each result applies to the identified binary and procedure. The original [scale study](../../docs/scale.md) remains a record of the earlier version. Its timings do not belong to these results.
 
+## Fresh replay at 5344ba5
+
+The [fresh receipt](scale-fresh.json) uses the [integrated candidate](https://github.com/adewale/RoteFabrik/tree/5344ba5) with the guarded projection enabled. All five copies started with **no RoteFabrik managed state**. We compared them to the original closed GeistFabrik captures. The raw and selected rows, assignments by label, metadata, ordered links and tags all matched. All 5,926 semantic vectors met tolerance. All 5,926 calendar triples matched bitwise. The receipt uses the same input database digest as the original cached experiment. This is a compatibility replay only. The scratch output includes both archived copies for provenance.
+
 ## Replaying completed comparisons
 
 The [scale receipt](scale-rc1.json) is a check against the **retained** GeistFabrik CLI results and databases for the five inputs in [the scale archive](../scale/evidence.json). We used a combined candidate built from [748454b](https://github.com/adewale/RoteFabrik/tree/748454b). RoteFabrik reindexed the copied notes and reused prior **RoteFabrik** semantic vectors after signature verification. No reference vectors were injected. A separate fresh 128-note run agreed with the cached result. Running the comparator on the old captures reproduced the original failures.

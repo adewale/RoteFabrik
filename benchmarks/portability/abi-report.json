@@ -1,0 +1,106 @@
+{
+  "commit": "5344ba5d010b5f61f0acc65faffaeeaeb9ac73ac",
+  "cpu": "generic",
+  "mode": "--dev --frozen",
+  "peer": {
+    "arch": "x86-64 host glibc",
+    "sha256": "ba54a40c9538cf0dabd73e2892b4dc34ed3102a823574a8b7bb100d9cfec88d1"
+  },
+  "script": "2ddfd99b7e7274d02f44a8c31adde0eb06fa8c96f4ce6bd39b12ce0f1f986c21",
+  "cases": [
+    {
+      "arch": "arm",
+      "target": "linux-arm64 via QEMU user",
+      "checks": [
+        "45 IDs in registry order",
+        "density: notes=9 linked=3 plugin=3",
+        "kepano: notes=10 linked=1 plugin=1",
+        "mara-01: notes=21 linked=1 plugin=0",
+        "1,024 generated notes, 3 linked density rows"
+      ],
+      "results": {
+        "cli": "51264fccedf1913f4e09b78d4a6fa68f957dc26d8d13341ae6d0ec86db4c1e1c",
+        "notes": [
+          "Journal.md",
+          "Learning/Permission to stop.md",
+          "Learning/Waiting time.md"
+        ],
+        "components": 1152,
+        "minCosine": 0.9999999999997493,
+        "maxAbsError": 1.1548399925231934e-7,
+        "rankedPaths": 6,
+        "maxScoreError": 5.6604228027001824e-8
+      },
+      "queryHashes": {
+        "cold": "27f8e5fdf00a9e3f527cc7ac49760cb00ce714ede91ecfbaee441e1da0e64f0a",
+        "warm": "27f8e5fdf00a9e3f527cc7ac49760cb00ce714ede91ecfbaee441e1da0e64f0a",
+        "one": "85ea06da444c301bd9184cdcaa8d15de8abcb82b027f4bdfe631ee3694baf760",
+        "two": "8bfffa4fb109124bc3e9345390caafa9525dfe5834243dd531ddcadeb3e7bfe9"
+      },
+      "cache": [
+        {
+          "path": "Journal.md",
+          "signature": "minilm-v2/1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac/4f92856cb3c18e9f0ac57b0f62c74e27e89214e24d93b219a02750db10b4149f",
+          "semantic": "0bec69f6b9d745a3436c0f78553b0a8e5937e2dbc053861ab8e675f4ca71b426"
+        },
+        {
+          "path": "Learning/Permission to stop.md",
+          "signature": "minilm-v2/1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac/6ee1c6b07a07cf0ea1b50cec2da2f7b54baeb900ec893687c862409ec5ffac15",
+          "semantic": "804e6dcb059cd3551100917bf7d543dc5452916c31203de403c4d8bd94884942"
+        },
+        {
+          "path": "Learning/Waiting time.md",
+          "signature": "minilm-v2/1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac/1092c3d6f0c55f216a32979b3b6a9c57bca4490e964901e1aa1c5d49dfbb4b01",
+          "semantic": "63c431fa04863cc804ce8e652a13b8f7f2038c4aa80ce925a1fecb5133f478cc"
+        }
+      ]
+    },
+    {
+      "arch": "musl",
+      "target": "x86_64-unknown-linux-musl static",
+      "checks": [
+        "45 IDs in registry order",
+        "density: notes=9 linked=3 plugin=3",
+        "kepano: notes=10 linked=1 plugin=1",
+        "mara-01: notes=21 linked=1 plugin=0",
+        "1,024 generated notes, 3 linked density rows"
+      ],
+      "results": {
+        "cli": "d4880f42b55136adf857262e02f10fe3c5512ca7a25bef5be77b77facf34f243",
+        "notes": [
+          "Journal.md",
+          "Learning/Permission to stop.md",
+          "Learning/Waiting time.md"
+        ],
+        "components": 1152,
+        "minCosine": 0.9999999999997493,
+        "maxAbsError": 1.1548399925231934e-7,
+        "rankedPaths": 6,
+        "maxScoreError": 5.6604228027001824e-8
+      },
+      "queryHashes": {
+        "cold": "27f8e5fdf00a9e3f527cc7ac49760cb00ce714ede91ecfbaee441e1da0e64f0a",
+        "warm": "27f8e5fdf00a9e3f527cc7ac49760cb00ce714ede91ecfbaee441e1da0e64f0a",
+        "one": "85ea06da444c301bd9184cdcaa8d15de8abcb82b027f4bdfe631ee3694baf760",
+        "two": "8bfffa4fb109124bc3e9345390caafa9525dfe5834243dd531ddcadeb3e7bfe9"
+      },
+      "cache": [
+        {
+          "path": "Journal.md",
+          "signature": "minilm-v2/1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac/4f92856cb3c18e9f0ac57b0f62c74e27e89214e24d93b219a02750db10b4149f",
+          "semantic": "0bec69f6b9d745a3436c0f78553b0a8e5937e2dbc053861ab8e675f4ca71b426"
+        },
+        {
+          "path": "Learning/Permission to stop.md",
+          "signature": "minilm-v2/1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac/6ee1c6b07a07cf0ea1b50cec2da2f7b54baeb900ec893687c862409ec5ffac15",
+          "semantic": "804e6dcb059cd3551100917bf7d543dc5452916c31203de403c4d8bd94884942"
+        },
+        {
+          "path": "Learning/Waiting time.md",
+          "signature": "minilm-v2/1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac/1092c3d6f0c55f216a32979b3b6a9c57bca4490e964901e1aa1c5d49dfbb4b01",
+          "semantic": "63c431fa04863cc804ce8e652a13b8f7f2038c4aa80ce925a1fecb5133f478cc"
+        }
+      ]
+    }
+  ]
+}
