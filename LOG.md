@@ -149,3 +149,7 @@ RF-202 in review at 6862c18. Storage reviewer confirmed grouping, ascending day 
 RF-203 in review at 63ebf25. Plugin reviewer found negative cosine pairs must be clipped before mean comparison. Fixed and reviewed. January matches include four abstentions and the ordered orphan references.
 
 RF-206 in review at bcf29c6. Inspected metadata ordering, per-geist samples and independent fixtures. Eleven matches across two snapshots. Optional question titles pending.
+
+RF-150 verification on 09642c1. Release preview, writes, recovery and extensions passed. Combined VM 79 of 79. Native 101 plus the single cut sweep rerun 1 of 1 after raising process test timeouts under build contention. Recheck all at integration.
+
+RF-190 claimed by coordinator from 09642c1 on rf/190-filter. Own cli*, pipeline*, tools/check-pipeline, tools/build, tools/check-preview, calendar discovery.. Check in at first green example or 30 minutes.
