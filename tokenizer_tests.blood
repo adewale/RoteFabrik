@@ -1,0 +1,88 @@
+namespace rotefabrik.wordpiece
+
+priv fn example() -> Tokenizer {
+    let ids: Map<str, u64> = Map.new()
+    ids.insert("hello", 7592)
+    ids.insert(",", 1010)
+    ids.insert("世", 1745)
+    ids.insert("!", 999)
+    ids.insert("cafe", 7668)
+    ids.insert("naive", 15743)
+    ids.insert("—", 1517)
+    ids.insert("e", 1041)
+    ids.insert("world", 2088)
+    ids.insert("##s", 2015)
+    Tokenizer { ids: move ids }
+}
+
+test "BERT accents, punctuation, Chinese characters and unknown words" {
+    let tok = example()
+    let chinese: Vec<u64> = [101, 7592, 1010, 1745, 100, 999, 102]
+    let accents: Vec<u64> = [101, 7668, 15743, 1517, 7668, 102]
+    assert tok.encode("Héllo, 世界!") == chinese
+    assert tok.encode("Café\tnaïve—café") == accents
+}
+
+test "BERT control cleaning, unknown fallback and exact special spellings" {
+    let tok = example()
+    let linked: Vec<u64> = [101, 7592, 2088, 2015, 102]
+    let specials: Vec<u64> = [101, 101, 103, 1041, 102]
+    let unknown: Vec<u64> = [101, 100, 102]
+    assert tok.encode("HE\u{0}LL\u{200d}O\nworlds") == linked
+    assert tok.encode("[CLS] [MASK]é") == specials
+    assert tok.encode("hello☃") == unknown
+    assert tok.encode("🙂") == unknown
+    assert tok.encode("[mask]") != tok.encode("[MASK]")
+}
+
+test "WordPiece counts Unicode scalars, not UTF-8 bytes, up to 100" {
+    let tok = example()
+    tok.ids.insert("ø", 20)
+    tok.ids.insert("##ø", 21)
+    let full = tok.encode("ø".repeat(100))
+    assert full.len() == 102 && full[1] == 20 && full[100] == 21
+    let unknown: Vec<u64> = [101, 100, 102]
+    assert tok.encode("ø".repeat(101)) == unknown
+}
+
+test "reserve both delimiters around 255, 256 and 257 token sequences" {
+    let tok = example()
+    for n in 253..=255u64 {
+        let ids = tok.encode("hello ".repeat(n))
+        assert ids.len() == std.num.min(n + 2, 256u64)
+        assert ids[0] == 101
+        assert ids[ids.len() - 1] == 102
+        for i in 1..ids.len() - 1 { assert ids[i] == 7592 }
+    }
+}
+
+test "batch padding distinguishes literal zeros from appended padding" {
+    let tok = example()
+    let rows = tok.batch(["", "hello[PAD]world", "hello"])
+    let empty: Vec<u64> = [101, 102, 0, 0, 0]
+    let empty_mask: Vec<u64> = [1, 1, 0, 0, 0]
+    let pad: Vec<u64> = [101, 7592, 0, 2088, 102]
+    let full: Vec<u64> = [1, 1, 1, 1, 1]
+    let short: Vec<u64> = [1, 1, 1, 0, 0]
+    assert rows[0].ids == empty && rows[0].mask == empty_mask
+    assert rows[1].ids == pad && rows[1].mask == full
+    assert rows[2].mask == short
+    assert tok.batch([]).is_empty()
+}
+
+test "separating known or unknown words preserves their IDs" (seed: u64, mut t: std.Tape) {
+    let tok = example()
+    let words: Vec<str> = ["hello", "world", "HELLO", "Café", "world?", "missing", "[PAD]"]
+    let ids: Vec<u64> = [7592, 2088, 7592, 7668, 2088, 100, 0]
+    let input: str = ""
+    let expected: Vec<u64> = [101]
+    for _ in 0..t.pick(8) {
+        let i = t.pick(words.len())
+        input.push(words[i])
+        input.push(if t.bool() { "\t" } else { " " })
+        expected.push(ids[i])
+        if i == 4 { expected.push(100) }
+    }
+    expected.push(102)
+    assert tok.encode(input) == expected
+}
