@@ -1,0 +1,15 @@
+#!/bin/sh
+# Optional Clang adapter for the Blood encoder. Restrict these loop
+# vectorization settings to the LLVM shard defining the wide kernel.
+# All floating-point flags come from Blood, including -ffp-contract=off.
+set -eu
+cc=${RF_AVX512_CC:-clang}
+for input do
+    case "$input" in
+        *.ll)
+            if [ -f "$input" ] && LC_ALL=C grep -Eq '^define .*\.wide_project\$' "$input"; then
+                exec "$cc" -fno-unroll-loops -mllvm -force-vector-width=16 "$@"
+            fi ;;
+    esac
+done
+exec "$cc" "$@"

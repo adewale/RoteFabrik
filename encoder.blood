@@ -132,13 +132,17 @@ priv fn project_tail(x: [f32], kernel: [f32], bias: [f32], mut out: [f32], i: u6
     }
 }
 
-priv fn dense(w: rotefabrik.minilm.Weights, name: str, x: [f32]) -> Vec<f32>
+priv fn dense(w: rotefabrik.minilm.Weights, name: str, x: [f32], wide: bool) -> Vec<f32>
     fails { std.NotFound } {
     let kernel = w.tensor("${name}.weight")?
     let bias = w.tensor("${name}.bias")?
     let rows = x.len() / (kernel.len() / bias.len())
     let output = Vec.filled<f32>(rows * bias.len(), 0.0)
-    project(x, kernel, bias, mut output.view_of_mut())
+    if wide {
+        wide_project(x, kernel, bias, mut output.view_of_mut())
+    } else {
+        project(x, kernel, bias, mut output.view_of_mut())
+    }
     output
 }
 
@@ -227,18 +231,18 @@ priv fn attention(q: [f32], k: [f32], v: [f32]) -> Vec<f32> {
     result
 }
 
-priv fn block(w: rotefabrik.minilm.Weights, i: u64, x: [f32]) -> Vec<f32>
+priv fn block(w: rotefabrik.minilm.Weights, i: u64, x: [f32], wide: bool) -> Vec<f32>
     fails { std.NotFound } {
     let name = "encoder.layer.$i"
-    let q = dense(w, "${name}.attention.self.query", x)?
-    let k = dense(w, "${name}.attention.self.key", x)?
-    let v = dense(w, "${name}.attention.self.value", x)?
+    let q = dense(w, "${name}.attention.self.query", x, wide)?
+    let k = dense(w, "${name}.attention.self.key", x, wide)?
+    let v = dense(w, "${name}.attention.self.value", x, wide)?
     let context = attention(q, k, v)
-    let hidden = dense(w, "${name}.attention.output.dense", context)?
+    let hidden = dense(w, "${name}.attention.output.dense", context, wide)?
     residual(w, "${name}.attention.output", mut hidden.view_of_mut(), x)?
-    let ff = dense(w, "${name}.intermediate.dense", hidden)?
+    let ff = dense(w, "${name}.intermediate.dense", hidden, wide)?
     for j in 0..ff.len() { ff[j] = gelu(ff[j]) }
-    let out = dense(w, "${name}.output.dense", ff)?
+    let out = dense(w, "${name}.output.dense", ff, wide)?
     residual(w, "${name}.output", mut out.view_of_mut(), hidden)?
     out
 }
@@ -265,7 +269,7 @@ priv fn pool(x: [f32], n: u64) -> Vec<f32> fails { InvalidEmbedding } {
 
 // Only the non-padding prefix participates in attention and mean pooling.
 // Include the two delimiters and any in-text special token such as [PAD].
-priv fn sentence(w: rotefabrik.minilm.Weights, row: rotefabrik.wordpiece.Input) -> Vec<f32>
+priv fn sentence(w: rotefabrik.minilm.Weights, row: rotefabrik.wordpiece.Input, wide: bool) -> Vec<f32>
     fails { std.NotFound, InvalidEmbedding } {
     let n = row.ids.len()
     while n > 0 && row.mask[n - 1] == 0 { n -= 1 }
@@ -281,15 +285,15 @@ priv fn sentence(w: rotefabrik.minilm.Weights, row: rotefabrik.wordpiece.Input) 
     }
     residual(w, "embeddings", mut x.view_of_mut(), [])?
     for i in 0..rotefabrik.minilm.LAYERS {
-        x = block(w, i, x)?
+        x = block(w, i, x, wide)?
     }
     pool(x, n)?
 }
 
 priv enum Outcome { Value(Vec<f32>), Missing(std.NotFound), Zero, Infinite }
 
-priv fn encode_row(w: rotefabrik.minilm.Weights, row: rotefabrik.wordpiece.Input) -> Outcome {
-    try { Outcome.Value(sentence(w, row)?) } catch {
+priv fn encode_row(w: rotefabrik.minilm.Weights, row: rotefabrik.wordpiece.Input, wide: bool) -> Outcome {
+    try { Outcome.Value(sentence(w, row, wide)?) } catch {
         InvalidEmbedding.ZeroNorm => .Zero,
         InvalidEmbedding.NonFinite => .Infinite,
         e => .Missing(e)
@@ -298,13 +302,15 @@ priv fn encode_row(w: rotefabrik.minilm.Weights, row: rotefabrik.wordpiece.Input
 
 /// At most four sentence chunks per batch. The map joins all work before
 /// we return any error, so request order determines the first failure.
-pub fn encode_batch_parallel(w: rotefabrik.minilm.Weights, tok: rotefabrik.wordpiece.Tokenizer, texts: Vec<str>)
+pub fn encode_batch_parallel(w: rotefabrik.minilm.Weights, tok: rotefabrik.wordpiece.Tokenizer,
+    texts: Vec<str>, request_wide: bool = false)
     -> Vec<Vec<f32>> needs { std.tasks.Tasks } fails { std.NotFound, InvalidEmbedding } {
     if texts.len() < 2 { return encode_batch(w, tok, texts)? }
     let vectors: Vec<Vec<f32>> = []
+    let wide = request_wide && std.cpu.has_avx512_v4()
     let rows = tok.batch(texts)
     let chunk_size = (rows.len() + 3) / 4
-    let values = std.tasks.par_map_dynamic(rows.view_of(), chunk_size) { row => encode_row(w, row) }
+    let values = std.tasks.par_map_dynamic(rows.view_of(), chunk_size) { row => encode_row(w, row, wide) }
     for entry in move values {
         match move entry {
             .Value(v) => vectors.push(move v),
@@ -321,7 +327,7 @@ pub fn encode_batch(w: rotefabrik.minilm.Weights, tok: rotefabrik.wordpiece.Toke
     -> Vec<Vec<f32>> fails { std.NotFound, InvalidEmbedding } {
     let vectors: Vec<Vec<f32>> = []
     for row in tok.batch(texts) {
-        vectors.push(sentence(w, row)?)
+        vectors.push(sentence(w, row, false)?)
     }
     vectors
 }
