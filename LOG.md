@@ -115,3 +115,5 @@ RF-203 claimed by coordinator from 57cacc6 on rf/203-graph. Own network*.blood, 
 Verified 57cacc6 in tools/check including 79 VM tests, 102 native tests, targeted properties, two native plugin roles, and all three grammars. RF-200 and RF-160 have bounded scope as described in their respective guides.
 
 RF-170 claimed by storage from dbb8da5 on rf/170-burst. Own burst*.blood, storage/burst*.blood, docs/burst.md, tools/check-burst and fixtures/burst. Check in at first green example or 30 minutes.
+
+RF-150 in review at 4b3c1a8. Plugin reviewer confirmed guide and raw path. Release build also passed check-preview and check-kepano. The next CLI expansion will explicitly request the density geist and check command exit codes.
