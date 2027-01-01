@@ -117,6 +117,7 @@ fn links(s: str) -> Vec<Link> fails { Limit } {
     while pos < s.len() {
         let start: Option<u64> = try s.find_from("[[", pos)
         let .Some(a) = start else { break }
+        if a+2 < s.len() && s.byte(a+2) == 124 { pos = a+1; continue }
         let close: Option<u64> = try s.find_from("]", a + 2)
         let .Some(b) = close else { break }
         let embedded = a > pos && s.byte(a-1) == 33
@@ -124,7 +125,7 @@ fn links(s: str) -> Vec<Link> fails { Limit } {
         if pos >= s.len() || s.byte(pos) != 93 { continue }
         pos += 1
         let halves = std.text.splitn(s[a+2..b].clone(), "|", 2)
-        if halves[0].is_empty() || (halves.len()==2 && halves[1].is_empty()) { continue }
+        if halves[0].is_empty() || (halves.len()==2 && halves[1].is_empty()) { pos = a+1; continue }
         let fields = std.text.splitn(halves[0], "^", 2)
         let target = fields[0].trim()
         if fields.len() == 2 {
@@ -146,7 +147,7 @@ fn tags(s: str, more: Vec<str>) -> Vec<str> fails { Limit } {
     for t in more { let _ = seen.insert(t.clone()) }
     let i = 0u64
     while i < s.len() {
-        if s.byte(i) == 35 && (i == 0 || std.text.is_ascii_space(s.byte(i-1))) {
+        if s.byte(i) == 35 && (i == 0 || std.text.is_whitespace(std.text.decode_char(s, std.text.char_start_before(s, i)).c)) {
             i += 1
             let start = i
             let valid = false

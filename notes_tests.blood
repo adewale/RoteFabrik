@@ -45,3 +45,11 @@ test "unclosed fence ignores arbitrary suffix links" (seed: u64, mut t: std.Tape
     assert rows[0].links.len() == 1
     assert rows[0].tags.is_empty()
 }
+
+test "nested link after empty target, Unicode separator and non-ISO timestamp" {
+    let notes = parse("A.md", "[[|[[OK]] #tag")?
+    assert notes[0].links.len() == 1
+    assert notes[0].links[0].target == "OK"
+    assert notes[0].tags[0] == "tag"
+    assert heading_date("02/29/2024T11:05:00") == ""
+}

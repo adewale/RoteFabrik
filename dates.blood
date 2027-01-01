@@ -21,7 +21,7 @@ priv fn iso(y: str, m: str, d: str) -> str {
 // separately for Obsidian links, even when merging headings with the same date.
 pub fn heading_date(text: str) -> str {
     let s = std.text.ascii_lower_str(text.trim())
-    if s.len() == 19 && s.byte(10) == 116 && s.byte(13) == 58 && s.byte(16) == 58 {
+    if s.len() == 19 && s.byte(4)==45 && s.byte(7)==45 && s.byte(10) == 116 && s.byte(13) == 58 && s.byte(16) == 58 {
         if !s.is_char_boundary(11) || !s.is_char_boundary(17) { return "" }
         if digit_string(s[11..13]) && digit_string(s[14..16]) && digit_string(s[17..19]) {
             return heading_date(s[0..10])
