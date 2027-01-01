@@ -204,3 +204,43 @@ test "formatting tags do not swallow later paragraphs or expose hidden text" {
     assert snippet("one < 2 trees","trees",false) == "one < 2 trees"
     assert snippet("a <!-- secret\n--> counter","secret",false) == ""
 }
+
+// GeistFabrik's declared_creation_day validates the entire frontmatter
+// value, retaining its written calendar day even across a UTC boundary.
+test "cohort chooses the written calendar day then the basename" {
+    let chosen = rotefabrik.notes.parse("Journal/2026-03-02.md",
+        "---\nCreated: '2026-03-01T23:30:00-07:00'\n---\nfield notes")?
+    assert cohort(chosen[0]) == calendar("2026-03-01")?
+    for value in ["1899-12-31", "2201-01-01", "2026-03-01broken", "2026-03-01T26:00:00Z"] {
+        let fallback = rotefabrik.notes.parse("Journal/2026-03-02 field.md",
+            "---\ncreated: '$value'\n---\nfield notes")?
+        assert cohort(fallback[0]) == calendar("2026-03-02")?
+    }
+    for path in ["2026-03-011.md", "2026-03-01/facts.md", "2026-02-29.md"] {
+        let outside = rotefabrik.notes.parse(path,"field notes")?
+        assert cohort(outside[0]) == -719163
+    }
+    let split = rotefabrik.notes.parse("2026-03-01.md",
+        "---\ncreated: 2026-03-02\n---\n## 2026-03-03\nRain\n## 2026-03-04\nSun")?
+    assert split.len() == 2 && cohort(split[0]) == calendar("2026-03-03")?
+}
+
+// The reference distinguishes newly_observed from editing a known source
+// with zero prior terms. Equal revisions still collapse across paths.
+test "new sources and edits of termless sources have distinct weekly evidence" {
+    let day = calendar("2026-03-02")?
+    let counts: Vec<Count> = [Count { term:"rain", frequency:1 }]
+    let documents: Vec<Document> = []
+    for path in ["new.md","copy.md","edited.md","also-edited.md"] {
+        let original = if path == "edited.md" { digest("") }
+            else if path == "also-edited.md" { digest("123") } else { "" }
+        let entry = Entry { raw:original }
+        record(mut entry,day,day-1,counts)
+        assert entry.logs.len() == 1
+        let event = entry.logs[0]
+        documents.push(Document { path:path.clone(), day, terms:event.terms.clone(), evidence:event.evidence.clone() })
+    }
+    let sample = population(documents,"2026-03-02",1)?
+    assert sample.exposure[0] == 2
+    assert sample.columns.len() == 1 && sample.columns[0].counts[0] == 2
+}
