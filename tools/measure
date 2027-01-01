@@ -13,7 +13,7 @@ test -x "$program" && test -x "$timer" || exit 2
 mkdir "$out"
 cd "$(dirname "$0")/.."
 export TZ=UTC LC_ALL=C.UTF-8
-temp=$(mktemp -d)
+temp=$(realpath "$(mktemp -d)")
 trap 'rm -rf "$temp"' EXIT
 echo sample,run,phase,wall_ms,rss_kib > "$out/measure.csv"
 measure() {

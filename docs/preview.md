@@ -3,7 +3,7 @@
 Try the density analyzer on nine notes with [three expected suggestions](../tests/fixtures/density/expected.json). This example uses a different vault from [Mara’s notebook](../README.md#try-it), which has no qualifying density pattern. The only executables needed for a raw density preview are `rf` and `link_density_analyser`, built by `tools/build`. The plugin receives a JSON array of labels and counts inside a session request. The file contents stay in the parent process. A separately compiled compatible executable can be selected with `--plugin /absolute/path`. A plugin is trusted local code and inherits OS permissions. Choose it explicitly.
 
 ```sh
-vault=$(mktemp -d)/vault
+vault=$(realpath "$(mktemp -d)")/vault
 tools/stage-sample density "$vault"
 build/rf invoke "$vault" --date 2024-01-31 --geist link_density_analyser --no-filter --json
 build/rf invoke "$vault" --date 2024-01-31 --geist link_density_analyser --no-filter --explain

@@ -10,15 +10,15 @@ gf=$(realpath "$1")
 rf=$(realpath "$2")
 export TZ=UTC LC_ALL=C.UTF-8 GEISTFABRIK_OFFLINE=1 HF_HUB_OFFLINE=1 PYTHONHASHSEED=0
 unset RF_OBSERVED_DAY RF_AUDIT_GEISTS
-scratch=$(mktemp -d)
+scratch=$(realpath "$(mktemp -d)")
 trap 'rm -rf -- "$scratch"' EXIT
 cd "$scratch"
 
 manifest() (
     cd "$1"
     sha256sum -- *.md
-    stat -c '%n %y' -- *.md
-    find . -path "./$2" -prune -o -printf '%y %p\n' | sort
+    node -e 'for (const f of process.argv.slice(1)) console.log(f, require("node:fs").statSync(f,{bigint:true}).mtimeNs)' -- *.md
+    find . -path "./$2" -prune -o -type d -exec printf 'd %s\n' {} + -o -type f -exec printf 'f %s\n' {} + -o -exec printf '? %s\n' {} + | sort
 )
 
 for n in 100 101 102; do

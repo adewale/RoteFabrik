@@ -8,10 +8,10 @@ if (( $# < 2 || $# > 3 )); then
 fi
 case $2 in 128|1024|4096|5001|10000) ;; *) exit 2 ;; esac
 : "${RF_MODEL:?Set RF_MODEL to the pinned MiniLM directory}"
-rf=$(realpath -e "$1")
+rf=$(realpath "$1")
 export TZ=UTC LC_ALL=C.UTF-8 RF_AUDIT_GEISTS=1
 unset RF_OBSERVED_DAY
-out=$(mktemp -d)
+out=$(realpath "$(mktemp -d)")
 trap 'rm -rf -- "$out"' EXIT
 v=$out/vault
 tools/scale-vault "$2" "$v"
@@ -19,7 +19,12 @@ mkdir "$v/.obsidian"
 measure_inputs() (
     cd "$v"
     find . -type f -name '*.md' -print0 |sort -z |xargs -0 sha256sum >"$out/input.sha256"
-    find . -name '*.md' -type f -printf '%P\t%T@\n' >"$out/order"
+    # Same bytes as GNU find's -printf '%P\t%T@\n'. The recorded digest covers them.
+    find . -name '*.md' -type f -exec node -e '
+        for (const file of process.argv.slice(1)) {
+            const ns = require("node:fs").statSync(file, {bigint: true}).mtimeNs
+            console.log(file.slice(2) + "\t" + ns / 1000000000n + "." + String(ns % 1000000000n).padStart(9, "0") + "0")
+        }' -- {} + >"$out/order"
 )
 measure_inputs
 sha256sum "$out/input.sha256" "$out/order" >"$out/start"

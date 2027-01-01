@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-dir=$(mktemp -d)
+dir=$(realpath "$(mktemp -d)")
 trap 'rm -rf "$dir"' EXIT
 # Compare every ordered ID, question and note. The unmodified CLI receipt also
 # includes a human-readable date banner and summary count.

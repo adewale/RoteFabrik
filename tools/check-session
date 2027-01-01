@@ -4,7 +4,7 @@ export TZ=UTC
 cd "$(dirname "$0")/.."
 rf=${1:-$PWD/build/rf}
 : "${RF_MODEL:?Set RF_MODEL to all-MiniLM-L6-v2}"
-d=$(mktemp -d)
+d=$(realpath "$(mktemp -d)")
 trap 'rm -rf "$d"' EXIT
 v="$d/input"
 tools/stage-sample density "$v"

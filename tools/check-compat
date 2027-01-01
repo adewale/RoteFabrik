@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 export TZ=UTC BLOOD_OFFLINE=1
 : "${RF_MODEL:?Set RF_MODEL to all-MiniLM-L6-v2}"
 rf=${1:-"$PWD/build/rf"}
-dir=$(mktemp -d)
+dir=$(realpath "$(mktemp -d)")
 trap 'rm -rf "$dir"' EXIT
 gold=tests/fixtures/invocations
 (cd "$gold" && sha256sum --check --quiet SHA256SUMS)

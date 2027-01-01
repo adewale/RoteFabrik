@@ -2,7 +2,7 @@
 # Exercise both the invariant and its ability to detect a missing guard.
 set -eu
 cd "$(dirname "$0")/.."
-dir=$(mktemp -d)
+dir=$(realpath "$(mktemp -d)")
 trap 'rm -f "$dir/attempt.jsonl" "$dir/invalid.jsonl" "$dir/log"; rmdir "$dir"' EXIT
 
 check_model() {

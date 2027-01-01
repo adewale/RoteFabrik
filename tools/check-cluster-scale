@@ -9,7 +9,7 @@ case "$1" in
     *) model=$PWD/$1 ;;
 esac
 cd "$(dirname "$0")/.."
-tmp=$(mktemp -d)
+tmp=$(realpath "$(mktemp -d)")
 trap 'rm -rf -- "$tmp"' EXIT
 tools/scale-vault 5001 "$tmp/input"
 blood run --release --frozen rotefabrik.cluster_scale_probe.main -- "$model" "$tmp/input" "${2-all}"

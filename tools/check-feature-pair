@@ -7,18 +7,17 @@ if (( $# < 2 || $# > 3 )) || [[ ! -x $1 || ! -x $2 ]]; then
     exit 2
 fi
 : "${RF_MODEL:?Provide the local MiniLM directory}"
-gf=$(realpath -e "$1")
-rf=$(realpath -e "$2")
-RF_MODEL=$(realpath -e "$RF_MODEL")
+gf=$(realpath "$1")
+rf=$(realpath "$2")
+RF_MODEL=$(realpath "$RF_MODEL")
 export RF_MODEL
 export TZ=UTC LC_ALL=C.UTF-8 GEISTFABRIK_OFFLINE=1 HF_HUB_OFFLINE=1 PYTHONHASHSEED=0
 unset RF_AUDIT_GEISTS RF_OBSERVED_DAY
 if (( $# == 3 )); then
     mkdir -- "$3"
-    out=$(realpath -e "$3")
+    out=$(realpath "$3")
 else
-    out=$(mktemp -d)
-    out=$(realpath -e "$out")
+    out=$(realpath "$(mktemp -d)")
     trap 'rm -rf -- "$out"' EXIT
 fi
 cd "$(dirname "$0")/.."
@@ -30,7 +29,7 @@ echo 'default_geists: {what_if: true}' >"$out/partial.yaml"
 manifest() (
     cd "$1"
     sha256sum -- *.md
-    stat -c '%n %y' -- *.md
+    node -e 'for (const f of process.argv.slice(1)) console.log(f, require("node:fs").statSync(f,{bigint:true}).mtimeNs)' -- *.md
     find . -maxdepth 1 -name '*.md' -print
 )
 manifest "$out/source" >"$out/manifest"
@@ -56,25 +55,25 @@ run_engine() {
     mkdir "$dir"
     cp -a "$out/source" "$vault"
     capture init 0 init "$vault"
-    capture test 0 test "$id" "$vault" --date "$day" "${json[@]}"
-    capture all 0 test-all "$vault" --date "$day" "${json[@]}"
+    capture test 0 test "$id" "$vault" --date "$day" ${json[@]+"${json[@]}"}
+    capture all 0 test-all "$vault" --date "$day" ${json[@]+"${json[@]}"}
     capture validate 0 validate "$vault" --format json
     capture strict 0 validate "$vault" --geist what_if --strict --format json
     capture missing 1 validate "$vault" --geist nonexistent --format json
     capture quiet 0 invoke "$vault" --date "$day" --quiet --no-filter --geist "$id"
-    capture count 0 invoke "$vault" --date "$day" --count 2 "${json[@]}"
+    capture count 0 invoke "$vault" --date "$day" --count 2 ${json[@]+"${json[@]}"}
     capture before 0 stats "$vault" --json --history 36500
     test ! -e "$vault/geist journal/$day.md"
-    capture raw 0 invoke "$vault" --date "$day" --no-filter --write "${json[@]}"
+    capture raw 0 invoke "$vault" --date "$day" --no-filter --write ${json[@]+"${json[@]}"}
     cp "$vault/geist journal/$day.md" "$dir/written.md"
     capture diff 0 invoke "$vault" --date 2024-02-01 --no-filter --diff
     capture stats 0 stats "$vault" --json --history 36500
     capture latest 0 invoke "$vault" --date 2024-03-31 --geist "$id" --no-filter --diff
     capture stale 0 invoke "$vault" --date 2024-04-01 --geist "$id" --no-filter --diff
     capture recent 0 invoke "$vault" --date 2024-02-01 --full --explain
-    capture survivors 0 invoke "$vault" --date 2024-02-01 --full "${json[@]}"
+    capture survivors 0 invoke "$vault" --date 2024-02-01 --full ${json[@]+"${json[@]}"}
     cmp "$vault/geist journal/$day.md" "$dir/written.md"
-    test "$(find "$vault/geist journal" -name '*.md' | wc -l)" = 1
+    test "$(find "$vault/geist journal" -name '*.md' | wc -l)" -eq 1
 
     # GF extends its scratch settings after discovery. Start every requested
     # order from the original partial file, including reverse execution.
@@ -85,14 +84,14 @@ run_engine() {
         capture "$ids-init" 0 init "$vault"
         mkdir -p "$vault/_geistfabrik"
         cp "$out/partial.yaml" "$vault/_geistfabrik/config.yaml"
-        capture "$ids" 0 invoke "$vault" --date "$day" --geists "$ids" --no-filter "${json[@]}"
+        capture "$ids" 0 invoke "$vault" --date "$day" --geists "$ids" --no-filter ${json[@]+"${json[@]}"}
         if [[ $engine == rf ]]; then cmp "$out/partial.yaml" "$vault/_geistfabrik/config.yaml"; fi
     done
 
     vault="$dir/filtered"
     cp -a "$out/source" "$vault"
     capture filtered-init 0 init "$vault"
-    capture full 0 invoke "$vault" --date "$day" --full "${json[@]}"
+    capture full 0 invoke "$vault" --date "$day" --full ${json[@]+"${json[@]}"}
     capture explain 0 invoke "$vault" --date "$day" --full --explain
 }
 

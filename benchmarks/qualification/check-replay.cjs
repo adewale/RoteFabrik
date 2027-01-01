@@ -16,10 +16,13 @@ validateRegistry(registry)
 const text = file=>readFileSync(join(dir,file),'utf8')
 const sha = value=>createHash('sha256').update(value).digest('hex')
 assert.equal(sha(text('input.sha256')),input,'Source contents')
-assert.equal(sha(text('order')),discovery,'Enumeration and timestamps')
+// The recorded order belongs to a Linux filesystem. APFS lists the same files in
+// another order. Report that, and still require every ordered result to match.
+const recordedOrder = sha(text('order'))===discovery
+assert(recordedOrder || process.platform==='darwin','Enumeration and timestamps')
 assert.equal(text('rf-init.err'),'')
 assert(text('rf-init.txt').startsWith(sample+' files, '+sample+' notes, '))
-const result = {notes:Number(sample),geists:registry.executed,producing:registry.produced,matched:{},database:null}
+const result = {notes:Number(sample),recordedOrder,geists:registry.executed,producing:registry.produced,matched:{},database:null}
 const all = registry.ids.map((id,i)=>'RF_GEIST '+id+' '+registry.counts[i]+'\n').join('')
 for (const phase of ['cold','repeat','raw','full','graph']) {
     const expected = phases[phase].rows
