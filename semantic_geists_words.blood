@@ -1,0 +1,70 @@
+namespace rotefabrik.semantic_geists
+
+// Input is the parser's body without YAML. Unclosed delimiters do not
+// erase the remainder of a note. Stop once the eligibility test is settled.
+priv fn fence(line: str) -> u8 {
+    let trimmed = line.trim()
+    if trimmed.starts_with("```") { 96 }
+    else if trimmed.starts_with("~~~") { 126 }
+    else { 0 }
+}
+
+priv fn word_char(c: std.text.Char) -> bool { c == 95 || std.text.is_alphanumeric(c) }
+
+priv fn end_word(line: str, start: u64) -> u64 {
+    let k = start
+    while k < line.len() {
+        let c = std.text.decode_char(line, k)
+        if !word_char(c.c) { break }
+        k += c.len
+    }
+    k
+}
+
+priv fn line_count(line: str) -> u64 {
+    let i = 0u64
+    let count = 0u64
+    while i < line.len() {
+        let c = std.text.decode_char(line, i)
+        if c.c == 96 {
+            let close: Option<u64> = try line.find_from("`", i+1)
+            if close is .Some(end) { i = end+1; continue }
+        }
+        if line[i..].starts_with("http://") || line[i..].starts_with("https://") || line[i..].starts_with("www.") {
+            while i < line.len() {
+                let value = std.text.decode_char(line, i)
+                if std.text.is_whitespace(value.c) { break }
+                i += value.len
+            }
+            continue
+        }
+        if !word_char(c.c) { i += c.len; continue }
+        i = end_word(line, i)
+        let slash = false
+        while i+1 < line.len() && (line.byte(i) == 47 || line.byte(i) == 39) {
+            let end = end_word(line, i+1)
+            if end == i+1 { break }
+            if line.byte(i) == 47 { slash = true }
+            i = end
+        }
+        if !slash { count += 1 }
+    }
+    count
+}
+
+priv fn count_words(body: str) -> u64 {
+    let lines = body.split("\n")
+    let count = 0u64
+    let i = 0u64
+    while i < lines.len() && count < 50 {
+        let marker = fence(lines[i])
+        if marker != 0 {
+            let end = i+1
+            while end < lines.len() && fence(lines[end]) != marker { end += 1 }
+            if end < lines.len() { i = end+1; continue }
+        }
+        count += line_count(std.text.ascii_lower_str(lines[i]))
+        i += 1
+    }
+    count
+}

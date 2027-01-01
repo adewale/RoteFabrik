@@ -101,3 +101,29 @@ pub fn Index.nearest(index: Index, row: u64, count: u64) -> Vec<Hit> fails { Inv
     if row >= index.rows.len() { fail .Missing }
     rank(index, index.rows[row], count, .Some(row))
 }
+
+/// One minus cosine to the centroid of the k nearest unit directions.
+/// Use the full binary64 prepared rows, including the zero sentinel.
+pub fn Index.surprisal(index: Index, count: u64 = 10) -> Vec<f64> fails { InvalidVector } {
+    if count == 0 || count >= index.rows.len() { return [] }
+    let scores: Vec<f64> = []
+    let work = Vec.filled<f64>(index.width, 0.0)
+    for i in 0..index.rows.len() {
+        let center = Vec.filled<f64>(index.width, 0.0)
+        for hit in index.nearest(i, count)? {
+            let row = index.rows[hit.index]
+            for j in 0..row.len() { center[j] += row[j] }
+        }
+        let scale = 0.0f64
+        for j in 0..center.len() {
+            center[j] /= count.to_f64()
+            scale = std.num.max(scale, std.f64.abs(center[j]))
+        }
+        if scale == 0.0 { scores.push(1.0); continue }
+        for j in 0..center.len() { center[j] /= scale }
+        let norm = std.f64.sqrt(dot(center, center, mut work.view_of_mut()))
+        for j in 0..center.len() { center[j] /= norm }
+        scores.push(1.0 - canonical(index.rows[i], center, mut work.view_of_mut()))
+    }
+    scores
+}
