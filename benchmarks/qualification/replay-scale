@@ -17,6 +17,7 @@ if [[ $# != 3 ]]; then
 fi
 : "${RF_MODEL:?provide local pinned model}"
 export TZ=UTC LC_ALL=C.UTF-8 BLOOD_OFFLINE=1
+unset RF_OBSERVED_DAY
 archive=$(realpath -e -- "$1")
 rf=$(realpath -e -- "$2")
 out=$(realpath -m -- "$3")

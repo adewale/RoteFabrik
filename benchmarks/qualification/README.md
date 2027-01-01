@@ -16,7 +16,7 @@ The [scale receipt](scale-rc1.json) is a check against the **retained** GeistFab
 
 Groups here mean equivalence classes by stored label. Separately formed clusters with the same label cannot be distinguished from those records. This test covers reindexing, selection, filtering and cluster decisions with an existing vector cache. Measure cold computation separately.
 
-Use [the scale procedure](../scale/README.md) to retain complete paired blocks, including source notes, the transcripts and both closed databases. The Git repository contains checksums and summaries, not gigabytes of database copies. Use the same directory enumeration and a fresh output directory on the same type of filesystem. A different model, original capture, path order or input fails the checks.
+Use [the scale procedure](../scale/README.md) to retain complete paired blocks, including source notes, the transcripts and both closed databases. The Git repository contains checksums and summaries, not gigabytes of database copies. Use the same directory enumeration and a fresh output directory on the same type of filesystem. The verifier checks transcript hashes, path order, source bytes and logical database contents. It records database file hashes separately because a fresh capture can have different SQLite bytes. For an exact replay of the retained inputs, compare `inputDatabasesSha256` with the [original receipt](scale-rc1.json).
 
 ```sh
 export RF_MODEL=/absolute/path/to/all-MiniLM-L6-v2

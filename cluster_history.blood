@@ -95,7 +95,9 @@ pub fn history(directory: str, notes: Vec<rotefabrik.notes.Note>, date: std.time
 // Use the ordered eligible paths and the exact text that contributes to
 // labelling. A changed title need not change a note's semantic vector.
 priv fn source_key(notes: Vec<rotefabrik.notes.Note>) -> str {
-    let parts: Vec<str> = [rotefabrik.minilm.MODEL_SHA256]
+    // Phrase embeddings influence labels even if all input vectors match.
+    // Include the encoder revision as well as the pinned model.
+    let parts: Vec<str> = [rotefabrik.semantic.signature("")]
     for note in notes {
         parts.push(note.path.clone())
         parts.push(sample(note))
