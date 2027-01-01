@@ -4,6 +4,8 @@
 
 Use the [licensed archive checksum](../benchmarks/qualification/matrix-0bc1fe3/licensed/RoteFabrik-0.0.1-linux-x86_64-v3.tar.gz.sha256) for `RoteFabrik-0.0.1-linux-x86_64-v3.tar.gz`. The SHA-256 is `c401071981c8aced90ed9496a218a635756ad513f9312789d617c19311915f3c`. The earlier timing archive has the same filename and a different digest.
 
+**Decision remaining.** The Linux candidate passed the recorded checks and [distribution review](#distribution-review). Approve the Linux-only preview and this exact archive to proceed. A broader release still needs native ARM and additional operating system runs. Replacing or extracting [dependencies](dependencies.md) is future work.
+
 ## Release notes for review
 
 Generate up to five suggestions from a Markdown vault, inspect individual generators and optionally save a dated journal. The CLI and three plugin executables run offline. The [sample](../README.md#try-it) works without the model. A full preview needs [two MiniLM files](weights.md). Models, databases and notes are separate from the archive.
@@ -20,6 +22,31 @@ Generate up to five suggestions from a Markdown vault, inspect individual genera
 - [x] Run the [local qualification suite](../tools/qualify), closed v15 import, persistent lexical checks, sync, feature tests and Blood lint. Zero warnings. Blood also reports 34 advice items.
 - [x] Check the installed CLI with acceleration off and on. Compare the portable control and both modes on the encoder fixtures. Run [all six upstream profiles](../benchmarks/qualification/matrix-0bc1fe3/README.md#six-corpus-profiles) on the same installed binary.
 - [x] Compare 29 live command pairs and match the four executable and three grammar hashes to the build timed in three full-registry pairs per size. Check the [release criteria](project/PLAN.md#release-checks) against the [raw samples](../benchmarks/qualification/matrix-0bc1fe3/samples.csv).
+
+## Distribution review
+
+The engineering review found no missing notice or linked library for this archive. We compared a fresh extraction with the committed [build identity](../benchmarks/qualification/matrix-0bc1fe3/licensed/BUILD.txt) and [manifest](../benchmarks/qualification/matrix-0bc1fe3/licensed/SHA256SUMS). All 21 listed files verified. The archive also contains the manifest itself. This engineering inventory does not certify legal compliance.
+
+| Material | What ships |
+| --- | --- |
+| RoteFabrik and GeistFabrik | [MIT license](../LICENSE) for the original work, [GeistFabrik notice](../tests/fixtures/GEISTFABRIK-LICENSE) and the [grammar license](../grammars/LICENSE) for the adapted materials. |
+| Blood runtime, YAML, bsqlite and Unicode data | Blood 0.0.30 license, third-party notices and Unicode license in `notices/blood/`. These match the compiler distribution. The Unicode license also matches [the local copy](tokenizer-unicode-license.txt). |
+| Numeric methods, ordering and sampling | [oneDNN license](ONEDNN-LICENSE) and notices, [scikit-learn terms](SCIKIT-LEARN-LICENSE), [PyTorch, Intel sorting and MT19937 notices](notices/). Upstream notice files describe their wider distributions. We ship Blood implementations of the relevant operations. |
+| Runtime and model files | Four executables. The ELF dependencies listed by `readelf -d` are host `libc.so.6` and, for `rf`, `libm.so.6`. No Python environment, shared libraries, model weights or tokenizer snapshot are bundled. Revisit the [model notice](weights.md) before bundling data. |
+
+Check an existing archive against the repository’s digest from a checkout containing the report. Set `archive_dir` to the directory containing the tarball.
+
+```sh
+set -eu
+report="$PWD/benchmarks/qualification/matrix-0bc1fe3/licensed"
+name=RoteFabrik-0.0.1-linux-x86_64-v3
+dest=$(mktemp -d)
+(cd "$archive_dir" && sha256sum -c "$report/$name.tar.gz.sha256")
+tar -xzf "$archive_dir/$name.tar.gz" -C "$dest"
+cmp "$dest/$name/BUILD.txt" "$report/BUILD.txt"
+cmp "$dest/$name/SHA256SUMS" "$report/SHA256SUMS"
+(cd "$dest/$name" && sha256sum -c SHA256SUMS && ./rf --version)
+```
 
 ## Recheck a final archive
 
@@ -51,7 +78,7 @@ node tools/check-feature-controls.cjs "$out/pair" >"$out/controls.json"
 
 ## Before publication
 
-- [ ] Complete the [redistribution review](README.md#attribution), including adapted algorithms and the compiled runtime. The [MIT license](../LICENSE) covers the original work. Third-party components retain their own terms.
+- [x] Verify [distribution contents and notices](#distribution-review) against the licensed archive.
 - [ ] Approve a Linux-only preview or finish [RF-266 and RF-270](project/ROADMAP.md). Native ARM, other operating systems and recovery on those hosts remain unverified.
 - [ ] Approve the exact archive and release notes. Keep the tested source revision distinct from later documentation commits. Rebuild and recheck the package if it changes.
-- [ ] Tag the verified revision `v0.0.1` once approved. Attach the archive and checksums, download them again, verify the hashes and smoke test before linking the release.
+- [ ] Once approved, tag `8ea8f85` as `v0.0.1` for this archive. Attach the archive and checksums, download them again, verify the hashes and smoke test before linking the release.

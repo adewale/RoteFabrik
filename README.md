@@ -70,4 +70,4 @@ All 45 geists ran and all 1,353 ordered results matched, including repeats. At 1
 
 We compared GF `5466be6` and RF `0bc1fe3` on the same four Linux CPUs using the candidate’s [optional AVX-512 projections](docs/encoder.md#optional-avx-512-projections).
 
-[User guide](docs/README.md) · [Report a bug](https://github.com/adewale/RoteFabrik/issues/new/choose) · [Contribute](.github/CONTRIBUTING.md) · [Porting lessons](Porting_lessons.md) · [Release checklist](docs/release-0.0.1.md) · [MIT license](LICENSE) · [Notices](docs/README.md#attribution)
+[User guide](docs/README.md) · [Dependencies](docs/dependencies.md) · [Report a bug](https://github.com/adewale/RoteFabrik/issues/new/choose) · [Contribute](.github/CONTRIBUTING.md) · [Porting lessons](Porting_lessons.md) · [Release checklist](docs/release-0.0.1.md) · [MIT license](LICENSE) · [Notices](docs/README.md#attribution)

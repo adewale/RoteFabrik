@@ -36,7 +36,7 @@ Keep a table with a row per contract. Record exclusions before measuring. A miss
 
 ### Account for what each dependency does
 
-Ask the implementer to classify each dependency as retained, replaced, reimplemented or deliberately unsupported. Name the test that would catch a difference. Separate runtime code, data files and tools used to evaluate the port.
+Ask the implementer to classify each dependency as retained, replaced, reimplemented or deliberately unsupported. Name the test that would catch a difference. Separate runtime code, data files and tools used to evaluate the port. Keep a [map of the callers, cached data and checks](docs/dependencies.md) so an agent can replace an implementation later without changing its callers’ behavior.
 
 | Responsibility | RoteFabrik decision | What to verify in your port |
 | --- | --- | --- |

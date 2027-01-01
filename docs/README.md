@@ -12,7 +12,7 @@
 
 ## How it works
 
-Start with the [specification](project/SPEC.md) and [plan](project/PLAN.md). The model guides cover [tokenization](tokenizer.md), [inference](encoder.md), [search](search.md) and [clustering](clusters.md). The generators use [metadata](metadata.md), [text](harvest.md), [lexical changes](lexical.md), [session history](temporal.md) and [semantic similarity](semantic-geists.md).
+Start with the [specification](project/SPEC.md) and [plan](project/PLAN.md). Use the [dependency map](dependencies.md) to replace a library or extract an implementation, identify affected caches and choose the tests to run. The model guides cover [tokenization](tokenizer.md), [inference](encoder.md), [search](search.md) and [clustering](clusters.md). The generators use [metadata](metadata.md), [text](harvest.md), [lexical changes](lexical.md), [session history](temporal.md) and [semantic similarity](semantic-geists.md).
 
 ## Verify a change
 
