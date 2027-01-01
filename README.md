@@ -64,6 +64,8 @@ Compatibility covers the [recorded contracts](docs/testing.md) and [measured wor
 
 ## Compatibility results
 
+The [larger-vault study](docs/scale.md) found raw suggestion and history differences beyond the original samples. See the [port audit](benchmarks/scale/audit.md) and [platform and plugin checks](docs/portability.md) for remaining limits.
+
 [Read the full comparison](docs/comparison.md) for all eight recorded sessions, test totals, measured speedups, memory and storage deltas. The [benchmark guide](benchmarks/README.md) includes the exact commands and sample definitions.
 
 ## Verify locally
