@@ -35,6 +35,26 @@ fn scalar(doc: yaml.Doc, root: yaml.NodeId, key: str) -> str {
     if key == "title" { label(doc,id,s) } else { s }
 }
 
+// Date keys are case-insensitive even though ordinary YAML properties are
+// not. Resolve priority after visiting all keys, independently of their order.
+priv fn date_fields(doc: yaml.Doc, root: yaml.NodeId, mut meta: Meta) {
+    let updated = ""
+    let next = doc.first_child(root)
+    while next.is_some() {
+        let .Some(key) = next else { break }
+        let .Some(value) = doc.next_child(root,key) else { break }
+        next = doc.next_child(root,value)
+        let .Some(raw) = doc.as_str(key) else { continue }
+        let name = std.text.ascii_lower_str(raw.trim())
+        if name == "created" { meta.created = doc.as_str(value) ?? "" }
+        else if name == "modified" { meta.modified = doc.as_str(value) ?? "" }
+        else if name == "updated" { updated = doc.as_str(value) ?? "" }
+    }
+    if !updated.is_empty() && rotefabrik.time_notes.declared(meta.modified).is_none() {
+        meta.modified = move updated
+    }
+}
+
 fn metadata(lines: Vec<str>) -> Meta {
     if !lines[0].starts_with("---") { return Meta {} }
     let buf = ""
@@ -56,11 +76,8 @@ fn metadata(lines: Vec<str>) -> Meta {
         for idx in 0..doc.node_count() {
             if doc.kind(yaml.NodeId { idx: idx.to_u32() }) is .Alias { return Meta {} }
         }
-        let meta = Meta {
-            skip: i + 1, title: scalar(doc, root, "title"),
-            created: scalar(doc, root, "created"), modified: scalar(doc, root, "modified")
-        }
-        if meta.modified == "" { meta.modified = scalar(doc, root, "updated") }
+        let meta = Meta { skip: i + 1, title: scalar(doc, root, "title") }
+        date_fields(doc,root,mut meta)
         if doc.get(root, "tags") is .Some(id) {
             if doc.as_str(id) is .Some(tag) {
                 if !(doc.scalar_style(id) is .Plain) ||

@@ -9,7 +9,7 @@ priv fn iso(value: str) -> Option<std.time.Date> {
 
 // Frontmatter dates use the reference's tighter range. File names and
 // virtual headings can name any valid four-digit year.
-priv fn declared(value: str) -> Option<std.time.Date> {
+pub fn declared(value: str) -> Option<std.time.Date> {
     let s = value.trim()
     let .Some(prefix) = iso(s) else { return .None }
     if prefix.year < 1900 || prefix.year > 2200 { return .None }

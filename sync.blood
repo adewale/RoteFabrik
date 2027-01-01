@@ -42,7 +42,7 @@ pub fn managed_dir(root: str) -> str needs { std.sys.Fs } fails { std.sys.IoErro
 
 pub fn fingerprint(raw: [u8], split_dates: bool, min_sections: u64 = 2, threshold: f64 = 0.5) -> str {
     // Invalidate when parsing, metadata serialization or split policy changes.
-    let id = "notes-v3/$split_dates/"
+    let id = "notes-v4/$split_dates/"
     if split_dates && (min_sections != 2 || threshold != 0.5) {
         id.push("$min_sections/${std.json.encode(threshold)}/")
     }
