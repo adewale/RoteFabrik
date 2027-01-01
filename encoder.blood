@@ -297,8 +297,47 @@ priv fn softmax(mut scores: [f32], padded: u64 = 0) -> f32 {
     1.0f32 / sum
 }
 
+// A final one-query tile uses matrix-vector products in the CPU backend.
+// Each Q/K dot pairs dimensions 16 apart before the horizontal reduction.
+// The value projection adds independent eight-key sums, then adds the
+// final product rounded in f32 before addition.
+priv fn singleton_query(q: [f32], k: [f32], v: [f32], head: u64, scale: f32, mut scores: [f32], mut out: [f32]) {
+    let n = scores.len()
+    let dest = (n-1)*D + head*HEAD
+    for j in 0..n {
+        let p = j*D + head*HEAD
+        let lanes = [0.0f32; 16]
+        for i in 0..16u64 {
+            let product = q[dest+i]*k[p+i]
+            lanes[i] = std.f32.fma(q[dest+i+16], k[p+i+16], product)
+        }
+        for stride in [8u64, 4u64, 2u64, 1u64] {
+            for i in 0..stride { lanes[i] += lanes[i+stride] }
+        }
+        scores[j] = lanes[0]*scale
+    }
+    let gain = softmax(mut scores)
+    for i in 0..HEAD {
+        let total = 0.0f32
+        for group in 0..n/8 {
+            let part = 0.0f32
+            for t in 0..8u64 {
+                let j = 8*group + t
+                part = std.f32.fma(v[j*D+head*HEAD+i], scores[j], part)
+            }
+            total += part
+        }
+        total += v[dest+i]*scores[n-1]
+        out[dest+i] = total*gain
+    }
+}
+
 priv fn attention(q: [f32], k: [f32], v: [f32], padded: u64 = 0) -> Vec<f32> {
     let n = q.len() / D
+    // CPU attention uses larger query tiles for sequences of 192 or more.
+    let width = std.num.max(n, padded)
+    let tile = if width >= 192 { 64u64 } else { 32u64 }
+    let singleton = width == n && n%tile == 1
     let scores = Vec.filled<f32>(n, 0.0)
     let result = Vec.filled<f32>(n * D, 0.0)
     let out = result.view_of_mut()
@@ -319,6 +358,10 @@ priv fn attention(q: [f32], k: [f32], v: [f32], padded: u64 = 0) -> Vec<f32> {
             }
         }
         for row in 0..n {
+            if singleton && row+1 == n {
+                singleton_query(q, k, v, head, scale, mut scores.view_of_mut(), mut out)
+                continue
+            }
             let dest = row * D + head * HEAD
             let query = q[dest..dest+HEAD]
             for block in 0..(n+7)/8 {

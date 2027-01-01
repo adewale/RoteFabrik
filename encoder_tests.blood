@@ -124,3 +124,27 @@ test "token pooling combines the partial tail after the first block" {
     let y = pool(x, 18)?
     assert y[0] == 0.0 && y[1] == 1.0
 }
+
+// Captured from PyTorch's CPU scaled_dot_product_flash_attention_for_cpu
+// on float32 Q/K/V shaped [1,12,width,32], strides [width*384,32,384,1].
+// The 34th key is masked. It changes the arithmetic of the 33rd query.
+test "CPU attention distinguishes a singleton final query from a padded tile" {
+    let q = Vec.filled<f32>(33*D, 0.0)
+    let k = Vec.filled<f32>(33*D, 0.0)
+    let v = Vec.filled<f32>(33*D, 0.0)
+    for j in 0..32u64 {
+        q[32*D+j] = ((j*11)%37).to_f32()/13.0 - 1.0
+        for i in 0..33u64 {
+            k[i*D+j] = ((i*43+j*23)%53).to_f32()/25.0 - 1.0
+            v[i*D+j] = ((i*101+j*7)%71).to_f32()/35.0 - 1.0
+        }
+    }
+    let one = attention(q, k, v, 33)
+    let two = attention(q, k, v, 34)
+    assert one[32*D].to_bits() == 1038538689
+    assert one[32*D+3].to_bits() == 1014599344
+    assert one[32*D+28].to_bits() == 991132479
+    assert two[32*D].to_bits() == 1038538687
+    assert two[32*D+3].to_bits() == 1014599329
+    assert two[32*D+28].to_bits() == 991132538
+}
