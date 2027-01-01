@@ -1,0 +1,387 @@
+{
+  "profile": "large",
+  "binary": "34bb62a61ecdeabfd914db1e5ef519bcd42ad363cc4c8236dbe85cafae99a20d",
+  "manifest": "588bbcc0e3e70c26f563ce202e11d528d8ffd68074a8a9d0e705abb440f2bb90",
+  "dates": [
+    {
+      "date": "2026-01-05",
+      "dated_cohorts": [],
+      "observed_additions": []
+    },
+    {
+      "date": "2026-01-12",
+      "dated_cohorts": [
+        "27e60063972ab739de05548634020858abb66963dd1662213bf138404c8a9c15",
+        "881f31521f1fa97722ea120325061c55532f4c8f06de4cdacc8e37ce0efc2155",
+        "dd452c9477580a560adc7157e4184656a6d627a01bebe3a6d531ee0dae9b2b1b"
+      ],
+      "observed_additions": []
+    },
+    {
+      "date": "2026-01-19",
+      "dated_cohorts": [
+        "568944c3e0da667b1ecbb610276920322a11f305d21449fca590be3f3258bcda",
+        "2853f6fabe82706be474c43be65f0b54a9fde01a04ef9a0fa83eb8c13d0bf72b",
+        "9f28bc0fdf46585a89816d422a48ac3fb30ab4adf3d53ded2d21352e44124df9"
+      ],
+      "observed_additions": []
+    },
+    {
+      "date": "2026-01-26",
+      "dated_cohorts": [
+        "79171d991b359774d9fe89c5ddd6b3ec51390526039596fe55f7674309317b84",
+        "274bc2fc786063182ad598872cc1a2ead267fed15367039a716010bcbc3e4aaa",
+        "85418251cc0a0a12c638f3dd1ee25964ca472c2daa0bcf16b9bd8fee2643e86e"
+      ],
+      "observed_additions": []
+    },
+    {
+      "date": "2026-02-02",
+      "dated_cohorts": [
+        "f8fd47cbe5c1eb76f541625859ef3807a4d12c882e238d4d471a116f0ff21ad2",
+        "ded5dcb759e2f29025220c4aac30bc717e78ee129a2e4d879d2516a225a34289",
+        "26357e801ead6d9eea44aff9c9a96c9db18ca2cbbb51ec43acc8ac70cbd4b89a"
+      ],
+      "observed_additions": []
+    },
+    {
+      "date": "2026-02-09",
+      "dated_cohorts": [
+        "5db6284a46c75dd907ec266d21ee9bec50fe06c4501280c4c068089d3c9be856",
+        "7b52dd3d78e00ef63c3d92a8ac59fa1656369176d7a0e2dab5b3ae071323cec1",
+        "c4e1933d38bdace500337898702a4f6d169e18b7ef2a44bea6c7535fd8206266"
+      ],
+      "observed_additions": []
+    },
+    {
+      "date": "2026-02-16",
+      "dated_cohorts": [
+        "f17de5e8407af8394209217f0fe4c62ab64f312dab9ff88a779ee9e7c8357337",
+        "74f762e47b72caedbfa161f523fa5fff6733fd1b968ff9afc116c4e910bddcd2",
+        "576b575bb2e58682a240f6e237f23eb45338c8c9380bff3019da619a60f885ea"
+      ],
+      "observed_additions": []
+    },
+    {
+      "date": "2026-02-23",
+      "dated_cohorts": [
+        "1e50f60f5eeb0c29c55c2dfed3b2f83c11034767be3ca6f3d0d39cbf47851f7c",
+        "19e160833fdc7347d1f4e287dbe281d27f5d3dc10525ba7ff62e702019af1b5a",
+        "ff5ddd183c869b609f83822e594654927900b0209476b7675cd1c5f0aea4aa15"
+      ],
+      "observed_additions": []
+    },
+    {
+      "date": "2026-03-02",
+      "dated_cohorts": [
+        "de2feb25ab7cc5a9f475f89dc8c50c55cf47ed791af5731b0a226c87399ea2eb",
+        "4889d0d17214ec95017e4d9c4af0c5f75be2f80c6eecb55c97a7fe3c97189c8e",
+        "56280f20ac0f3c658e79600bd049928c69ea8940bb777a9c37f9e415898637f3"
+      ],
+      "observed_additions": [
+        "2e36f26595d90ac5262fd9c6f8896590d9c03a32da1d51a1f8af1c92b75364de",
+        "45548dcef34d5cf1e4f37d54568120c313fa5ed5cd67f4fbb4291efc5ddd8bb3",
+        "b84eace2aa485e8c1d37a41977fa549bfda41e133bac8c6ee68ef871ee17d6e5"
+      ]
+    },
+    {
+      "date": "2026-03-09",
+      "dated_cohorts": [
+        "9eaa7ba392d3731ffa89a90fa696cecda82589f533d7722ada018035dd66596c",
+        "54a711f29075577c86ed4616863140876f4967e17e608e3f451e53916ee0a51d",
+        "8f480790fb7aaf2dec5c040da6f66b73d72f875b97e19d6c2348fca96d953ed0"
+      ],
+      "observed_additions": [
+        "3d9027cbaf154eaf8fa14e51dca58be1dd83849087908c2b84370f449e9387e7",
+        "32587bec9714f8c6249b7d9781962d0d4a0087d2c85a02ddffdcab8e97a5ee73",
+        "8bfb8ce741c726dfb000f4f0dc03a281b72b072b6e69931c4af701b1d69ebe10"
+      ]
+    },
+    {
+      "date": "2026-03-16",
+      "dated_cohorts": [
+        "cef86c84756fcc729a46cf9a9a185bd1f049aa9ca581797167f796005a589ca5",
+        "30cec32b941e406b22cc8423833c100b5eab2c1ad4f1cf4c2b69213ef0f78b6f",
+        "a11bff1243d883e96686b495075074ceafabab4432753e4790a00cda23cb2bae"
+      ],
+      "observed_additions": [
+        "9b87c64a97b59618d70faa5a76cd1a85675648ae74dd2c88b8b2b6f6a730b4ff",
+        "b941c1eac2de3054f5bd150373761d49d1b7fb5a64441e7c5d3d5649a27f5c51",
+        "f724ac6befaf8c2f83e8b9bc8ca23e74ea2ec6bb768a662391e581825fbce53a"
+      ]
+    },
+    {
+      "date": "2026-03-23",
+      "dated_cohorts": [
+        "f1c2cd6102970cc17f9207bb28345936ebe5dbd2914746ef4aa7b89263475008",
+        "9397d0d56340fc680dc2941982f85e38710819967c6f61a1523bfa4aa81b850b",
+        "a46a6f7308a6031a71526928131ddff2b42988c3813624c6023f917b96b44889"
+      ],
+      "observed_additions": [
+        "edfdaac1aa092be814222efa97e09105e2502015b06da1ea2d60171e784d6cbd",
+        "ae4fad1599abc71245c77fd7a1fb2e1670b1f362aee0463870d2c1d338dad3be",
+        "2f74e18e08e2d954dd137560ea8e27ca24f93e19f19f81ecaf17bf25ae8abb13"
+      ]
+    },
+    {
+      "date": "2026-03-30",
+      "dated_cohorts": [
+        "4804f0c04ba95bd180e0a39e8969f3cdc45ae898aea05d0aeb55d5baf3213d4b",
+        "e56de1e499953eba03a5da1e0f62032937f1dd856030c262d1391583b17cba14",
+        "589420b0a8c2206d6cedd3b926dc00ef3fcd3a58347664cfde1bbd8a708b7265"
+      ],
+      "observed_additions": [
+        "0f84b6538ce11b839e624d9c1ccbf807c766b650b4202856c74680af330294fe",
+        "d7549605ad6c664eecf263bb936771f9acbe7c019833b7d8dbd6329dbe0abe01",
+        "251268cdf230645d2f468149468ef0e5682fdb5b21176dfdb0d8cac244abe3b9"
+      ]
+    },
+    {
+      "date": "2026-04-06",
+      "dated_cohorts": [
+        "6216312568739bda0f73ccacc4356fc3d75ac9bfe7dae2b14dc9263b340ae735",
+        "a781c439fd25aa036aa0b40b22cd5e000f5bd5bf7189be7a1b88c834c3697560",
+        "584d40b5a4de7602077d5bb163269c6f4b5d48ad8c6b8278827919e2b24e0ed1"
+      ],
+      "observed_additions": [
+        "373b7f0ad168b3a41a4de5a7be7345440470ac095fed3118a6bee60b1fcec662",
+        "abf89e1842d7eff80aa854f783edb4791a847742e5856c8139dc5b96b1e9a6a7",
+        "242eb749df3c271d45d2891952ff251f098bd3997ed0ad37abcce4d5f215fb95"
+      ]
+    },
+    {
+      "date": "2026-04-13",
+      "dated_cohorts": [
+        "8f8d0c7ef3a607bdc8dc2cff62e326f04958300521840847a80127e34b0a7d08",
+        "5b92314f58bed7735fcd690a0a53f428db386a6d9a570d805d9da4d871cd06bf",
+        "0a8e96776a8a6112539d96e49ad1c7718054a0590e2d1139c0bdc1de207a9759"
+      ],
+      "observed_additions": [
+        "9fcfc1bbaaf2f02f24454e43ebfdead35229c29e42c11e60084a591c05588a1f",
+        "e544df35d53e8be81b8559e09bf7a856fab0556f8f1e59d253452e5256e19872",
+        "f2a9233f6d7d58a56c52198c5d757b68662a0cfdef9250e84dcdcbfaf3f9d5e4"
+      ]
+    },
+    {
+      "date": "2026-04-20",
+      "dated_cohorts": [
+        "691c5ada1161363713a39a2df1c358dbddd3036b90b2dce4e87db383965c92c9",
+        "959d87f3eb8ea47b184320c5cf0524dd42e22521a04e91eeb9d3dde4a9e5389b",
+        "46ae95bbe80e5f8d1294b0a24aa898999e13a2a846b7e3bb3e713e2125df0902"
+      ],
+      "observed_additions": [
+        "ffc9f3786027b0749e603e5cf7d83691a8b827a889a4afbad5d7156cf553e9dd",
+        "2189cd0446ad1305bd2cbd3d1cb9dd3e9bb665a9ccc98b0c316ed90c7327dc12",
+        "0f5af2edb7a9757e39b7bb92d8a37b6e1abe90bd1b84f38dad9904ecd4eacc0e"
+      ]
+    },
+    {
+      "date": "2026-04-27",
+      "dated_cohorts": [
+        "4a22d07cdfa9d74e9b616d019625012a51d6007b993cf85299efcf57d6cc1959",
+        "b6102b3370e54e3c1a3adc04ce687a160fe07c78f59f0ae97c53397fe4c9a620",
+        "e9bb7d2ee3818dd4673bdda5657d5a73b2e749ac433a268a18cac067ae6aef91"
+      ],
+      "observed_additions": [
+        "b0458f62c78f419d2acf531ddf3bc26a313afed0657e27b83984c52eeee5f76b",
+        "3fab93c40581aea1d8bee2576247611b6ea3ca54411568ff1387ab4a856443d8",
+        "6318333cb5f4ccbd54ac87b817dc3b0321dca779486732e69334c81d4dee9c9f"
+      ]
+    },
+    {
+      "date": "2026-05-04",
+      "dated_cohorts": [
+        "da49fcb79d48cc133ca625b75d7f5f41f5d39983d55da71989fe151fcc011ad8",
+        "2626e8ae470db85431466e9de1cbd819147078d0987963c80fc69758eab4811c",
+        "c0c3b875c9021d55b075d86b68bfde53d2eeb2da58e6f28dac750ba39466a49f"
+      ],
+      "observed_additions": [
+        "f772beb79533ebb500c23ebb54ccff159d08cef1139639a3fd47476ca6531dd0",
+        "fdb66db37f6001f2bef91fdf0096b4d5a2a12722229534565c425f62fb44f65d",
+        "c352a566f6083bfb8a5124bcfc4b1625f7efff17a265794faa0deed43b0320bc"
+      ]
+    },
+    {
+      "date": "2026-05-11",
+      "dated_cohorts": [
+        "508a84cf0b97e53619c798289301f09f5166ab95b1bc3fbf2d9f5f2ec0d0d669",
+        "7b5ead0f29ef82248ae9f6bbe255659c9fb4863cfafac15fe5bacdf7e388d018",
+        "9f3265bd28da6580d6a55be3684969360ba77fd121c394742451be3d76d03e9c"
+      ],
+      "observed_additions": [
+        "97bcbb376ac81ae6f6beaba13c49be945ad76bbfb06578a04e83b06d5c0cdb9e",
+        "0ce24229c2a7cc5250e4700ad42a4fbb95084454539a4d856b334040f5738275",
+        "ae7d82d8b2fe9caa1909915ef8a7015c2fea05f3c6e8ebdb2cad6f918be08b55"
+      ]
+    },
+    {
+      "date": "2026-05-18",
+      "dated_cohorts": [
+        "d8120235286235e6ca632bacbaa3a714d57fe5704aea68365e6cc102d5095503",
+        "bea531dae03aa9faaaadb47e30a152957870a96f3a22b4b1452a687be58cf993",
+        "bc02a9f557f46fbe40b35a224fc53c4707927fd2ce7655b4674ba2fdf02c0bde"
+      ],
+      "observed_additions": [
+        "f9c5d926ec25de922b904fb9eb689c5473238be14ea6d6dcf89b225e447c88f3",
+        "fc618d1a702ba19db97adafc114942d4f08928c7437043301c4a04d74c4dfcd1",
+        "adbbb7f267b2047224976a7535818fd089c2d1724c30eeae8cf7b7c1c08d0076"
+      ]
+    },
+    {
+      "date": "2026-05-25",
+      "dated_cohorts": [
+        "d7299953a677d3aa786a833c51be4320fb8a3ec887e1ce73869e661cafacd191",
+        "38c7dd15297d77e4bda2d719244b6883618ea007c5bb72dffa755e6d319f6a16",
+        "7f29f6c96c01f547c804ecc8952db4195946075989508bc3ef85aefa50c70389"
+      ],
+      "observed_additions": [
+        "15d049c22dc79228221ffa1d9d0679c4b222c40d57441dee804f9a60d3c946dd",
+        "0569f1f566edf8b659402aff15560913cacdc323e84abb964fc0f2a1c4c8c8f6",
+        "91a1a8d5e65f5d78659dc5aa5f1a8fc9e4ab4e0530e88521ee46faf42f7b59fe"
+      ]
+    },
+    {
+      "date": "2026-06-01",
+      "dated_cohorts": [
+        "3e2e2ed9ef054003c17e2f1b8621146c497ffa4278c370aadfad74e72231d735",
+        "5727bd1951113d4d9e83c3db53765a8912fffb736cc8f73835656e5864f43bcf",
+        "98df746a3c8edda6fdcddb854e7e258ec9486b7e5e38ab8ab06a8462035ca834"
+      ],
+      "observed_additions": [
+        "e5f28974d7c906b111199124878c2dbda67f867085c5aae98b72e4a26c92ded7",
+        "7cb26b03cdf6cc7ade2cccab742c77c816e69c877a4a4259fa753a0b5ebf93b2",
+        "61f285e68d7dd89840e33d449089500e2a3b86871ff911b0018e7e28aa44808b"
+      ]
+    },
+    {
+      "date": "2026-06-08",
+      "dated_cohorts": [
+        "388d539b51e5e2f24731e9464ff3821833a33f703b09f4fddd42777a07ee0369",
+        "4f6731b21a3f3287553b682f00da2d82a68c5d5e092349cfbd5722a2d9c45425",
+        "8037494851433ad229dbe70486b5f36e27a0d12416925bf8de0e0f1009c8a35d"
+      ],
+      "observed_additions": [
+        "0810a355be7fe8b4e19e4149b9efa3c30e9af321b9758b5f4e602b61717ebae3",
+        "c195bc87a339b2dab601dd98f8202bffa7e87dd3d4558d0de77231ca52a9c6c1",
+        "3bcb6665f25691a9ac35f68f9c4f8caa1176749a673d0f838bf0a7f61bf589da"
+      ]
+    },
+    {
+      "date": "2026-06-15",
+      "dated_cohorts": [
+        "23e85810442aecb7547d4e3b3e8bf5d162984a9d793abc8cab4c3450322596d0",
+        "99a95c207a3883d0e7c2fbaf2739403d7e57c957022a030c24d2701a39dce7ce",
+        "c9cfb1000175a97872683de5bb19a2ef4a665210a42c7258b6fbd703a3ac73d2"
+      ],
+      "observed_additions": [
+        "38d2eb73aa5826a6c580dfe018c144ea9b747201392fb1fa674576e268c93410",
+        "f0ce05a653adc40eb48f870004195ce57e105a3a3248876025830e3fb6f75bbf",
+        "eb310445b048ad6d66ec11021d8679beea06b25bc795b77e8e26d1ef96534014"
+      ]
+    },
+    {
+      "date": "2026-06-22",
+      "dated_cohorts": [
+        "5aebdc93c41048baeb2b9955c3110400a4ce806b67082b9540b56ca08aa03ea2",
+        "ce90f792cf54cf71c4b2cbaf3941f4d230e5258e35a332a9ebc6683fa0ef1f95",
+        "99f05f11e8b9395066b4f697726fc32d2b2037394420691ce97a3728d1eca93e"
+      ],
+      "observed_additions": [
+        "768ede4adf48c5e9a8a3c700aef54450cb1fe9d1e6e2bbad12bcd55ff035e702",
+        "f553a7c332786c0690905a4d79cc04e200249e3609cbac06e48c5fec51b93fc5",
+        "91fc192c6a51d63fef5be11a3bc9c265cfca2504924baea9913b7d7217f8969c"
+      ]
+    },
+    {
+      "date": "2026-06-29",
+      "dated_cohorts": [
+        "bec0d567cdb4507addc84b9294295c6c42474cbbc6542e35097c0adf4e3b5fb6",
+        "4e87d1537da9a73702d15223b2f41663425ea36489ee668fbc18a5a27e489690",
+        "27986a397d469311cd402fdade61ac21903f9f88873181bdd8fc13e03b82bc0c"
+      ],
+      "observed_additions": [
+        "238f7168fe0d87be96b2d379ab73ce1a7cff2f5103ad6fa7f6f25c535a2d1714",
+        "646dcd825dadf717d73ee6565dba2b4808350f208a01a91be1ab23146207c0cc",
+        "92c912dd995dcdeadf7d5ba7d48fe72ccad4cd42632a2b181336a9eef855e02d"
+      ]
+    },
+    {
+      "date": "2026-07-06",
+      "dated_cohorts": [
+        "65496b3b3c810a8e24f5cbeedb5c9aa7eee023adc67c1e5e8e59721c105a62cd",
+        "4ec4f49e9f3e703b3a7b2cdb8f35c023c0464d17847024f44d087d605c3d6bc9",
+        "3830c488974cfa37adc8fe8e8fa8827e5dc9b699bc653bebb9cced4deb942334"
+      ],
+      "observed_additions": [
+        "17681a09dd717a4147b27330701989864b047af9892a5ab152ff3a8ccaf739ca",
+        "16637bdd70d427acb8b4773e026462c516208d54f4070b3c76d64822e14e5ed2",
+        "2c5ca305019f4622cea049c925c7a7b1f4b5a58aa6efdd362b1a63b9f9df9f85"
+      ]
+    },
+    {
+      "date": "2026-07-13",
+      "dated_cohorts": [
+        "53982d91f12d554e58d53c98e2e6589886be2db762fb00b6b60cc93423f77710",
+        "2d16435fc3a17e9239253cd8aa5a39607b66d7cf0ac7a13f7faba61276759bcb",
+        "e8380e4e657cd211d14a39a6cc5e0e006d7fb2da146090077530f2a37db60f35"
+      ],
+      "observed_additions": [
+        "1c7828ac1cb49bb13831f7e5d52c4119ed5d229c0da4e18fac1e02a537e4edd0",
+        "2d1110cf555987e4a9352a0a6320042a1de92fa89358dfe8a1cb55164a9e5c5a",
+        "39be93f5f467337abe674ebcb16b08d70fa46e34296e9a04c3f5d014cad09929"
+      ]
+    },
+    {
+      "date": "2026-07-20",
+      "dated_cohorts": [
+        "7c95fc8b556ec13ac035cbb6ae968192e2ef6147b3df04794205b651996d80ab",
+        "f929bf81b37a86fdb754efc4f5e4ca35bae1b88db00513955e082c70fbb19ad4",
+        "aa2059e217666d1db83495156e03701590e8493e452d60af355331b39a6c6b76"
+      ],
+      "observed_additions": [
+        "877a1fa9b9a73c46a562ed2e079861b9e625c3c245b108153dc639c5175fee04",
+        "e59021eaf3163cd16b77b2b5b80f126a13f6b4a5c7e5e91e1859440e3ddd35a8",
+        "f346eaef931e34823b5dfa28ad255a66f349a5223aed249eb11f8950a9d3d783"
+      ]
+    },
+    {
+      "date": "2026-07-27",
+      "dated_cohorts": [
+        "59a566483f8a5ee331d7538d6089a692997b8c516dd000d8276ff4a23c14282a",
+        "64b658f2d6afc109eb34d8eb1a7ddd9c7a9a885514cd042f4fd6ed732685cb9d",
+        "0f8763b5a1a69a8b4477e0482f346ad7f5f30f6ffb614ae813157e720b832925"
+      ],
+      "observed_additions": [
+        "8933cd53fea7af62a7045afc404fdb4179c1dc67c29fb02cafd3cbf6b96b3972",
+        "a1766d9c32b60d49a3ab4d37b54947487780f22495a37abcceee28894e83f42a",
+        "009540fabec1f7075e1f40d09dbcd3fd96350b1ab7f68d033179f1be960f8a84"
+      ]
+    },
+    {
+      "date": "2026-08-03",
+      "dated_cohorts": [
+        "eb41269a79c6bb1f465115057995aa98cf77378993d048772ea808eebb027c9f",
+        "93b02863e53a564427f746467ee0631f8a54251a1ca480cb98dd030abb5cf1ec",
+        "b0222d6a5ee3b9f1824dc91d715f9f4949776fcd945bbc52ed5f06a6fa5810ff"
+      ],
+      "observed_additions": [
+        "3da77be68a483e131d6024f4dae2c8495c3b31ac4209d54dd44c971fa6c52613",
+        "2ebc861aa038eb25c35594ceb5656985de7f539f258f49be5d49c10234ef6209",
+        "90bd1ac0f4761dbe50aaba365222a3c148ce65642562561a7bcf5849a4af5845"
+      ]
+    },
+    {
+      "date": "2026-08-10",
+      "dated_cohorts": [
+        "68d982a20773a628e9e5700320119ce6aee6265d296e70cf551b1010ebadd83b",
+        "b67b967b53e38486975a9d0ad9bc525cd676648865a4f6ea2efe4b78a6ae268d",
+        "53d3b4013df2099ba2ddb4803e6fad144013e0ec4be72c40f73b6db7e74a8038"
+      ],
+      "observed_additions": [
+        "fcb382fbc9c1030cd076c61d8fdb7b84202493c1ae8a26247697780789ce7ec9",
+        "f25444c7490d5106d0a01a116d14bdca6c3237d54ce3f8a5ee08286fb5a98cf5",
+        "fd74cf9ce04a8be24e42ad3539fb848f6bb8199e514a1cf2b6971b8ead0bfa09"
+      ]
+    }
+  ]
+}

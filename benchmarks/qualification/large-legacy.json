@@ -1,0 +1,410 @@
+{
+  "profile": "large",
+  "manifest": "588bbcc0e3e70c26f563ce202e11d528d8ffd68074a8a9d0e705abb440f2bb90",
+  "oracle": "ee1430b9fc33ea07c770607bc228555dc8f608f31455ba2bd8dfde822029f60b",
+  "binary": "34bb62a61ecdeabfd914db1e5ef519bcd42ad363cc4c8236dbe85cafae99a20d",
+  "days": 32,
+  "passed": 9,
+  "compared": 64,
+  "comparisons": {
+    "dated_cohorts": {
+      "calls": 32,
+      "matched": 1,
+      "rows": 93,
+      "exact": 0
+    },
+    "observed_additions": {
+      "calls": 32,
+      "matched": 8,
+      "rows": 72,
+      "exact": 0
+    }
+  },
+  "failures": [
+    {
+      "date": "2026-01-12",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-01-19",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-01-26",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-02-02",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-02-09",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-02-16",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-02-23",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-03-02",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-03-02",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 0,
+      "actual": 3
+    },
+    {
+      "date": "2026-03-09",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-03-09",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 2,
+      "actual": 3
+    },
+    {
+      "date": "2026-03-16",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-03-16",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-03-23",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-03-23",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-03-30",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-03-30",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-04-06",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-04-06",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-04-13",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-04-13",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-04-20",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-04-20",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-04-27",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-04-27",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-05-04",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-05-04",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-05-11",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-05-11",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-05-18",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-05-18",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-05-25",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-05-25",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-06-01",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-06-01",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-06-08",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-06-08",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-06-15",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-06-15",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-06-22",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-06-22",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-06-29",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-06-29",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-07-06",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-07-06",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-07-13",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-07-13",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-07-20",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-07-20",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-07-27",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-07-27",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-08-03",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-08-03",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-08-10",
+      "id": "dated_cohorts",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    },
+    {
+      "date": "2026-08-10",
+      "id": "observed_additions",
+      "index": 0,
+      "expected": 3,
+      "actual": 3
+    }
+  ]
+}

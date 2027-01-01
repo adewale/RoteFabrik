@@ -31,3 +31,15 @@ benchmarks/qualification/replay-scale /path/to/retained/blocks "$PWD/build/rf" /
 - The [smoke run](smoke.json) at [481d359](https://github.com/adewale/RoteFabrik/tree/481d359) matched 448/448 calls over 32 weeks and 749 projected rows. The earlier run matched 444/448. A noon file created a seasonal thread after the session's midnight cutoff and moved the random stream for three subsequent calls. See [the reproducer](../../season_tests.blood).
 
 The historical comparisons cover visible wording, order and note references. An aggregate match is not a count of successful internal plugin statuses. The earliest receipts predate the explicit `complete` flag. For these we checked the final day count, stage counts, saved counts, executable hashes and exit statuses separately.
+
+## When reference versions disagree
+
+The historical [32-week large lexical replay](large-legacy.json) agreed on only 9/64 calls. All nine were empty. None of the 165 ordered rows agreed at the same position. The older capture predates the changes to the sampling pool, newly observed files and the comparison window. For example, the January 12 output used the entire earlier window in the archive, whereas the later rule measures the 76 weeks with observations.
+
+To compare those **same** RoteFabrik results to a second reference, we sealed a [row digest inventory](large-capture.json) before the pinned reference run completed. The mismatches supplied all 165 actual rows. The other nine calls had no rows on either side. Each digest covers the UTF-8 JSON array `[geist_id,text,notes]` including the order of citations. To repeat the comparison with a fresh report, follow [the independent reference instructions](../corpora/README.md#comparing-two-reference-revisions), then run the following.
+
+```sh
+node benchmarks/corpora/check-live.cjs /tmp/gf-live/current-large.json "$GF_CHECKOUT/scripts/benchmark_temporal_geists.py"
+```
+
+This checks the sealed candidate against newly captured GeistFabrik output. Run the full replay instead when testing a different RoteFabrik binary.

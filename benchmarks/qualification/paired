@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Run on an idle machine after both builds have finished. Keep all observations.
+set -euo pipefail
+if [[ $# != 3 ]];then echo "usage: paired GF_CLI RF_CLI NEW_RESULTS_DIRECTORY" >&2; exit 2;fi
+: "${RF_MODEL:?Supply the same pinned model directory for both engines}"
+gf=$(realpath -e "$1")
+rf=$(realpath -e "$2")
+mkdir "$3"
+out=$(realpath "$3")
+cd "$(dirname "$0")/../.."
+unset RF_OBSERVED_DAY
+export BLOOD_OFFLINE=1 TZ=UTC
+node benchmarks/scale/rows.cjs --self-test
+node --no-warnings benchmarks/scale/compare-index.cjs --self-test
+sha256sum "$gf" "$rf" "$RF_MODEL/model.safetensors" "$RF_MODEL/tokenizer.json" >"$out/binaries"
+blocks=()
+measure() {
+    local sample=$1 rep=$2 order=$3 mode=$4
+    export OUT="$out/$sample-$rep-$order-$mode"
+    taskset -c "${RF_CPUS:-0-3}" tools/scale-run "$gf" "$rf" "$sample" "$rep" "$order" "$mode"
+    sha256sum -c --quiet "$out/binaries"
+    blocks+=("$OUT")
+    local status=0
+    node --no-warnings tools/scale-compare "$OUT" >"$OUT/comparison.json" || status=$?
+    if (( status>1 )); then return "$status"; fi
+    echo "Comparison for $sample pair $rep exited $status"
+}
+measure 4096 1 gf all
+measure 4096 2 rf selected
+measure 4096 3 gf selected
+measure 5001 1 rf all
+status=0
+node --no-warnings tools/scale-compare "${blocks[@]}" >"$out/evidence.json" || status=$?
+if (( status>1 )); then exit "$status"; fi
+node benchmarks/scale/summary.cjs "$out/evidence.json" | tee "$out/deltas.csv"
+awk 'FNR==1 && NR!=1 {next} {print}' "${blocks[@]/%//run.csv}" >"$out/samples.csv"
+exit "$status"
