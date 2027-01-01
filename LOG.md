@@ -45,3 +45,5 @@ Branch base is the following claim. Report at the first working test or 30 minut
 | RF-090 | storage | rf/090-sync | sync*, storage/sync*, docs/sync.md, tools/check-sync |
 | RF-130 | plugins | rf/130-host | host*, storage/receipts.blood, docs/host.md, tools/check-host |
 | RF-100 | coordinator | rf/100-graph | resolved*, parser follow-ups and tools/check-graph |
+
+RF-070 candidate a56c315 entered review. Unicode classification, truncation and mask handling were inspected against the independent tokenizer cases.
