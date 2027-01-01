@@ -1,0 +1,144 @@
+namespace rotefabrik.season
+
+fn month_name(month: u64) -> str {
+    let names = ["January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"]
+    names[month-1].clone()
+}
+
+fn theme(notes: Vec<rotefabrik.notes.Note>, months: Map<u64, Vec<u64>>,
+    order: Vec<u64>, idx: rotefabrik.semantic.Index, mut rng: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> fails { rotefabrik.semantic.InvalidVector } {
+    let best = -1.0f64
+    let month = 0u64
+    let profiles = 0u64
+    for m in order {
+        let .Some(ids) = months.get_view(m) else { continue }
+        if ids.len() < 5 { continue }
+        let sample = rotefabrik.network.sample(ids, 10, mut rng)
+        let score = rotefabrik.network.mean(idx, sample)?
+        if score > best { best = score; month = m }
+        profiles += 1
+    }
+    if profiles < 2 { return [] }
+    let by_year: Map<i64, Vec<u64>> = Map.new()
+    let years: Vec<i64> = []
+    let .Some(pool) = months.get_view(month) else { return [] }
+    for i in pool {
+        let .Some(d) = date(notes[i].created) else { continue }
+        let y = d.year.to_i64()
+        if !by_year.contains(y) { years.push(y) }
+        by_year.push_entry(y, i)
+    }
+    if years.len() < 2 { return [] }
+    let chosen: Vec<u64> = []
+    let dates: Vec<i64> = []
+    for y in years {
+        let .Some(ids) = by_year.get_view(y) else { continue }
+        for i in rotefabrik.network.sample(ids, 2, mut rng) {
+            chosen.push(i)
+            dates.push(y)
+        }
+    }
+    if chosen.len() < 3 { return [] }
+    let top = 0.65f64
+    let a = 0u64
+    let b = 0u64
+    for i in 0..chosen.len() {
+        for j in i+1..chosen.len() {
+            if dates[i] == dates[j] { continue }
+            let score = idx.score(chosen[i], chosen[j])?
+            if score <= top { continue }
+            top = score
+            if dates[i] < dates[j] { a = i; b = j }
+            else { a = j; b = i }
+        }
+    }
+    if a == b { return [] }
+    let year = dates[b] - dates[a]
+    let unit = if year == 1 { "year" } else { "years" }
+    let left = notes[chosen[a]].link_text
+    let right = notes[chosen[b]].link_text
+    let text = "You came back to similar themes in ${month_name(month)}—[[$left]] (${dates[a]}) and [[$right]] (${dates[b]}) are semantically similar despite being $year $unit apart. Seasonal thinking rhythm?"
+    [rotefabrik.network.emit("seasonal_patterns", text, [left.clone(), right.clone()])]
+}
+
+fn concentration(notes: Vec<rotefabrik.notes.Note>, group: Vec<u64>, key: u64,
+    total: Map<str, u64>, size: u64, mut rng: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> {
+    let tags: Map<str, Vec<u64>> = Map.new()
+    let order: Vec<str> = []
+    for i in group {
+        for tag in notes[i].tags {
+            if !tags.contains(tag) { order.push(tag.clone()) }
+            tags.push_entry(tag.clone(), i)
+        }
+    }
+    let result: Vec<rotefabrik.sdk.Suggestion> = []
+    for tag in order {
+        let .Some(tagged) = tags.get_view(tag) else { continue }
+        if tagged.len() < 5 { continue }
+        let all = total.lookup(tag) ?? 0
+        if all == 0 { continue }
+        let ratio = tagged.len().to_f64() / all.to_f64()
+        let lift = ratio / (group.len().to_f64() / size.to_f64())
+        if ratio <= 0.6 || lift < 1.5 { continue }
+        let by_year: Map<i64, Vec<u64>> = Map.new()
+        let years: Vec<i64> = []
+        for i in tagged {
+            let .Some(d) = date(notes[i].created) else { continue }
+            let y = season_year(d)
+            if !by_year.contains(y) { years.push(y) }
+            by_year.push_entry(y, i)
+        }
+        if years.len() < 2 { continue }
+        let chosen: Vec<u64> = []
+        for j in rotefabrik.rng.sample(mut rng, years.len(), 2) {
+            let .Some(ids) = by_year.get_view(years[j]) else { continue }
+            chosen.push(rotefabrik.network.sample(ids, 1, mut rng)[0])
+        }
+        let remaining: Vec<u64> = []
+        for y in years {
+            let .Some(ids) = by_year.get_view(y) else { continue }
+            for i in ids { if !chosen.contains(i) { remaining.push(i) } }
+        }
+        for i in rotefabrik.network.sample(remaining, 1, mut rng) { chosen.push(i) }
+        let refs = rotefabrik.network.labels(notes, chosen)
+        let season = name(key)
+        let links = rotefabrik.network.links(refs, 0, ", ")
+        let text = "#$tag appears predominantly in notes dated in $season (${tagged.len()} out of $all notes), across ${years.len()} $season seasons. Examples: $links. Recurring interest?"
+        result.push(rotefabrik.network.emit("seasonal_patterns", text, refs))
+    }
+    result
+}
+
+fn recurring(notes: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, idx: rotefabrik.semantic.Index,
+    mut rng: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> fails { rotefabrik.semantic.InvalidVector } {
+    if g.eligible.len() < 50 { return [] }
+    let seasons: Map<u64, Vec<u64>> = Map.new()
+    let months: Map<u64, Vec<u64>> = Map.new()
+    let total: Map<str, u64> = Map.new()
+    let season_order: Vec<u64> = []
+    let month_order: Vec<u64> = []
+    for i in g.eligible {
+        let .Some(d) = date(notes[i].created) else { continue }
+        let m = d.month.to_u64()
+        let s = season_index(d)
+        if !months.contains(m) { month_order.push(m) }
+        if !seasons.contains(s) { season_order.push(s) }
+        months.push_entry(m, i)
+        seasons.push_entry(s, i)
+        for tag in notes[i].tags {
+            let next = (total.lookup(tag) ?? 0) + 1
+            let _ = total.insert(tag.clone(), next)
+        }
+    }
+    let result = theme(notes, months, month_order, idx, mut rng)?
+    for s in season_order {
+        let .Some(pool) = seasons.get_view(s) else { continue }
+        if pool.len() < 10 { continue }
+        for item in concentration(notes, pool, s, total, g.eligible.len(), mut rng) {
+            result.push(item.clone())
+        }
+    }
+    rotefabrik.network.pick(result, 2, mut rng)
+}
