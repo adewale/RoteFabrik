@@ -1,4 +1,5 @@
 Package {
+    ffi: Ffi {}
     name: "rotefabrik"
     deps: [
         Dep { name: "yaml", source: .Blood }

@@ -34,9 +34,96 @@ fn show(items: Vec<rotefabrik.sdk.Suggestion>, date: str, json: bool, explain: b
     }
 }
 
+
+fn semantic_required(ids: Vec<str>) -> bool {
+    for id in ids { if rotefabrik.network.ids().contains(id) { return true } }
+    false
+}
+
+@derive(std.Json)
+struct Neighbour { path: str, score: f64 }
+
+fn nearest(ns: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
+    index: rotefabrik.semantic.Index, note: str, count: u64) -> Vec<Neighbour>
+    fails { Invalid, rotefabrik.semantic.InvalidVector } {
+    let out: Vec<Neighbour> = []
+    for i in graph.eligible {
+        if ns[i].path != note { continue }
+        for hit in index.nearest(i, std.num.min(ns.len(),count + ns.len() - graph.eligible.len()))? {
+            if graph.eligible.contains(hit.index) {
+                out.push(Neighbour { path: ns[hit.index].path.clone(), score: hit.score })
+                if out.len() == count { break }
+            }
+        }
+        return out
+    }
+    fail Invalid.Note
+}
+
+fn density(directory: str, bin: str, plugin: str, attempt: u64, notes: Vec<rotefabrik.notes.Note>,
+    graph: rotefabrik.resolved.Graph, seed: u64) -> Vec<rotefabrik.sdk.Suggestion>
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio }
+    fails { std.sys.IoError, Invalid, std.json.Bad, bsqlite.Error } {
+    let program = if plugin.is_empty() { std.path.join(bin, rotefabrik.density.ID) } else { plugin.clone() }
+    if !std.sys.Fs.exists(program)? { fail Invalid.Plugin }
+    let request = rotefabrik.density.request(notes, graph, seed)
+    let answer = rotefabrik.host.run_validated_v1(directory, program, rotefabrik.density.ID,
+        attempt, std.json.encode(request), 30000000000, 3,
+        |payload: str| rotefabrik.sdk.valid(payload, rotefabrik.density.ID))?
+    let .Success(data) = answer else {
+        std.sys.Stdio.eprintln("Plugin did not complete: $answer")
+        fail Invalid.Reply
+    }
+    std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(data)?
+}
+
+fn generate(opts: Options, directory: str, ns: Vec<rotefabrik.notes.Note>,
+    graph: rotefabrik.resolved.Graph, day: std.time.Date, index: rotefabrik.semantic.Index)
+    -> Vec<rotefabrik.sdk.Suggestion> needs { std.os.Libc, std.sys.Process, std.sys.Clock, std.sys.Fs, std.sys.Stdio }
+    fails { std.sys.IoError, Invalid, std.json.Bad, bsqlite.Error, rotefabrik.semantic.InvalidVector, rotefabrik.tracery.Error, std.Malformed } {
+    let binary = std.sys.Process.self_path()?
+    let .Some(bin) = std.path.parent_view(binary) else { fail Invalid.Plugin }
+    let folder = std.path.join(bin, "grammars")
+    if day.year < 1 || day.year > 9999 { fail Invalid.Date }
+    let seed = rotefabrik.session_seed(day)
+    let stream = rotefabrik.rng.seeded(seed)
+    let attempt = std.sys.Clock.wall().ns.to_u64()
+    let groups: Map<str, Vec<rotefabrik.sdk.Suggestion>> = Map.new()
+    let grammar_ids = rotefabrik.tracery.ids()
+    let pools = rotefabrik.extensions.external_pools(directory, opts.metadata, opts.query, attempt, ns, graph)?
+    let total = 0u64
+    for id in opts.ids {
+        let rows = if id == rotefabrik.density.ID {
+            if opts.ids.len() == 1 { density(directory,bin,opts.plugin,attempt,ns,graph,seed)? }
+            else {
+                let input = rotefabrik.density.request(ns, graph, seed)
+                rotefabrik.density.suggest_with_rng(input.rows, mut stream)
+            }
+        } else if rotefabrik.calendar.ids().contains(id) {
+            let order: Vec<u64> = if id == "creation_burst" { rotefabrik.calendar.discovery(opts.root, ns, graph)? } else { [] }
+            rotefabrik.calendar.one(id,ns,graph,day,mut stream,order)
+        } else if rotefabrik.network.ids().contains(id) {
+            rotefabrik.network.one(id,ns,graph,index,mut stream)?
+        } else if rotefabrik.metadata.ids().contains(id) {
+            rotefabrik.metadata.one(id,ns,graph,day,mut stream)
+        } else if rotefabrik.harvest.ids().contains(id) {
+            rotefabrik.harvest.one(id,ns,graph,day,mut stream)
+        } else if grammar_ids.contains(id) {
+            rotefabrik.tracery.bundled(folder,id,pools,seed,mut stream)?
+        } else { fail Invalid.Unsupported }
+        total += rows.len()
+        if total > 1000 || !rotefabrik.sdk.valid(std.json.encode(rows), id) { fail Invalid.Reply }
+        groups.insert(id.clone(),move rows)
+    }
+    let all: Vec<rotefabrik.sdk.Suggestion> = []
+    for id in registry() {
+        if groups.get_view(id) is .Some(rows) { for row in rows { all.push(row.clone()) } }
+    }
+    all
+}
 fn execute(opts: Options) -> u8
-    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
-    fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid, rotefabrik.journal.Error } {
+    needs { std.os.Libc, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio, std.sys.Env }
+    fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid, rotefabrik.journal.Error, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector, rotefabrik.tracery.Error } {
     if opts.command == "session" || opts.command == "diff" {
         if opts.command == "diff" {
             rotefabrik.journal.recover(opts.root, opts.from_day)?
@@ -53,12 +140,19 @@ fn execute(opts: Options) -> u8
         } else { show(history(opts.root, opts.date)?, opts.date, opts.json, false)? }
         return 0
     }
+    let model = if opts.model.is_empty() { std.sys.Env.var_non_empty("RF_MODEL") ?? "" } else { opts.model.clone() }
+    let required = opts.command == "nearest" || (opts.command == "invoke" && !opts.raw) || semantic_required(opts.ids)
+    if required && model.is_empty() {
+        std.sys.Stdio.eprintln("This selection requires --model DIR or RF_MODEL with the pinned local model.")
+        return 2
+    }
     let snapshot = rotefabrik.sync.refresh(opts.root)?
     if opts.command == "validate" && snapshot.notes != rotefabrik.notes.read(opts.root)? {
         fail Invalid.InvalidIndex
     }
+    rotefabrik.time_notes.populate(opts.root, mut snapshot.notes)?
     let graph = rotefabrik.resolved.build(snapshot.notes, opts.excluded)
-    if opts.command != "invoke" {
+    if opts.command != "invoke" && opts.command != "nearest" {
         let s = stats(snapshot, graph)
         if opts.json {
             std.sys.Stdio.write_out("${std.json.encode(s)}\n")?
@@ -70,40 +164,51 @@ fn execute(opts: Options) -> u8
     let date = if opts.date == "" { std.time.local(std.sys.Clock.wall())?.date }
         else { std.time.parse_date(opts.date)? }
     if date.year < 1 || date.year > 9999 { fail Invalid.Date }
-    let input = rotefabrik.density.request(snapshot.notes, graph, rotefabrik.session_seed(date))
-    let binary = std.sys.Process.self_path()?
-    let .Some(bin) = std.path.parent_view(binary) else { fail Invalid.Plugin }
-    let plugin = if opts.plugin == "" { std.path.join(bin, rotefabrik.density.ID) } else { opts.plugin.clone() }
-    if !std.sys.Fs.exists(plugin)? {
-        std.sys.Stdio.eprintln("Missing compiled plugin. Run tools/build or specify --plugin ABSOLUTE_PATH.")
-        return 1
-    }
-    let attempt = std.sys.Clock.wall().ns.to_u64()
     let dir = rotefabrik.sync.managed_dir(opts.root)?
-    let answer = rotefabrik.host.run_validated_v1(dir, plugin, rotefabrik.density.ID,
-        attempt, std.json.encode(input), 30000000000, 3,
-        |payload: str| rotefabrik.sdk.valid(payload, rotefabrik.density.ID))?
-    let .Success(data) = answer else {
-        std.sys.Stdio.eprintln("Plugin did not complete: $answer")
-        return 1
+    let vectors: Vec<Vec<f32>> = []
+    if opts.command == "nearest" || semantic_required(opts.ids) {
+        let cached = rotefabrik.semantic.refresh(dir, opts.root, model, snapshot.notes, date)?
+        vectors = move cached.vectors
     }
-    let items = std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(data)?
+    let index = rotefabrik.semantic.prepare(vectors)?
+    if opts.command == "nearest" {
+        let results = nearest(snapshot.notes,graph,index,opts.note,opts.count)?
+        std.sys.Stdio.write_out("${std.json.encode(results)}\n")?
+        return 0
+    }
+    let raw = generate(opts, dir, snapshot.notes, graph, date, index)?
+    let items = if opts.raw {
+        if opts.explain {
+            std.sys.Stdio.write_out("Raw preview for ${std.time.format_date(date)}\nGeists run: ${opts.ids.len()}\nRaw: ${raw.len()}\nFiltering: disabled\nSampling: disabled\nSelected: ${raw.len()}\n")?
+            return 0
+        }
+        move raw
+    } else {
+        let result = rotefabrik.filter.pipeline(dir, model, date, snapshot.notes, opts.excluded, raw, opts.count, opts.full)?
+        if opts.explain { std.sys.Stdio.write_out("${std.json.encode(result.counts)}\n")?; return 0 }
+        move result.selected
+    }
     if opts.write {
+        let mode = if opts.raw { "raw" } else if opts.full { "full" } else { "default" }
         let path = rotefabrik.journal.write(opts.root, std.time.format_date(date),
-            markdown(items, date, "raw"), std.json.encode(items), opts.force)?
+            markdown(items, date, mode), std.json.encode(items), opts.force)?
         std.sys.Stdio.eprintln("Saved $path")
     }
-    show(items, std.time.format_date(date), opts.json, opts.explain)?
+    show(items, std.time.format_date(date), opts.json, false)?
     0
 }
 
 pub fn main() -> u8
-    fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid, rotefabrik.journal.Error } {
-    provide { std.sys.Host } {
+    fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid, rotefabrik.journal.Error, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector, rotefabrik.tracery.Error } {
+    provide { std.sys.Host, std.os.Libc } {
         let args = std.os.args()
+        if args.len() == 1 && args[0] == "list" {
+            for id in registry() { std.sys.Stdio.write_out("$id\n")? }
+            return 0
+        }
         if args.len() == 1 && args[0] == "--help" { usage(); return 0 }
         let .Ok(opts) = try options(args) else {
-            std.sys.Stdio.eprintln("Invalid arguments or unsupported mode. This build requires --no-filter for invoke.")
+            std.sys.Stdio.eprintln("Invalid arguments or unsupported geist. Run rf list for available IDs.")
             usage()
             return 2
         }

@@ -2,7 +2,7 @@ namespace rotefabrik.calendar
 
 @tag("native")
 test "leap day replay preserves discovery order, sampled tasks, age and anniversary" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, std.os.Libc } {
         let notes = rotefabrik.notes.read("fixtures/calendar/input")?
         let graph = rotefabrik.resolved.build(notes, [])
         let stream = rotefabrik.rng.seeded(20240229)
@@ -16,6 +16,10 @@ test "leap day replay preserves discovery order, sampled tasks, age and annivers
         }
         assert out.len() == 6 && want == out
         let observed = discovery("fixtures/calendar/input", notes, graph)?
+        let native: Vec<str> = []
+        for name in raw_entries("fixtures/calendar/input")? { if name.ends_with(".md") { native.push(name.clone()) } }
+        assert observed.len() == native.len()
+        for i in 0..observed.len() { assert notes[observed[i]].source == native[i] }
         observed.sort()
         assert observed == graph.eligible
     }

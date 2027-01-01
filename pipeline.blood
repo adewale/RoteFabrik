@@ -1,0 +1,95 @@
+namespace rotefabrik.filter
+
+@derive(std.Json, Eq, Show)
+pub struct Counts { raw: u64, boundary: u64, quality: u64, novelty: u64, diversity: u64, selected: u64 }
+
+pub struct Report {
+    counts: Counts, filtered: Vec<rotefabrik.sdk.Suggestion>, selected: Vec<rotefabrik.sdk.Suggestion>
+}
+
+fn recent(directory: str, day: std.time.Date) -> Vec<str>
+    needs { std.sys.Fs } fails { std.sys.IoError, bsqlite.Error, std.json.Bad } {
+    let previous = std.time.add_days_checked(day, -60)
+    let cutoff = if previous is .Some(d) && d.year >= 1 { std.time.format_date(d) } else { "0001-01-01" }
+    let store = storage.Store.open(directory)?
+    defer storage.Store.close(move store)
+    let seen: Set<str> = Set.new()
+    let texts: Vec<str> = []
+    for data in store.recent(cutoff, std.time.format_date(day))? {
+        let rows = std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(data)?
+        for row in move rows {
+            if seen.insert(row.text.clone()) { texts.push(move row.text) }
+        }
+    }
+    texts
+}
+
+// History follows candidates. Compare only kept rows during diversity:
+// a rejected neighbour must not suppress another later candidate.
+pub fn choose(vectors: Vec<Vec<f32>>, n: u64, threshold: f64) -> (u64, Vec<u64>)
+    fails { rotefabrik.semantic.InvalidVector } {
+    if n > vectors.len() { fail .Dimension }
+    let index = rotefabrik.semantic.prepare(vectors)?
+    let unique: Vec<u64> = []
+    let novel = 0u64
+    for i in 0..n {
+        let keep = true
+        for j in n..vectors.len() {
+            if index.matches(i, j, threshold, true)? { keep = false; break }
+        }
+        if !keep { continue }
+        novel += 1
+        for prior in unique {
+            if index.matches(i, prior, threshold, true)? { keep = false; break }
+        }
+        if keep { unique.push(i) }
+    }
+    (novel, unique)
+}
+
+pub fn pipeline(directory: str, model: str, day: std.time.Date,
+    notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>, raw: Vec<rotefabrik.sdk.Suggestion>,
+    count: u64, full: bool) -> Report needs { std.sys.Fs }
+    fails { std.sys.IoError, bsqlite.Error, std.json.Bad, std.Malformed, std.NotFound,
+            rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer,
+            rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector } {
+    let bounded = rotefabrik.resolved.boundary(notes, excluded, raw)
+    let valid = quality(bounded)
+    let texts: Vec<str> = []
+    for row in valid { texts.push(row.text.clone()) }
+    if !valid.is_empty() {
+        for text in recent(directory, day)? { texts.push(text.clone()) }
+    }
+    let pooled: Vec<Vec<f32>> = []
+    if !texts.is_empty() {
+        let weights = rotefabrik.minilm.load_weights(std.path.join(model, "model.safetensors"))?
+        let tok = rotefabrik.wordpiece.load_tokenizer(std.path.join(model, "tokenizer.json"))?
+        pooled = rotefabrik.encoder.encode_batch(weights, tok, texts)?
+    }
+    let (novel, ids) = choose(pooled, valid.len(), 0.85)?
+    let filtered: Vec<rotefabrik.sdk.Suggestion> = []
+    for id in ids { filtered.push(valid[id].clone()) }
+    let selected: Vec<rotefabrik.sdk.Suggestion> = []
+    if day.year < 1 || day.year > 9999 { fail rotefabrik.semantic.InvalidVector.BadInput }
+    for k in rotefabrik.rng.final_selection(rotefabrik.session_seed(day), filtered.len(), count, full) {
+        selected.push(filtered[k].clone())
+    }
+    let counts = Counts { raw: raw.len(), boundary: bounded.len(), quality: valid.len(),
+        novelty: novel, diversity: filtered.len(), selected: selected.len() }
+    Report { counts, filtered, selected }
+}
+
+test "rejected B cannot suppress C when only adjacent vectors are similar" {
+    let rows: Vec<Vec<f32>> = [[1.0,0.0],[0.8660254,0.5],[0.5,0.8660254]]
+    let (novel, kept) = choose(rows, 3, 0.85)?
+    let expected: Vec<u64> = [0,2]
+    assert novel == 3 && kept == expected
+    let (n, ids) = choose(rows, 2, 0.85)?
+    assert n == 1 && ids.len() == 1 && ids[0] == 0
+}
+
+test "equality at threshold removes duplicates from the history window first" {
+    let rows: Vec<Vec<f32>> = [[1.0,0.0],[1.0,0.0],[0.0,1.0],[0.0,1.0]]
+    let (novel, kept) = choose(rows, 3, 1.0)?
+    assert novel == 2 && kept.len() == 1 && kept[0] == 0
+}
