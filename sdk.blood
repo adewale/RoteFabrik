@@ -1,0 +1,20 @@
+namespace rotefabrik.sdk
+
+/// RF/1 core suggestion. References keep the emitter's Obsidian link spelling.
+@derive(std.Json, Eq, Show)
+pub struct Suggestion { geist_id: str, text: str, notes: Vec<str> }
+
+/// Validate before the host can settle a plugin attempt as successful.
+/// Check the actual references against the caller's vault policy separately.
+pub fn valid(payload: str, id: str) -> bool {
+    if id.is_empty() || std.text.char_count(id) > 128 || payload.len() > rotefabrik.plugin.MAX_PAYLOAD { return false }
+    let .Ok(items) = try std.json.decode<Vec<Suggestion>>(payload) else { return false }
+    if items.len() > 100 { return false }
+    for row in items {
+        if row.geist_id != id || row.text.len() > 65536 || row.notes.len() > 100 { return false }
+        for name in row.notes {
+            if std.text.char_count(name) > 1024 { return false }
+        }
+    }
+    true
+}

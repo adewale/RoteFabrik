@@ -1,0 +1,28 @@
+namespace rotefabrik.sdk
+fn payload(items: Vec<Suggestion>) -> str { std.json.encode(items) }
+
+test "a plugin cannot claim another identity or bypass size and type checks" {
+    let row = Suggestion { geist_id: "a", text: "x", notes: ["Note"] }
+    assert valid(payload([row.clone()]), "a")
+    assert !valid(payload([row.clone()]), "b")
+    assert !valid("[1]", "a")
+    assert !valid("null", "a")
+    assert valid("[]", "a")
+    let many: Vec<Suggestion> = Vec.filled(101, row)
+    assert !valid(std.json.encode(many), "a")
+    let notes: Vec<str> = Vec.filled(101, "ref")
+    assert !valid(payload([Suggestion { geist_id: "a", text: "x", notes }]), "a")
+}
+
+test "limits count UTF-8 bytes in text and code points in note references" {
+    let name = ""
+    for _ in 0..1024 { name.push("é") }
+    let text = ""
+    for _ in 0..32 { text.push(name) }
+    let ok = Suggestion { geist_id: "a", text: text.clone(), notes: [name.clone()] }
+    assert valid(payload([ok]), "a")
+    let extra = Suggestion { geist_id: "a", text: "${text}x", notes: [] }
+    assert !valid(payload([extra]), "a")
+    let long = Suggestion { geist_id: "a", text: "ok", notes: ["${name}x"] }
+    assert !valid(payload([long]), "a")
+}
