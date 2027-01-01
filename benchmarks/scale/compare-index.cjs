@@ -72,8 +72,11 @@ function noteComparison(g, r) {
 }
 
 function readSession(db, gf, day, notes) {
+  // A graph-only invocation publishes vectors but need never allocate label tables.
+  const hasLabels = !gf && db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='cluster_labels'").get()
   const sql = gf
     ? 'SELECT note_path path, embedding v, cluster_label label FROM session_embeddings JOIN sessions USING(session_id) WHERE date=?'
+    : !hasLabels ? 'SELECT path, combined v, NULL AS label FROM session_vectors WHERE day=?'
     : 'SELECT path, combined v, label FROM session_vectors LEFT JOIN cluster_labels USING(day,path) WHERE day=?'
   const groups = new Map()
   const vectors = unique(db.prepare(sql).iterate(day), 'path', row => {
@@ -98,7 +101,7 @@ function readSession(db, gf, day, notes) {
     assigned += paths.length
     members.set(JSON.stringify(paths.sort()), label)
   }
-  if (!gf) {
+  if (hasLabels) {
     assert.equal(db.prepare('SELECT count(*) n FROM cluster_labels WHERE day=?').get(day).n, assigned, 'Orphan label')
   }
   return { vectors, members, assigned }
@@ -192,6 +195,12 @@ function selfTest() {
     if (path !== 'c') r.prepare('INSERT INTO cluster_labels VALUES(?,?,?)').run(day, path, 'test')
   }
   assert(compare(g,r,day).equal)
+  r.exec("ALTER TABLE cluster_labels RENAME TO delayed_labels")
+  assert(!compare(g,r,day,true).equal, "Missing labels must differ from an assigned reference")
+  g.exec("SAVEPOINT labels; UPDATE session_embeddings SET cluster_label=NULL")
+  assert(compare(g,r,day,true).equal, "A fresh graph run can legitimately have no label schema")
+  g.exec("ROLLBACK TO labels; RELEASE labels")
+  r.exec("ALTER TABLE delayed_labels RENAME TO cluster_labels")
   assert(compare(g,r,'--index-only').equal)
   assert.throws(() => compare(g,r,'2026-02-01'), /incomplete/)
   g.exec("UPDATE links SET target=CASE target WHEN 'b' THEN 'c' ELSE 'b' END")
