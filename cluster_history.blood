@@ -1,0 +1,134 @@
+namespace rotefabrik.clusters
+
+@derive(std.Json, Copy, Eq, Show)
+pub enum Method { KeyBERT, TfIdf }
+
+@derive(std.Json)
+pub struct Settings {
+    pub minimum: u64 = 5, pub count: u64 = 4, pub method: Method = .KeyBERT,
+    pub excluded: Vec<str> = ["Templates/"]
+}
+
+pub fn policy(config: Settings) -> str {
+    "clusters-v1/${std.json.encode(config)}"
+}
+
+pub struct Change {
+    pub day: str, pub drift: f64, pub churn: f64, pub departed: Vec<str>, pub arrived: Vec<str>
+}
+
+priv fn names(paths: Vec<str>, hits: Vec<rotefabrik.semantic.Hit>) -> Set<str> {
+    let keys: Set<str> = Set.new()
+    for hit in hits { let _ = keys.insert(paths[hit.index].clone()) }
+    keys
+}
+
+priv fn difference(left: Set<str>, right: Set<str>) -> Vec<str> {
+    let result: Vec<str> = []
+    for name in left.items_view() { if !right.contains(name) { result.push(name.clone()) } }
+    result.sort()
+    result
+}
+
+priv fn eligible(paths: Vec<str>, rows: Map<str, Vec<u8>>) -> (Vec<str>, Vec<Vec<f32>>)
+    fails { rotefabrik.semantic.InvalidVector } {
+    let keys: Vec<str> = []
+    let vectors: Vec<Vec<f32>> = []
+    for name in paths {
+        if rows.get_view(name) is .Some(v) {
+            keys.push(name.clone())
+            vectors.push(rotefabrik.semantic.unpack(v.view_of())?)
+        }
+    }
+    (keys, vectors)
+}
+
+priv fn compare(paths: Vec<str>, snapshots: storage.Epochs, k: u64) -> Map<str, Change>
+    fails { rotefabrik.semantic.InvalidVector } {
+    let changes: Map<str, Change> = Map.new()
+    if snapshots.prior.is_empty() { return changes }
+    let (past, a) = eligible(paths, snapshots.then)?
+    let (recent, b) = eligible(paths, snapshots.now)?
+    let old_index = rotefabrik.semantic.prepare(a)?
+    let new_index = rotefabrik.semantic.prepare(b)?
+    let j = 0u64
+    for i in 0..past.len() {
+        let path = past[i]
+        while j < recent.len() && recent[j] < path { j += 1 }
+        if j == recent.len() || recent[j] != path { continue }
+        let old = names(past, old_index.nearest(i, k)?)
+        let fresh = names(recent, new_index.nearest(j, k)?)
+        let departed = difference(old, fresh)
+        let arrived = difference(fresh, old)
+        let union = old.len() + arrived.len()
+        let common = old.len() - departed.len()
+        let churn = if union == 0 { 0.0f64 } else { 1.0f64 - common.to_f64() / union.to_f64() }
+        let pair = rotefabrik.semantic.prepare([a[i].clone(), b[j].clone()])?
+        let drift = 1.0f64 - pair.score(0, 1)?
+        let _ = changes.insert(path.clone(), Change {
+            day: snapshots.prior.clone(), drift, churn, departed, arrived
+        })
+    }
+    changes
+}
+
+/// Compare only allowed paths present in both epochs. New neighbours may
+/// include a new note. Both neighbour sets retain their own populations.
+pub fn history(directory: str, notes: Vec<rotefabrik.notes.Note>, date: std.time.Date,
+    since_days: u64 = 180, k: u64 = 10) -> Map<str, Change>
+    needs { std.sys.Fs } fails { bsqlite.Error, Invalid, rotefabrik.semantic.InvalidVector } {
+    if since_days == 0 || since_days > 3652059 { fail .Size }
+    let paths: Vec<str> = []
+    for note in notes { paths.push(note.path.clone()) }
+    paths.sort()
+    for i in 1..paths.len() { if paths[i-1] == paths[i] { fail .Population } }
+    let cutoff = std.time.add_days_checked(date, -since_days.to_i64())
+    let fallback = std.time.add_days_checked(date, -30)
+    let target = if cutoff is .Some(d) && d.year > 0 { std.time.format_date(d) } else { "" }
+    let oldest = if fallback is .Some(d) && d.year > 0 { std.time.format_date(d) } else { "" }
+    let store = storage.Store.open(directory)?
+    defer storage.Store.close(move store)
+    let snapshots = store.epochs(std.time.format_date(date), target, oldest)?
+    compare(paths, snapshots, k)?
+}
+
+/// Compute clusters on allowed notes only. Translate back into the full
+/// population before publishing labels against the exact stored snapshot.
+pub fn classify(directory: str, model: str, notes: Vec<rotefabrik.notes.Note>,
+    vectors: Vec<Vec<f32>>, allowed: Vec<u64>, date: std.time.Date, config: Settings)
+    -> Vec<Cluster> needs { std.sys.Fs }
+    fails { Invalid, bsqlite.Error, std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound,
+            rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer,
+            rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector } {
+    if notes.len() != vectors.len() { fail .Population }
+    let expected: Map<str, Vec<u8>> = Map.new()
+    for i in 0..notes.len() {
+        if expected.contains(notes[i].path) { fail .Population }
+        let _ = expected.insert(notes[i].path.clone(), rotefabrik.semantic.pack(vectors[i]))
+    }
+    let rows: Vec<Vec<f32>> = []
+    let selected: Vec<rotefabrik.notes.Note> = []
+    let ids = allowed.clone()
+    for i in ids { if i >= notes.len() { fail .Population } }
+    ids.sort_by { a, b => notes[a].path.cmp(notes[b].path) }
+    for i in ids {
+        if !selected.is_empty() && selected[selected.len()-1].path == notes[i].path { fail .Population }
+        selected.push(notes[i].clone())
+        rows.push(vectors[i].clone())
+    }
+    let result = if config.method is .KeyBERT {
+        keybert(selected, rows, model, config.minimum, config.count)?
+    } else { analyse(selected, rows, config.minimum, config.count)? }
+    let assignments: Map<str, str> = Map.new()
+    for group in mut result {
+        for j in 0..group.members.len() {
+            let i = ids[group.members[j]]
+            group.members[j] = i
+            let _ = assignments.insert(notes[i].path.clone(), group.label.clone())
+        }
+    }
+    let store = storage.Store.open(directory)?
+    defer storage.Store.close(move store)
+    store.publish_clusters(std.time.format_date(date), policy(config), expected, assignments)?
+    result
+}

@@ -1,0 +1,98 @@
+namespace storage
+
+pub struct Epochs {
+    pub prior: str
+    pub then: Map<str, Vec<u8>>
+    pub now: Map<str, Vec<u8>>
+}
+
+priv fn epoch(mut db: bsqlite.Database, day: str) -> Map<str, Vec<u8>>
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    let values: Map<str, Vec<u8>> = Map.new()
+    if day.is_empty() { return values }
+    let data = db.query_params("SELECT path,combined FROM session_vectors WHERE day=? ORDER BY path",
+        [bsqlite.OwnedVal.text(day)])?
+    for row in data.rows { let _ = values.insert(field(row.vals[0])?, vector_blob(row.vals[1], 1548)?) }
+    values
+}
+
+/// Choose both populations inside a single read transaction. Churn uses the
+/// latest session at or before cutoff, falling back to a sufficiently old one.
+pub fn Store.epochs(mut store: Store, day: str, cutoff: str, fallback: str) -> Epochs
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    store.db.transaction(|mut tx: bsqlite.Database| {
+        if !vectors_exist(mut tx)? {
+            return Epochs { prior: "", then: Map.new(), now: Map.new() }
+        }
+        let rows = tx.query_params("SELECT DISTINCT day FROM session_vectors WHERE day<? ORDER BY day",
+            [bsqlite.OwnedVal.text(day)])?
+        let prior = ""
+        for row in rows.rows {
+            let candidate = field(row.vals[0])?
+            if candidate <= cutoff || (prior.is_empty() && candidate <= fallback) {
+                prior = candidate
+            }
+        }
+        let then = epoch(mut tx, prior)?
+        let now = epoch(mut tx, day)?
+        Epochs { prior, then, now }
+    })?
+}
+
+// Include every path, even noise and excluded rows. One changed vector
+// can move an entire partition. Hash in sorted path order.
+priv fn epoch_id(values: Map<str, Vec<u8>>) -> str fails { bsqlite.Error } {
+    let paths = values.keys_view().to_vec()
+    paths.sort()
+    let bytes: Vec<u8> = []
+    for name in paths {
+        let .Some(row) = values.get_view(name) else { fail bsqlite.Error.Corrupt }
+        bytes.push_u64_le(name.len())
+        for i in 0..name.len() { bytes.push(name.byte(i)) }
+        for b in row { bytes.push(b) }
+    }
+    std.enc.hex_32(std.crypto.sha256(bytes))
+}
+
+pub fn Store.publish_clusters(mut store: Store, day: str, policy: str,
+    expected: Map<str, Vec<u8>>, assignments: Map<str, str>)
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    if day.is_empty() || policy.is_empty() { fail bsqlite.Error.Usage }
+    let digest = epoch_id(expected)?
+    let _ = store.db.transaction_immediate(|mut tx: bsqlite.Database| {
+        if !vectors_exist(mut tx)? { fail bsqlite.Error.Busy }
+        let now = epoch(mut tx, day)?
+        if epoch_id(now)? != digest { fail bsqlite.Error.Busy }
+        let _ = tx.exec("""
+            CREATE TABLE IF NOT EXISTS cluster_labels(
+                day TEXT NOT NULL, path TEXT NOT NULL, policy TEXT NOT NULL,
+                epoch TEXT NOT NULL, label TEXT NOT NULL, PRIMARY KEY(day,path),
+                FOREIGN KEY(day,path) REFERENCES session_vectors(day,path) ON DELETE CASCADE
+            )
+        """)?
+        let _ = tx.exec_params("DELETE FROM cluster_labels WHERE day=?", [bsqlite.OwnedVal.text(day)])?
+        for path in assignments.keys_view() {
+            let .Some(label) = assignments.get_view(path) else { fail bsqlite.Error.Usage }
+            if label.is_empty() || !now.contains(path) { fail bsqlite.Error.Usage }
+            let _ = tx.exec_params("INSERT INTO cluster_labels VALUES (?,?,?,?,?)", [
+                bsqlite.OwnedVal.text(day), bsqlite.OwnedVal.text(path), bsqlite.OwnedVal.text(policy),
+                bsqlite.OwnedVal.text(digest), bsqlite.OwnedVal.text(label)
+            ])?
+        }
+    })?
+}
+
+pub fn Store.cluster_labels(mut store: Store, day: str, policy: str) -> Map<str, str>
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    store.db.transaction(|mut tx: bsqlite.Database| {
+        let result: Map<str, str> = Map.new()
+        if tx.query("SELECT name FROM sqlite_master WHERE name='cluster_labels'")?.is_empty() {
+            return result
+        }
+        let digest = epoch_id(epoch(mut tx, day)?)?
+        let rows = tx.query_params("SELECT path,label FROM cluster_labels WHERE day=? AND policy=? AND epoch=?",
+            [bsqlite.OwnedVal.text(day), bsqlite.OwnedVal.text(policy), bsqlite.OwnedVal.text(digest)])?
+        for row in rows.rows { let _ = result.insert(field(row.vals[0])?, field(row.vals[1])?) }
+        result
+    })?
+}

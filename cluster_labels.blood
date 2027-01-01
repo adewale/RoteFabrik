@@ -1,0 +1,213 @@
+namespace rotefabrik.clusters
+
+pub struct Cluster {
+    pub id: i64
+    pub members: Vec<u64>
+    pub centroid: Vec<f32>
+    pub label: str = ""
+    pub formatted: str = ""
+}
+
+priv struct Term { text: str, score: f64 }
+
+priv fn sample(note: rotefabrik.notes.Note) -> str {
+    let result = "${note.title} "
+    let lines = note.body.split("\n")
+    let used = 0u64
+    let first = true
+    for j in rotefabrik.notes.prose_lines(lines) {
+        if !first { result.push("\n"); used += 1 }
+        first = false
+        let line = lines[j]
+        let i = 0u64
+        while i < line.len() && used < 200 {
+            let c = std.text.decode_char(line, i)
+            i += c.len
+            used += 1
+            if c.c == 96 {
+                let end: Option<u64> = try line.find_from("`", i)
+                if end is .Some(k) && k > i {
+                    result.push(" ")
+                    i = k + 1
+                    continue
+                }
+            }
+            result.push_char(c.c)
+        }
+        if used >= 200 { break }
+    }
+    result
+}
+
+// Filter complete word tokens, so "name_1" contributes no partial match.
+priv fn words(text: str, stop: Set<str>) -> Vec<str> {
+    let out: Vec<str> = []
+    let token = ""
+    let size = 0u64
+    let valid = true
+    let i = 0u64
+    while i < text.len() {
+        let c = std.text.decode_char(text, i)
+        i += c.len
+        if std.text.is_alphanumeric(c.c) || c.c == 95 {
+            if !std.text.is_alphabetic(c.c) { valid = false }
+            token.push_char(std.text.lower_char(c.c))
+            size += 1
+            if i < text.len() { continue }
+        }
+        if valid && size > 1 && !stop.contains(token) { out.push(std.mem.take(mut token)) }
+        token = ""
+        valid = true
+        size = 0
+    }
+    out
+}
+
+priv fn phrases(doc: Vec<str>, limit: u64) -> Map<str, u64> {
+    let freq: Map<str, u64> = Map.new()
+    for start in 0..doc.len() {
+        let term = ""
+        for i in start..std.num.min(start + limit, doc.len()) {
+            if i > start { term.push(" ") }
+            term.push(doc[i])
+            let count = (freq.lookup(term) ?? 0) + 1
+            let _ = freq.insert(term.clone(), count)
+        }
+    }
+    freq
+}
+
+// Smooth inverse document frequencies over cluster documents, one
+// joined document per group. KeyBERT fits each group separately.
+priv fn candidates(docs: Vec<Vec<str>>, grams: u64, keep: u64) -> Vec<Vec<Term>> {
+    let counts: Vec<Map<str, u64>> = []
+    let total: Map<str, u64> = Map.new()
+    let seen: Map<str, u64> = Map.new()
+    for doc in docs {
+        let freq = phrases(doc, grams)
+        for term in freq.keys_view() {
+            let all = (total.lookup(term) ?? 0) + (freq.lookup(term) ?? 0)
+            let known = (seen.lookup(term) ?? 0) + 1
+            let _ = total.insert(term.clone(), all)
+            let _ = seen.insert(term.clone(), known)
+        }
+        counts.push(move freq)
+    }
+    let vocab = total.keys_view().to_vec()
+    vocab.sort()
+    if vocab.len() > 100 {
+        vocab.sort_by { a, b => (total.lookup(b) ?? 0).cmp(total.lookup(a) ?? 0) }
+        vocab.truncate(100)
+        vocab.sort()
+    }
+    let result: Vec<Vec<Term>> = []
+    for doc in counts {
+        let top: Vec<Term> = []
+        let sum = 0.0f64
+        for key in vocab {
+            let idf = 1.0f64 + std.f64.ln((docs.len() + 1).to_f64() / ((seen.lookup(key) ?? 0) + 1).to_f64())
+            let score = idf * (doc.lookup(key) ?? 0).to_f64()
+            sum += score * score
+            top.push(Term { text: key.clone(), score })
+        }
+        if sum > 0.0 {
+            let norm = std.f64.sqrt(sum)
+            for item in mut top { item.score /= norm }
+        }
+        result.push(rank_terms(top, keep))
+    }
+    result
+}
+
+priv fn overlap(a: str, b: str) -> f64 {
+    let common = 0u64
+    let union: Set<str> = Set.new()
+    for word in a.split(" ") { let _ = union.insert(word.clone()) }
+    let seen: Set<str> = Set.new()
+    for word in b.split(" ") {
+        if seen.insert(word.clone()) && !union.insert(word.clone()) { common += 1 }
+    }
+    common.to_f64() / union.len().to_f64()
+}
+
+priv fn diverse(pool: Vec<Term>, count: u64) -> Vec<str> {
+    let picked: Vec<str> = []
+    if pool.len() <= count {
+        for item in pool { picked.push(item.text.clone()) }
+        return picked
+    }
+    let used = Vec.filled<bool>(pool.len(), false)
+    while picked.len() < count {
+        let choice = 0u64
+        let best = -10.0f64
+        for i in 0..pool.len() {
+            if used[i] { continue }
+            let penalty = 0.0f64
+            for prior in picked { penalty = std.num.max(penalty, overlap(pool[i].text, prior)) }
+            let value = 0.5f64 * (pool[i].score - penalty)
+            if value > best { choice = i; best = value }
+        }
+        used[choice] = true
+        picked.push(pool[choice].text.clone())
+    }
+    picked
+}
+
+priv fn label(mut group: Cluster, pool: Vec<Term>, count: u64) {
+    let terms = diverse(pool, count)
+    if terms.is_empty() { terms.push("Cluster ${group.id}") }
+    group.label = std.text.join(terms, ", ")
+    let prefix = "Notes about "
+    group.formatted = if terms.len() == 1 { "$prefix${terms[0]}" }
+        else if terms.len() == 2 { "$prefix${terms[0]} and ${terms[1]}" }
+        else {
+            let end = terms.len()-1
+            let head = std.text.join(terms.slice(0, end), ", ")
+            "$prefix$head, and ${terms[end]}"
+        }
+}
+
+priv fn groups(notes: Vec<rotefabrik.notes.Note>, vectors: Vec<Vec<f32>>, minimum: u64, count: u64)
+    -> Vec<Cluster> fails { Invalid } {
+    if notes.len() != vectors.len() { fail .Population }
+    if count == 0 || count > 100 { fail .Label }
+    let labels = partition(vectors, minimum)?
+    let result: Vec<Cluster> = []
+    let indices: Map<i64, u64> = Map.new()
+    for i in 0..labels.len() {
+        let id = labels[i]
+        if id < 0 { continue }
+        if !indices.contains(id) {
+            let _ = indices.insert(id, result.len())
+            let center = Vec.filled<f32>(width(vectors[i]), 0.0)
+            result.push(Cluster { id, members: [], centroid: move center })
+        }
+        let .Some(j) = indices.lookup(id) else { fail .Population }
+        result[j].members.push(i)
+        for k in 0..result[j].centroid.len() { result[j].centroid[k] += vectors[i][k] }
+    }
+    for group in mut result {
+        let size = group.members.len().to_f32()
+        for k in 0..group.centroid.len() { group.centroid[k] /= size }
+    }
+    result
+}
+
+priv fn documents(notes: Vec<rotefabrik.notes.Note>, result: Vec<Cluster>) -> Vec<Vec<str>> {
+    let stop = stopwords()
+    let docs: Vec<Vec<str>> = []
+    for group in result {
+        let text = ""
+        for i in group.members { text.push(sample(notes[i])); text.push(" ") }
+        docs.push(words(text, stop))
+    }
+    docs
+}
+
+pub fn analyse(notes: Vec<rotefabrik.notes.Note>, vectors: Vec<Vec<f32>>, minimum: u64 = 5, count: u64 = 4)
+    -> Vec<Cluster> fails { Invalid } {
+    let result = groups(notes, vectors, minimum, count)?
+    let top = candidates(documents(notes, result), 2, 8)
+    for i in 0..result.len() { label(mut result[i], top[i], count) }
+    result
+}

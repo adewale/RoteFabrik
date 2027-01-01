@@ -1,0 +1,48 @@
+namespace rotefabrik.clusters
+
+/// The reference default. Use already-computed note vectors for centroids,
+/// then run the model only on candidate phrases.
+pub fn keybert(notes: Vec<rotefabrik.notes.Note>, vectors: Vec<Vec<f32>>, model: str,
+    minimum: u64 = 5, count: u64 = 4) -> Vec<Cluster>
+    needs { std.sys.Fs }
+    fails { Invalid, std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound,
+            rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer,
+            rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector } {
+    let result = groups(notes, vectors, minimum, count)?
+    if result.is_empty() { return result }
+    let docs = documents(notes, result)
+    let pools: Vec<Vec<Term>> = []
+    let names: Vec<str> = []
+    for doc in docs {
+        let list = candidates([doc.clone()], 3, 16)
+        for item in list[0] { names.push(item.text.clone()) }
+        pools.push(list[0].clone())
+    }
+    if !names.is_empty() {
+        let w = rotefabrik.minilm.load_weights(std.path.join(model, "model.safetensors"))?
+        let tok = rotefabrik.wordpiece.load_tokenizer(std.path.join(model, "tokenizer.json"))?
+        let vectors = rotefabrik.encoder.encode_batch(w, tok, names)?
+        let start = vectors.len()
+        for group in result { vectors.push(group.centroid.clone()) }
+        let index = rotefabrik.semantic.prepare(vectors)?
+        let j = 0u64
+        for i in 0..pools.len() {
+            for item in mut pools[i] { item.score = index.score(start + i, j)?; j += 1 }
+        }
+    }
+    for i in 0..result.len() { label(mut result[i], pools[i], count) }
+    result
+}
+
+pub fn representatives(group: Cluster, vectors: Vec<Vec<f32>>, count: u64 = 3)
+    -> Vec<u64> fails { Invalid, rotefabrik.semantic.InvalidVector } {
+    let subset: Vec<Vec<f32>> = []
+    for i in group.members {
+        if i >= vectors.len() { fail .Population }
+        subset.push(vectors[i].clone())
+    }
+    let index = rotefabrik.semantic.prepare(subset)?
+    let answer: Vec<u64> = []
+    for hit in index.search(group.centroid, count)? { answer.push(group.members[hit.index]) }
+    answer
+}

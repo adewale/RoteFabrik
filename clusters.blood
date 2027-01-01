@@ -1,0 +1,175 @@
+namespace rotefabrik.clusters
+
+@derive(Copy, Eq, Show)
+pub enum Invalid { Size, Dimension, Value, Population, Label, Stale }
+
+@derive(Copy)
+priv struct Edge { a: u64, b: u64, distance: f64 }
+
+@derive(Copy)
+priv struct Node { left: u64 = 0, right: u64 = 0, size: u64 = 1, split: f64 = 0.0 }
+
+@derive(Copy)
+priv struct Group {
+    parent: u64 = 0, birth: f64 = 0.0, stability: f64 = 0.0,
+    descendants: f64 = 0.0, chosen: bool = false, id: i64 = -1
+}
+
+priv fn width(row: [f32]) -> u64 {
+    if row.len() == 387 { 384 } else { row.len() }
+}
+
+priv fn distance(a: [f32], b: [f32], d: u64) -> f64 {
+    let sum = 0.0f64
+    for k in 0..d {
+        let delta = a[k].to_f64() - b[k].to_f64()
+        sum += delta * delta
+    }
+    std.f64.sqrt(sum)
+}
+
+priv fn see(i: u64, value: f64, mut first: [f64], mut second: [f64]) {
+    if value < first[i] {
+        second[i] = first[i]
+        first[i] = value
+    } else if value < second[i] { second[i] = value }
+}
+
+// min_samples=3 counts the row itself, so its second other neighbour
+// defines the core distance. Scan pairs twice to keep linear scratch space.
+priv fn linkage(v: Vec<Vec<f32>>, d: u64) -> Vec<Edge> {
+    let n = v.len()
+    let first = Vec.filled<f64>(n, 1.0e300)
+    let core = Vec.filled<f64>(n, 1.0e300)
+    for i in 0..n {
+        for j in 0..i {
+            let delta = distance(v[i], v[j], d)
+            see(i, delta, mut first.view_of_mut(), mut core.view_of_mut())
+            see(j, delta, mut first.view_of_mut(), mut core.view_of_mut())
+        }
+    }
+    // Prim visitation order defines a path with the same single-linkage
+    // hierarchy. Resolve equal mutual reachability by earliest input row.
+    let visited = Vec.filled<bool>(n, false)
+    let reach = Vec.filled<f64>(n, 1.0e300)
+    let edges: Vec<Edge> = []
+    let current = 0u64
+    for _ in 1..n {
+        visited[current] = true
+        let chosen = n
+        for i in 0..n {
+            if visited[i] { continue }
+            let lower = std.num.max(core[current], core[i])
+            if lower < reach[i] {
+                let delta = distance(v[current], v[i], d)
+                reach[i] = std.num.min(reach[i], std.num.max(lower, delta))
+            }
+            if chosen == n || reach[i] < reach[chosen] { chosen = i }
+        }
+        edges.push(Edge { a: current, b: chosen, distance: reach[chosen] })
+        current = chosen
+    }
+    edges.sort_by { a, b =>
+        if a.distance < b.distance { .Less }
+        else if a.distance > b.distance { .Greater } else { .Equal }
+    }
+    edges
+}
+
+priv fn find(mut parent: [u64], start: u64) -> u64 {
+    let p = start
+    while p != parent[p] {
+        parent[p] = parent[parent[p]]
+        p = parent[p]
+    }
+    p
+}
+
+priv fn tree(edges: Vec<Edge>) -> Vec<Node> {
+    let n = edges.len() + 1
+    let parent: Vec<u64> = []
+    for i in 0..2*n-1 { parent.push(i) }
+    let nodes = Vec.filled<Node>(n, Node {})
+    for edge in edges {
+        let a = find(mut parent.view_of_mut(), edge.a)
+        let b = find(mut parent.view_of_mut(), edge.b)
+        parent[a] = nodes.len()
+        parent[b] = nodes.len()
+        let split = if edge.distance > 0.0 { 1.0f64 / edge.distance } else { 1.0e300f64 }
+        let size = nodes[a].size + nodes[b].size
+        nodes.push(Node { left: a, right: b, size, split })
+    }
+    nodes
+}
+
+// Condense in breadth-first order. A small branch falling away contributes
+// its mass up to this split. A split into two viable children ends the parent.
+priv fn condense(nodes: Vec<Node>, minimum: u64) -> Vec<i64> {
+    let n = (nodes.len() + 1) / 2
+    let groups: Vec<Group> = [Group {}]
+    let owner = Vec.filled<u64>(nodes.len(), 0)
+    let pending: Vec<u64> = [nodes.len()-1]
+    let at = 0u64
+    while at < pending.len() {
+        let key = pending[at]
+        at += 1
+        let node = nodes[key]
+        if node.size < minimum { continue }
+        let id = owner[key]
+        let fork = nodes[node.left].size >= minimum && nodes[node.right].size >= minimum
+        let span = node.split - groups[id].birth
+        for child in [node.left, node.right] {
+            if fork {
+                groups[id].stability += span * nodes[child].size.to_f64()
+                owner[child] = groups.len()
+                groups.push(Group { parent: id, birth: node.split })
+            } else {
+                owner[child] = id
+                if nodes[child].size < minimum {
+                    for _ in 0..nodes[child].size { groups[id].stability += span }
+                    continue
+                }
+            }
+            pending.push(child)
+        }
+    }
+    // Propagate labels through all sub-minimum branches once, including
+    // any points shed by a cluster before it split into children.
+    let key = nodes.len()
+    while key > n {
+        key -= 1
+        for child in [nodes[key].left, nodes[key].right] {
+            if nodes[child].size < minimum { owner[child] = owner[key] }
+        }
+    }
+    // Excess of mass. Prefer the parent on equality, excluding the root.
+    let p = groups.len()
+    while p > 1 {
+        p -= 1
+        let row = groups[p]
+        groups[p].chosen = row.stability >= row.descendants
+        groups[row.parent].descendants += std.num.max(row.stability, row.descendants)
+    }
+    let next = 0i64
+    for i in 1..groups.len() {
+        let parent = groups[groups[i].parent].id
+        if parent >= 0 { groups[i].id = parent }
+        else if groups[i].chosen { groups[i].id = next; next += 1 }
+    }
+    let output: Vec<i64> = []
+    for i in 0..n { output.push(groups[owner[i]].id) }
+    output
+}
+
+/// HDBSCAN on the semantic prefix. Input order breaks equal-distance ties.
+/// Negative labels denote noise. Population order is unchanged.
+pub fn partition(vectors: Vec<Vec<f32>>, minimum: u64 = 5) -> Vec<i64> fails { Invalid } {
+    if minimum < 2 { fail .Size }
+    let d = if vectors.is_empty() { 0u64 } else { width(vectors[0]) }
+    for row in vectors {
+        if d == 0 || width(row) != d { fail .Dimension }
+        for j in 0..d { if !std.f32.is_finite(row[j]) { fail .Value } }
+    }
+    if vectors.len() / 2 < minimum { return Vec.filled<i64>(vectors.len(), -1) }
+    condense(tree(linkage(vectors, d)), minimum)
+}

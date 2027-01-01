@@ -1,0 +1,104 @@
+namespace rotefabrik.clusters
+
+test "small populations and a single cloud yield noise" {
+    let small = partition([[0.0], [1.0], [14.0], [15.0]], 3)?
+    for id in small { assert id == -1 }
+    let same = partition([[1.0], [1.0], [1.0], [1.0], [1.0], [1.0]], 3)?
+    for id in same { assert id == -1 }
+}
+
+test "density separates two compact groups and leaves isolated outliers" {
+    let groups = partition([[0.0], [100.0], [1.0], [101.0], [2.0], [102.0], [9999.0]], 3)?
+    assert groups[0] >= 0 && groups[1] >= 0 && groups[0] != groups[1]
+    assert groups[0] == groups[2] && groups[2] == groups[4]
+    assert groups[1] == groups[3] && groups[3] == groups[5]
+    assert groups[6] == -1
+}
+
+test "every compact separated cloud survives density condensation" (seed: u64, mut t: std.Tape) {
+    let n = 3 + t.pick(5)
+    let data: Vec<Vec<f32>> = []
+    for i in 0..n {
+        data.push([t.pick(4).to_f32()])
+        data.push([t.pick(4).to_f32() + 100.0])
+    }
+    let labels = partition(data, n)?
+    assert labels[0] != labels[1] && labels[0] >= 0 && labels[1] >= 0
+    for i in 0..n { assert labels[2*i] == labels[0] && labels[2*i+1] == labels[1] }
+}
+
+test "density ignores the calendar suffix and rejects invalid parameters" {
+    let raw: Vec<Vec<f32>> = []
+    for i in 0..6u64 {
+        let v = Vec.filled<f32>(387, 0.0)
+        v[0] = 1.0
+        v[386] = if i < 3 { -10.0 } else { 10.0 }
+        raw.push(move v)
+    }
+    for id in partition(raw, 3)? { assert id == -1 }
+    assert (try partition(raw, 1)) is .Err(.Size)
+    assert (try partition([[1.0], [1.0, 2.0]], 2)) is .Err(.Dimension)
+    assert (try partition([[std.f32.from_bits(0x7fc00000u32)]], 2)) is .Err(.Value)
+}
+
+test "label tokens skip code, remove stop words and reject identifier fragments" {
+    let note = rotefabrik.notes.parse("Flora.md",
+        "---\ntitle: Flora\n---\nThe apple `ignore` Île. code_9 apples2 a.\n~~~\npear\n~~~")?
+    let stop = stopwords()
+    assert stop.len() == 318
+    let text = words(sample(note[0]), stop)
+    let expected: Vec<str> = ["flora", "apple", "île"]
+    assert text == expected
+    assert overlap("apple banana", "apple pear") == 1.0f64 / 3.0f64
+    let pool: Vec<Term> = [Term { text: "apple", score: 0.9 }, Term { text: "apple pear", score: 0.8 },
+        Term { text: "banana", score: 0.7 }]
+    assert diverse(pool, 2)[1] == "banana"
+}
+
+test "candidate sorting preserves every feature, score order and cut size" (seed: u64, mut t: std.Tape) {
+    let n = t.pick(41)
+    let k = t.pick(20)
+    let items: Vec<Term> = []
+    for i in 0..n { items.push(Term { text: "$i", score: t.pick(9).to_f64() }) }
+    let top = rank_terms(items, k)
+    let seen: Set<str> = Set.new()
+    assert top.len() == std.num.min(k, n)
+    for i in 0..top.len() {
+        assert seen.insert(top[i].text.clone())
+        if i > 0 { assert top[i-1].score >= top[i].score }
+    }
+    if !top.is_empty() {
+        for item in items {
+            if !seen.contains(item.text) { assert item.score <= top[top.len()-1].score }
+        }
+    }
+}
+
+priv fn direction(x: f32, y: f32, season: f32) -> Vec<u8> {
+    let row = Vec.filled<f32>(387, 0.0)
+    row[0] = x
+    row[1] = y
+    row[386] = season
+    rotefabrik.semantic.pack(row)
+}
+
+test "churn keeps each epoch separate, ignores calendar movement and orders departures" {
+    let a: Map<str, Vec<u8>> = Map.new()
+    let _ = a.insert("A", direction(1.0, 0.0, 400.0))
+    let _ = a.insert("B", direction(1.0, 0.0, -20.0))
+    let _ = a.insert("C", direction(0.0, 1.0, 4.0))
+    let b: Map<str, Vec<u8>> = Map.new()
+    let _ = b.insert("A", direction(1.0, 0.0, -1000.0))
+    let _ = b.insert("B", direction(0.0, 1.0, -20.0))
+    let _ = b.insert("C", direction(1.0, 0.0, 4.0))
+    let _ = b.insert("D", direction(0.0, 1.0, 4.0))
+    let pair = storage.Epochs { prior: "2024-01-01", then: move a, now: move b }
+    let paths: Vec<str> = ["A", "B", "C", "D"]
+    let got = compare(paths, pair, 1)?
+    assert got.len() == 3 && !got.contains("D")
+    let row = got.get("A")?
+    assert row.churn == 1.0 && row.drift == 0.0
+    assert row.departed[0] == "B" && row.arrived[0] == "C"
+    assert got.get("B")?.drift == 1.0 && got.get("B")?.arrived[0] == "D"
+    assert compare(paths, pair, 0)?.get("A")?.churn == 0.0
+}
