@@ -2,10 +2,10 @@
 # Exercise the installed commands and the state a later process observes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-rf=$(realpath -e "${1:-build/rf}")
+rf=$(realpath "${1:-build/rf}")
 export TZ=UTC BLOOD_OFFLINE=1
 unset RF_MODEL RF_OBSERVED_DAY RF_AUDIT_GEISTS
-d=$(mktemp -d)
+d=$(realpath "$(mktemp -d)")
 trap 'rm -rf -- "$d"' EXIT
 fail() {
     local expected=$1 status=0
@@ -118,6 +118,7 @@ diff -r tests/fixtures/density/input "$v" -x _rotefabrik -x 'geist journal' -x .
 mkdir -p "$d/repair/_rotefabrik"
 cp -R tests/fixtures/density/input/. "$d/repair"
 printf 'geist_execution: {max_failures: 1}\n' >"$d/repair/_rotefabrik/config.yaml"
+failing=$(type -P false)
 for peer in "$id" words_1 hubs_1; do
     case "$peer" in
         link_density_analyser) flag=--plugin; name=$id ;;
@@ -126,9 +127,9 @@ for peer in "$id" words_1 hubs_1; do
     esac
     normal=("$rf" invoke "$d/repair" --date "$day" --geist "$name" --no-filter --json)
     good=("$flag" "$(dirname "$rf")/$peer")
-    if "${normal[@]}" "$flag" /bin/false >"$d/out" 2>"$d/err"; then exit 1; fi
+    if "${normal[@]}" "$flag" "$failing" >"$d/out" 2>"$d/err"; then exit 1; fi
     if "${normal[@]}" "${good[@]}" >"$d/out" 2>"$d/err"; then exit 1; fi
-    if "$rf" test "$name" "$d/repair" "$flag" /bin/false >"$d/out" 2>"$d/err"; then exit 1; fi
+    if "$rf" test "$name" "$d/repair" "$flag" "$failing" >"$d/out" 2>"$d/err"; then exit 1; fi
     if "${normal[@]}" "${good[@]}" >"$d/out" 2>"$d/err"; then exit 1; fi
     "$rf" test "$name" "$d/repair" --date "$day" --json "${good[@]}" >"$d/ok"
     "${normal[@]}" "${good[@]}" | cmp - "$d/ok"

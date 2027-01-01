@@ -5,9 +5,10 @@ set -eu
 cd "$(dirname "$0")/.."
 rf=${1:-"$PWD/build/rf"}
 peer=${2:-"$(dirname "$rf")/link_density_analyser"}
-peer=$(realpath -e "$peer")
+test -x "$peer"
+peer=$(realpath "$peer")
 unset RF_MODEL
-tmp=$(mktemp -d)
+tmp=$(realpath "$(mktemp -d)")
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir "$tmp/empty"
 for value in 0 36501; do

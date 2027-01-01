@@ -1,5 +1,23 @@
 # What runs outside the primary environment
 
+## Native macOS on ARM
+
+RF-306 built the CLI and three peers natively on an Apple M2 Ultra with macOS 27.0.1, Apple Clang 21 and Blood 0.0.30. The application source is unchanged from cd7da47. Only check scripts changed.
+
+| Check | Result |
+| --- | --- |
+| `tools/check` | Passed. 190 VM tests, 249 native tests and 22 properties with 1,000 seeds each. One native test skipped because it needs the undistributed Mara v15 database. |
+| [Platform checks](../benchmarks/portability/platforms.md) | Passed with a native ARM density peer. |
+| [Semantic smoke test](../benchmarks/portability/platforms.md#semantic-smoke-test) | Passed. All 1,152 components had zero absolute error. |
+| `check-encoder`, `check-search`, `check-clusters`, `check-semantic-geists`, `check-pipeline` | Passed. All 21 reference embeddings had zero absolute error. |
+
+Two differences affect users and scripts.
+
+- RoteFabrik refuses a vault reached through a symlink, including a symlinked parent. The default macOS temporary directory is below `/var`, a symlink to `/private/var`. Use `realpath "$(mktemp -d)"` for a scratch vault. The [README example](../README.md#try-it) needs the same change on macOS.
+- `blood pkg fetch --frozen` fails with an empty package cache. Run `blood pkg fetch` once first. It left `package.lock` unchanged.
+
+RF-307 still has to cover `tools/qualify`, full sessions, the live GeistFabrik comparison, the six corpus profiles, larger vaults, case-insensitive and Unicode filenames, and performance. Several of those scripts still use GNU-only options such as `sed -i`, `stat -c` and `realpath -e`. There is no macOS package.
+
 ## Follow-up at 5344ba5
 
 The [new checks](../benchmarks/portability/abi-report.json) repeat the 45-ID registry, indexing, validation, statistics and suggestion cases below. Both the **static x86-64 musl** executable and the **AArch64 glibc executable under QEMU** passed. They used generic CPU targets and development builds. The external density peer ran on the x86-64 glibc host.
@@ -32,7 +50,7 @@ runs under QEMU. The 1,024-note check exercises linked code.
 
 There is no native ARM latency result here. Neither additional build went
 through the full semantic, journal or crash matrix. Both use the same host
-kernel. macOS and Windows still need their own builds and runs. In particular,
+kernel. Windows still needs its own build and run. See the macOS results above. In particular,
 test directory enumeration, symlinks in temporary paths, executable naming,
 hard links, renames and directory durability on each target filesystem.
 

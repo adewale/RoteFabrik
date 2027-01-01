@@ -11,7 +11,7 @@ rf=("$@" "$cli")
 cd "$(dirname "$0")/../.."
 export TZ=UTC LC_ALL=C
 unset RF_MODEL RF_OBSERVED_DAY
-d=$(mktemp -d)
+d=$(realpath "$(mktemp -d)")
 trap 'rm -rf "$d"' EXIT
 (cd tests/fixtures/invocations && sha256sum --quiet -c SHA256SUMS)
 "${rf[@]}" list > "$d/ids"
