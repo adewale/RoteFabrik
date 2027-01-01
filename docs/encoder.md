@@ -16,8 +16,8 @@ let vectors = rotefabrik.encoder.encode_batch(weights, tokenizer, texts)?
 
 Load both files once and reuse them. Pass a `Vec<str>` in the desired order. The result is a `Vec<Vec<f32>>` in the same order. Each string is a single input to the model. Empty input lists return no rows. The [reference encoder](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/embeddings.py#L656-L659) uses full note content.
 
-The encoder drops right padding before the first transformer layer. It
-retains delimiters for attention and pooling. Each of the six layers has
+The encoder keeps the right-padded batch width for attention and avoids
+computing hidden states for padding. It retains delimiters for attention and pooling. Each of the six layers has
 12 attention heads of width 32, residual connections, layer normalization
 and a 1,536-wide feed-forward stage with erf GELU. The sentence vector is
 the normalized mean of the final token states. Invalid norms fail explicitly.
@@ -27,8 +27,9 @@ the normalized mean of the final token states. Invalid norms fail explicitly.
 An encoder can pass a cosine tolerance yet change a cluster. For example,
 in the large vault comparison two distances separated by about 2 × 10⁻⁷
 changed order. That changed which equal-distance edges came first in the
-reference sort. The RF-273 encoder follows the observed CPU operation
-order to reduce this drift.
+reference sort. The RF-273 and RF-281 changes follow the observed CPU operation
+order to reduce this drift. The [10,000-note regression](../benchmarks/qualification/large-v2/README.md)
+showed that even a gap of 3.90 × 10⁻⁸ could decide the outcome.
 
 * Dense projections accumulate each output independently with sequential
   fused multiply-adds. Every 384 input components form a partial sum.
@@ -37,11 +38,32 @@ order to reduce this drift.
 * Layer normalization uses Welford's recurrence with eight independent
   lanes. It combines three groups of 16 samples per lane and then combines
   the lane statistics. The learned scale and shift use one fused operation.
-* Each query and key dot product accumulates its 32 terms in order.
+* The pinned reference orders distinct uncached inputs by descending
+  character count with [NumPy's tie handling](../numpy_order.blood).
+  Each CPU batch of eight uses the longest tokenized width in that
+  batch. The boundary between full 16-position groups and the scalar
+  tail can therefore change with the other inputs. Masked keys
+  contribute zero to the sums.
+* Most query and key dot products accumulate their 32 terms in order.
   A softmax row stores the exponentials of scores shifted by the maximum.
   The weighted value sum is multiplied by the reciprocal of the sum of
   exponentials only after the value projection.
-* The pooled vector's squared norm uses four streams of eight lanes.
+  A final query alone in a CPU tile instead pairs dimensions 16 apart
+  and uses a tree reduction. It evaluates the value projection in
+  eight-key blocks. The tile width is 32 below 192 positions and 64
+  thereafter. Padding can turn a one-query tail into a larger tile.
+* The [Blood GELU implementation](../encoder_gelu.blood) uses binary32
+  polynomial coefficients and five fused multiply-adds per interval.
+  At the first layer of Field 01003 all 86,016 activation inputs
+  matched. The previous scalar erf formula differed at 22,271 outputs.
+  An independent probe of the reference CPU kernel and the new
+  implementation matched bit for bit on 196,608 uniform inputs
+  and 196,608 inputs around interval boundaries. The
+  [regression tests](../encoder_gelu_tests.blood) retain representative
+  input and output bits.
+* Mean pooling combines partial sums of 16 token states, including the
+  last partial block, before dividing by the number of real tokens.
+  The pooled vector's squared norm uses four streams of eight lanes.
   The streams combine in order, followed by the sum across lanes.
 
 The numerical references were the CPU build of PyTorch 2.16.0 and its
@@ -52,8 +74,13 @@ polynomial coefficients for full 16-score groups follow `exp_u20` in
 Scalar tails use binary64 exponential rounded to binary32. All of these
 operations execute in Blood. No PyTorch or MKL installation is required.
 
-The semantic cache now uses the `minilm-v2` signature. A previous
-`minilm-v1` cache needs the model files on the first refresh. Both CPU
+The scalar GELU calculation adapts the coefficient table for the
+AVX-512 GELU_ERF kernel in [Intel oneDNN 3.14.1](https://github.com/uxlfoundation/oneDNN/blob/a190d4ab9b001e930d91a9c323089602b6c3d730/src/cpu/x64/injectors/jit_uni_eltwise_injector.cpp)
+under [Apache 2.0](ONEDNN-LICENSE). The reference was the oneDNN build
+in the installed PyTorch CPU wheel. RoteFabrik calls no oneDNN code.
+
+The semantic cache now uses the `minilm-v3` signature. A previous
+`minilm-v1` or `minilm-v2` cache needs the model files on the first refresh. Both CPU
 paths share the new signature because they preserve the same operation
 order within each output.
 
@@ -138,4 +165,4 @@ On the Linux AVX-512 test host, give [the cross-build test](../benchmarks/qualif
 benchmarks/qualification/check-encoder-builds build/rf build/rf-avx512 /path/to/prior/rf
 ```
 
-The test checks CPU flags and looks for wide fused multiply-add instructions with GNU objdump. It compares 1,920 stored components across a portable run, an accelerated build with the switch off and the same build with the switch on. With a previous binary it also generates an earlier day's history. The next day's run must reproduce fresh embeddings, replace the five cache keys and preserve the old combined vectors byte for byte.
+The test checks CPU flags and looks for wide fused multiply-add instructions with GNU objdump. It compares 1,920 stored components across a portable run, an accelerated build with the switch off and the same build with the switch on. With an earlier v1 or v2 binary it also generates an earlier day's history. The next day's run must reproduce fresh embeddings, replace the five cache keys and preserve the old combined vectors byte for byte.
