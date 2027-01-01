@@ -33,7 +33,11 @@ function inventory(dir) {
       assert(lstatSync(journal).isDirectory() && !readdirSync(journal).length,'Unexpected journal entry')
     }
   }
-  const sources = files.map((line,i)=>{
+  return {notes,rep:Number(rep),first,input:sha(manifest),sources:manifestSources(files)}
+}
+
+function manifestSources(files) {
+  return files.map((line,i)=>{
     const path='Field '+String(i+1).padStart(5,'0')+'.md'
     const hash=line.slice(0,64)
     assert(/^[a-f0-9]{64}$/.test(hash) && line.slice(64)==='  ./'+path,'Wrong manifest row')
@@ -41,7 +45,6 @@ function inventory(dir) {
       .map(x=>String(x).padStart(2,'0')).join('-')
     return {path,hash,date}
   })
-  return {notes,rep:Number(rep),first,input:sha(manifest),sources}
 }
 
 // The unsorted stream from opendir/readdir can differ from both GNU find
@@ -233,10 +236,14 @@ function compare(g,r,sources) {
 }
 
 function readPair(dir,files,sources) {
+  return readPaths(files.map(name=>join(dir,name)),sources)
+}
+
+function readPaths(files,sources) {
   const dbs=[]
   try {
     for(const name of files){
-      const db=new DatabaseSync(closed(join(dir,name)),{readOnly:true})
+      const db=new DatabaseSync(closed(name),{readOnly:true})
       dbs.push(db)
       db.exec('PRAGMA query_only=ON; BEGIN')
     }
@@ -299,7 +306,13 @@ function selfTest(dir,legacyOrder) {
   }
 }
 
-try {
+function comparePreviewPaths(left,right,manifest) {
+  return readPaths([left,right],manifestSources(manifest.trimEnd().split('\n')))
+}
+
+module.exports = {comparePreviewPaths}
+
+if (require.main === module) try {
   const args=process.argv.slice(2)
   const legacyOrder=args[0]==='--legacy-order'
   if(legacyOrder) args.shift()

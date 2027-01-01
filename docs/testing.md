@@ -63,11 +63,12 @@ tools/check-readme "$PWD/build/rf"
 work=$(mktemp -d)
 tools/check-feature-pair "$GF" "$PWD/build/rf" "$work/pair" >"$work/summary.json"
 node tools/feature-pair.cjs "$work/pair" | cmp - "$work/summary.json"
+node tools/check-feature-controls.cjs "$work/pair"
 ```
 
 The live runner launches each engine in its own scratch vault. It pins the source note contents, timestamps, traversal order, UTC and the session date. It verifies program, grammar and model hashes across the run. Record the two Git revisions separately. The runner cannot identify the source behind an arbitrary launcher. Omit the output path to discard transcripts. The Node verifier compares saved command results. The shell runner also checks source integrity, status codes and journal side effects.
 
-The same-total negative control swaps two successful, empty generator rows. The verifier must reject it. The post-write replay independently compares the stage counts and surviving text. Replacing a survivor with a different question must fail even when all the counts still match. See the [compatibility boundaries](compatibility.md).
+The last command alters temporary copies of the transcripts, requires each change to fail the verifier and checks that restoring the originals restores the verdict. The same-total negative control swaps two successful, empty generator rows. The verifier must reject it. The post-write replay independently compares the stage counts and surviving text. Replacing a survivor with a different question must fail even when all the counts still match. See the [compatibility boundaries](compatibility.md).
 
 ## Replay a large vault without retiming it
 
@@ -78,7 +79,7 @@ tools/check-scale-replay "$PWD/build/rf" 128
 tools/check-scale-replay "$PWD/build/rf" 10000
 ```
 
-If you kept the original paired run, supply its matching closed `gf-post-timing.db` as a third argument to compare notes, resolved data, vectors and group assignments. Without it the database field is null. Run [the original protocol](../benchmarks/qualification/matrix/README.md#reproduce-and-verify) on an idle machine to collect new timings. The published measurements used the [optional optimized build](encoder.md#optional-avx-512-projections).
+If you kept the original paired run, supply its matching closed `gf-post-timing.db` as a third argument to compare note metadata, ordered links and tags, lexical data, vectors and stored label groups. The replay also compares the exact partition to [the previous RoteFabrik run](../benchmarks/qualification/matrix/preview.json). The original database records labels and cannot distinguish separate clusters sharing one label. A missing archive leaves the database field null. The replay does not independently check every resolved edge or each intermediate filter counter. Run [the original protocol](../benchmarks/qualification/matrix/README.md#reproduce-and-verify) on an idle machine to collect new timings. The published measurements used the [optional optimized build](encoder.md#optional-avx-512-projections).
 
 ## End-to-end release gate
 

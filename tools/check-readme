@@ -35,6 +35,26 @@ node <<'JS'
 const fs = require('node:fs'), assert = require('node:assert/strict')
 const readme = fs.readFileSync('README.md', 'utf8')
 const [keys, ...rows] = fs.readFileSync('benchmarks/qualification/matrix/details.csv','utf8').trim().split('\n')
+const runs = require('./benchmarks/qualification/matrix/evidence.json')
+assert.equal(runs.length,15)
+let positions=0
+for(const report of runs) {
+    assert.equal(report.equal,true)
+    for(const phase of ['cold','repeat','raw','full','graph']) {
+        const {gf,rf,matched,gfDigest,rfDigest} = report.phases[phase].rows
+        assert.equal(matched,gf)
+        assert.equal(matched,rf)
+        assert.equal(gfDigest,rfDigest)
+        positions+=matched
+    }
+}
+assert(readme.includes(positions.toLocaleString('en-US')+' ordered results matched'))
+assert(readme.includes('[five-size study](benchmarks/qualification/matrix/README.md)'))
+const study=fs.readFileSync('benchmarks/qualification/matrix/README.md','utf8')
+for(const pin of ['76edd58','5466be6']) {
+    assert(readme.includes(pin))
+    assert(study.includes(pin))
+}
 const entries = rows.map(row => Object.fromEntries(row.split(',').map((v,i) => [keys.split(',')[i],v])))
 for (const [phase,label] of [['cold','First preview after indexing'],['repeat','Repeat preview']]) {
     const matches = entries.filter(r => r.sample==='10000' && r.workload==='registry' && r.phase===phase)

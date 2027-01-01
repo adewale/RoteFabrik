@@ -5,6 +5,7 @@ const {join} = require('node:path')
 const {createHash} = require('node:crypto')
 const {load} = require('../scale/rows.cjs')
 const {validateRegistry} = require('../scale/registry.cjs')
+const {comparePreviewPaths} = require('../scale/check-preview.cjs')
 const {compareDbPaths} = require('../scale/compare-index.cjs')
 const [dir, sample, archive] = process.argv.slice(2)
 const reference = require('./matrix/evidence.json').filter(r=>r.sample===sample && r.rep===1)
@@ -34,5 +35,14 @@ if (archive) {
     result.database = compareDbPaths(archive,join(dir,'vault/_rotefabrik/rote.db'),database.day)
     assert.equal(result.database.equal,true)
     assert.deepEqual(result.database,database)
+    const blocks = require('./matrix/preview.json').filter(r=>String(r.notes)===sample && r.rep===1)
+    assert.equal(blocks.length,1)
+    const baseline = blocks[0]
+    assert.equal(baseline.input,input)
+    assert.equal(baseline.equal,true)
+    // The upstream DB has labels. The previous Blood run also stored a
+    // partition. Hold the latter fixed even when several groups share a label.
+    result.preview = comparePreviewPaths(archive,join(dir,'vault/_rotefabrik/rote.db'),text('input.sha256'))
+    assert.deepEqual(result.preview,baseline.postTiming)
 }
 console.log(JSON.stringify(result,null,2))
