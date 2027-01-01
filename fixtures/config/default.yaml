@@ -1,0 +1,115 @@
+# GeistFabrik Configuration
+# Unknown keys and malformed values are rejected before side effects.
+
+# Default Geists
+# --------------
+# Default geists are enabled by default.
+# Set to false to disable specific geists.
+
+default_geists:
+  # Code geists
+  assumption_challenger: true
+  attention_shift: true
+  bridge_builder: true
+  bridge_hunter: true
+  claim_harvester: true
+  cluster_mirror: true
+  concept_cluster: true
+  concept_drift: true
+  convergent_evolution: true
+  creation_burst: true
+  creative_collision: true
+  cyclical_thinking: true
+  definition_harvester: true
+  density_inversion: true
+  divergent_evolution: true
+  hidden_hub: true
+  hypothesis_harvester: true
+  link_density_analyser: true
+  metadata_driven_discovery: true
+  method_scrambler: true
+  orphan_connector: true
+  pattern_finder: true
+  question_generator: true
+  question_harvester: true
+  quote_harvester: true
+  recent_focus: true
+  scale_shifter: true
+  seasonal_patterns: true
+  self_and_other: true
+  sentence_variance: true
+  structure_diversity_checker: true
+  stub_expander: true
+  surprisal: true
+  task_archaeology: true
+  temporal_clustering: true
+  temporal_drift: true
+  this_time_last_year: true
+  todo_harvester: true
+  uncertainty_mapper: true
+  vocabulary_expansion: true
+  voice_absence: true
+  word_burst: true
+
+  # Tracery geists
+  contradictor: true
+  hub_explorer: true
+  what_if: true
+
+# Enabled Modules
+# ---------------
+# List of metadata inference and vault function modules to enable
+# If empty or not specified, all modules are enabled
+enabled_modules: []
+
+# Date-Collection Notes
+# ---------------------
+# Configuration for journal files with multiple date-based entries
+date_collection:
+  enabled: true           # Enable date-collection detection and splitting
+  min_sections: 2         # Minimum H2 headings required for detection
+  date_threshold: 0.5     # Minimum fraction of H2s that must be dates
+  exclude_files: []       # Glob patterns to exclude (e.g., 'Templates/*.md')
+
+# Vector Search Backend
+# ---------------------
+# Configuration for vector similarity search
+vector_search:
+  backend: in-memory      # Options: 'in-memory' | 'sqlite-vec'
+
+# Geist Execution (availability limits; Python plugins are trusted code)
+geist_execution:
+  timeout: 30       # 1..3600 seconds
+  max_failures: 3    # 1..100, persisted
+
+# Session Output
+session:
+  default_suggestions: 5  # 1..1000
+
+# Storage
+# -------
+# Bound database growth by pruning temporal embeddings for old sessions.
+session_embedding_retention: 730  # Recent sessions to keep embeddings for; 0 = keep all
+
+# Lexical history (policy changes reset the observed-addition baseline)
+lexical_analysis:
+  enabled: true
+  ngram_max: 2
+  include_quotes: false
+  capture_observed: true
+  exclude_paths:
+  - Templates/
+word_burst:
+  history_mode: dated_cohorts
+  window_weeks: 104
+  min_documents: 50
+  min_populated_bins: 8
+  min_support: 3
+  min_support_bins: 2
+  s: 2.0
+  gamma: 1.0
+  max_states: 2
+  max_suggestions: 3
+  directions:
+  - rising
+  - declining
