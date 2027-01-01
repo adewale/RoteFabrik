@@ -81,7 +81,7 @@ fn generate(opts: Options, directory: str, snapshot: rotefabrik.sync.Snapshot,
     dates: rotefabrik.notes.DatePolicy,
     graph: rotefabrik.resolved.Graph, day: std.time.Date, index: rotefabrik.semantic.Index,
     vectors: Vec<Vec<f32>>, model: str, docs: Vec<rotefabrik.lexical.Document>, excluded: Vec<str>,
-    cfg: rotefabrik.config.Config, mut evidence: Map<str,str>)
+    cfg: rotefabrik.config.Config, history_keys: Vec<str>, mut evidence: Map<str,str>)
     -> Vec<rotefabrik.sdk.Suggestion> needs { std.tasks.Tasks, std.os.Libc, std.sys.Process, std.sys.Clock, std.sys.Fs, std.sys.Stdio }
     fails { std.sys.IoError, Invalid, std.json.Bad, bsqlite.Error, rotefabrik.semantic.InvalidVector, rotefabrik.history_import.Error, rotefabrik.config.Error, rotefabrik.burst.Error, std.DivByZero, rotefabrik.lexical.Error, rotefabrik.clusters.Invalid, rotefabrik.tracery.Error, std.Malformed, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding } {
     let ns = snapshot.notes
@@ -151,7 +151,7 @@ fn generate(opts: Options, directory: str, snapshot: rotefabrik.sync.Snapshot,
         } else if id == "word_burst" {
             let b = cfg.burst
             let end = std.time.format_date(day)
-            let keys = rotefabrik.history_import.all_keys(directory,end)?
+            let keys = history_keys.clone()
             let settings = rotefabrik.burst.Presentation { end_day: end, mode: b.history_mode.clone(), weeks: b.window_weeks,
                 maximum: b.max_suggestions, excluded: excluded.clone(), prior: keys, include_quotes: cfg.include_quotes }
             let search = rotefabrik.burst.Search { s: b.s, gamma: b.gamma, maximum: b.max_states,
@@ -275,7 +275,9 @@ fn execute(input: Options) -> u8
         return 0
     }
     let evidence: Map<str,str> = Map.new()
-    let raw = generate(opts, dir, snapshot, dates, graph, date, index, vectors, model, docs, excluded,cfg,mut evidence)?
+    let prior = if !opts.raw || words { rotefabrik.filter.recent(dir,date,cfg.novelty_days)? }
+        else { rotefabrik.history_import.History {} }
+    let raw = generate(opts, dir, snapshot, dates, graph, date, index, vectors, model, docs, excluded,cfg,prior.keys,mut evidence)?
     let items = if opts.raw {
         if opts.explain {
             std.sys.Stdio.write_out("Raw preview for ${std.time.format_date(date)}\nGeists run: ${opts.ids.len()}\nRaw: ${raw.len()}\nFiltering: disabled\nSampling: disabled\nSelected: ${raw.len()}\n")?
@@ -283,7 +285,7 @@ fn execute(input: Options) -> u8
         }
         move raw
     } else {
-        let result = rotefabrik.filter.pipeline(dir, model, date, snapshot.notes, opts.excluded, raw, opts.count, opts.full,cfg,evidence)?
+        let result = rotefabrik.filter.pipeline(dir, model, date, snapshot.notes, opts.excluded, raw, opts.count, opts.full,cfg,evidence,.Some(move prior))?
         if opts.explain { std.sys.Stdio.write_out("${std.json.encode(result.counts)}\n")?; return 0 }
         move result.selected
     }

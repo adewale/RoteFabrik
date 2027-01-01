@@ -7,16 +7,18 @@ pub struct Report {
     counts: Counts, filtered: Vec<rotefabrik.sdk.Suggestion>, selected: Vec<rotefabrik.sdk.Suggestion>
 }
 
-fn recent(directory: str, day: std.time.Date, days: i64) -> Vec<str>
+pub fn recent(directory: str, day: std.time.Date, days: i64) -> rotefabrik.history_import.History
     needs { std.sys.Fs } fails { std.sys.IoError, bsqlite.Error, rotefabrik.history_import.Error, std.json.Bad } {
     let previous = std.time.add_days_checked(day, -days)
     let cutoff = if previous is .Some(d) && d.year >= 1 { std.time.format_date(d) } else { "0001-01-01" }
     let seen: Set<str> = Set.new()
     let texts: Vec<str> = []
-    for text in rotefabrik.history_import.all_prior(directory,cutoff,std.time.format_date(day))? {
+    let snapshot = rotefabrik.history_import.history(directory,cutoff,std.time.format_date(day))?
+    for text in snapshot.texts {
         if seen.insert(text.clone()) { texts.push(text.clone()) }
     }
-    texts
+    snapshot.texts = move texts
+    snapshot
 }
 
 // History follows candidates. Compare only kept rows during diversity:
@@ -45,16 +47,15 @@ pub fn choose(vectors: Vec<Vec<f32>>, n: u64, threshold: f64, diversity: Option<
 pub fn pipeline(directory: str, model: str, day: std.time.Date,
     notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>, raw: Vec<rotefabrik.sdk.Suggestion>,
     count: u64, full: bool, cfg: rotefabrik.config.Config = rotefabrik.config.Config {},
-    evidence: Map<str,str> = Map.new()) -> Report needs { std.tasks.Tasks, std.sys.Fs }
+    evidence: Map<str,str> = Map.new(), captured: Option<rotefabrik.history_import.History> = .None) -> Report needs { std.tasks.Tasks, std.sys.Fs }
     fails { std.sys.IoError, bsqlite.Error, rotefabrik.history_import.Error, std.json.Bad, std.Malformed, std.NotFound,
             rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer,
             rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector } {
     let bounded = rotefabrik.resolved.boundary(notes, excluded, raw)
     let checked = quality(bounded,cfg.min_length,cfg.max_length)
-    let past: Vec<str> = if checked.is_empty() { [] } else { recent(directory,day,cfg.novelty_days)? }
-    let keys: Vec<str> = if evidence.is_empty() { [] } else {
-        rotefabrik.history_import.all_keys(directory,std.time.format_date(day))?
-    }
+    let snapshot = if captured is .Some(rows) { rows.clone() } else { recent(directory,day,cfg.novelty_days)? }
+    let past = move snapshot.texts
+    let keys = move snapshot.keys
     let candidates: Vec<rotefabrik.sdk.Suggestion> = []
     for row in checked {
         if evidence.get_view(row.text) is .Some(key) && keys.contains(key) { continue }

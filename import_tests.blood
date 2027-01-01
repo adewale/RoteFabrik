@@ -165,6 +165,8 @@ test "mixed history reads a single snapshot with native day precedence and gener
         }
         let combined: Vec<str> = ["new","newer","facts:v1:one"]
         assert all_keys("/to",until)? == combined
+        let snapshot = history("/to","2024-01-01",until)?
+        assert snapshot.texts == mixed && snapshot.keys == combined
         assert all_prior("/to","2024-01-01",until)? == mixed
         assert all_keys("/to","2024-02-01")? == early
     }
