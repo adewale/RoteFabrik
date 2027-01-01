@@ -157,3 +157,5 @@ RF-190 claimed by coordinator from 09642c1 on rf/190-filter. Own cli*, pipeline*
 RF-221 claimed by storage from dbe785c on rf/221-import. Own import*.blood, tools/check-import, fixtures/import, docs/import.md. Check in at first green example or 30 minutes.
 
 RF-222 claimed by plugins from 7a8651f on rf/222-config. Own config*.blood, fixtures/config, docs/config.md. Check in at first green example or 30 minutes.
+
+RF-211 claimed by inference from 28426ff on rf/211-speed. Own encoder*.blood, minilm*.blood and benchmarks/encoder.. Check in at first green example or 30 minutes.
