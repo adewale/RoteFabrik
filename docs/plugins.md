@@ -15,6 +15,6 @@ A frame is a nonzero unsigned 64-bit attempt ID followed by an unsigned 32-bit *
 
 See [plugin_graph.blood](../plugin_graph.blood) for a complete implementation. The host sends `{"outgoing":[4,2,4],"backlinks":[3,2,1,3]}` under ID `graph_1` and expects `[4,2,3,1]`. Run `tools/check-plugins` for the round trip and negative controls.
 
-For a graph geist use a fresh versioned ID, such as `link_density_analyser_1`. Call `rotefabrik.plugin.receive("link_density_analyser_1")?`, decode `request.payload` with `std.json.decode<T>`, compute candidates, and call `rotefabrik.plugin.reply(request.attempt, std.json.encode(candidates))?`. Include only the required note projection. Keep ordering, thresholds, sampling and any snapshot identification explicit in its schema. Refuse oversized snapshots instead of silently truncating them.
+The CLI accepts an external suggestion executable only for `--geist link_density_analyser` as the sole selection. Use the exact ID `link_density_analyser` in the handshake and the returned suggestion rows. Mixed selections run the linked implementation and reject `--plugin`. The lower-level transport accepts other IDs when the calling host implements their schemas. See the [standalone peer](../benchmarks/portability/README.md) for an example built independently of the SDK.
 
 RF-130 adds persistent outcome arbitration, retry semantics and process traces. RF-150 exercises the first real graph geist. The current example only exercises ordered graph neighbours.

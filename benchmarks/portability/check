@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Run the same read-only platform checks natively or via a user-mode emulator.
+set -euo pipefail
+if (( $# < 2 )) || [[ $1 != /* || $2 != /* || ! -x $1 || ! -x $2 ]]; then
+    echo 'usage: check /absolute/path/to/rf /absolute/path/to/link_density_analyser [RUNNER [ARGS...]]' >&2
+    exit 2
+fi
+cli=$1 peer=$2
+shift 2
+rf=("$@" "$cli")
+cd "$(dirname "$0")/../.."
+export TZ=UTC LC_ALL=C
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+(cd fixtures/invocations && sha256sum --quiet -c SHA256SUMS)
+"${rf[@]}" list > "$d/ids"
+diff -u fixtures/invocations/ids "$d/ids"
+test "$(sort -u "$d/ids" | wc -l)" -eq 45
+echo '45 IDs in registry order'
+
+for sample in density kepano mara-01; do
+    case $sample in
+        density) notes=9; links=16; edges=3; tags=0 ;;
+        kepano) notes=10; links=44; edges=7; tags=7 ;;
+        mara-01) notes=21; links=18; edges=18; tags=20 ;;
+    esac
+    source="fixtures/$sample/input"
+    vault="$d/$sample"
+    cp -R "$source" "$vault"
+    for phase in init validate stats; do
+        changed=0
+        if [[ $phase == init ]]; then changed=$notes; fi
+        "${rf[@]}" "$phase" "$vault" --json > "$d/stats"
+        jq -e --argjson n "$notes" --argjson l "$links" --argjson e "$edges" \
+            --argjson t "$tags" --argjson c "$changed" '
+            .notes == $n and .sources == $n and .links == $l and .edges == $e and
+            .tags == $t and .changed == $c and .unchanged == ($n-$c) and .removed == 0
+        ' "$d/stats" >/dev/null
+    done
+
+    # The standalone density baselines used a different RNG stream from the
+    # full roster. Mara produced zero density rows and one claim row.
+    if [[ $sample == mara-01 ]]; then
+        echo '[]' > "$d/density.json"
+    else
+        jq -S . "fixtures/$sample/expected.json" > "$d/density.json"
+    fi
+    jq -sS '.[0] + (.[1] | map(select(.geist_id=="claim_harvester")))' \
+        "$d/density.json" "fixtures/invocations/$sample-raw.json" > "$d/linked"
+    args=(invoke "$vault" --date 2024-01-31 --no-filter --json)
+    "${rf[@]}" "${args[@]}" --geists link_density_analyser,claim_harvester | jq -S . > "$d/actual"
+    diff -u "$d/linked" "$d/actual"
+    diff -r -x _rotefabrik "$source" "$vault"
+
+    # Use a second pristine copy. The plugin runs on the host under qemu-user.
+    vault="$d/$sample-peer"
+    cp -R "$source" "$vault"
+    "${rf[@]}" invoke "$vault" --date 2024-01-31 --no-filter --json \
+        --geist link_density_analyser --plugin "$peer" | jq -S . > "$d/actual"
+    diff -u "$d/density.json" "$d/actual"
+    diff -r -x _rotefabrik "$source" "$vault"
+    echo "$sample: notes=$notes linked=$(jq length "$d/linked") plugin=$(jq length "$d/density.json")"
+done
+
+# Execute density first in the shared stream. Check only the density part of
+# this invocation against the separate single-geist reference capture.
+vault="$d/scale"
+tools/scale-vault 1024 "$vault"
+(cd "$vault" && sha256sum -- ./*.md) > "$d/inputs"
+echo "6fb497fcf3e71aa0902ef29974bb72763e8147f32897e16f60513099b86addd0  $d/inputs" | sha256sum --quiet -c -
+"${rf[@]}" init "$vault" --json | jq -e '.notes==1024 and .changed==1024' >/dev/null
+"${rf[@]}" invoke "$vault" --date 2026-01-31 --no-filter --json \
+    --geists link_density_analyser,claim_harvester > "$d/scale.json"
+jq -er '
+    map(select(.geist_id=="link_density_analyser")) |
+    if length != 3 then error("expected three density suggestions") else
+    .[] | "## " + .geist_id, .text, "_Notes: " + (.notes | map("[[" + . + "]]") | join(", ")) + "_" end
+' "$d/scale.json" > "$d/rows"
+diff -u benchmarks/portability/density-1024.txt "$d/rows"
+(cd "$vault" && sha256sum -- ./*.md) | diff -u "$d/inputs" -
+test ! -e "$vault/geist journal"
+echo "1,024 generated notes, 3 linked density rows"

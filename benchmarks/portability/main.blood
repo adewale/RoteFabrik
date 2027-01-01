@@ -1,0 +1,91 @@
+namespace peer
+
+// Out-of-tree RF/1 interoperability example. No SDK or application dependencies.
+// The three providers share one executable. Pick a schema from the exact greeting.
+const DENSITY: str = "link_density_analyser"
+const LIMIT: u64 = 4194304
+
+enum Error { Greeting, Frame, Unknown }
+
+@derive(std.Json)
+struct Note { name: str, words: u64, written: u64, outgoing: u64, backlinks: u64, orphan: bool }
+@derive(std.Json)
+struct Context { rows: Vec<Note>, seed: u64 }
+@derive(std.Json)
+struct Suggestion { geist_id: str, text: str, notes: Vec<str> }
+@derive(std.Json)
+struct Metrics { words: u64, backlinks: u64 }
+
+fn answer(id: str, body: str, fault: str) -> str fails { std.json.Bad, Error } {
+    if id == DENSITY {
+        // Similar to the upstream find_questions example, using only eligible names.
+        let data = std.json.decode<Context>(body)?
+        let result: Vec<Suggestion> = []
+        for note in data.rows {
+            if note.name.ends_with("?") {
+                result.push(Suggestion {
+                    geist_id: if fault == "id" { "another_geist" } else { DENSITY },
+                    text: "Revisit [[${note.name}]] — what changed?", notes: [note.name.clone()]
+                })
+                break
+            }
+        }
+        return std.json.encode(result)
+    }
+    if id == "words_1" {
+        let notes = std.json.decode<Vec<str>>(body)?
+        if fault == "count" { return "[]" }
+        let counts: Vec<u64> = []
+        for text in notes { counts.push(if text.contains("catalogue") { 100 } else { 0 }) }
+        return std.json.encode(counts)
+    }
+    if id == "hubs_1" {
+        let metrics = std.json.decode<Vec<Metrics>>(body)?
+        if fault == "duplicate" { return "[0,0]" }
+        // Prefer highly linked stubs to long articles.
+        for i in 0..metrics.len() {
+            if metrics[i].backlinks >= 3 && metrics[i].words < 100 { return "[$i]" }
+        }
+        return "[]"
+    }
+    fail Error.Unknown
+}
+
+fn greet() -> str needs { std.sys.Stdio } fails { Error, std.sys.IoError, std.Malformed } {
+    let bytes = std.bytes.Bytes.new()
+    while bytes.is_empty() || bytes.byte(bytes.len()-1) != 10 {
+        if bytes.len() >= 80 || std.sys.Stdio.read_in_max(mut bytes, 80-bytes.len())? == 0 { fail Error.Greeting }
+    }
+    let hello = bytes.to_str()?
+    for id in [DENSITY, "words_1", "hubs_1"] {
+        if hello == "RF/1 HELLO $id\n" { return id.clone() }
+    }
+    fail Error.Greeting
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env }
+    fails { Error, std.sys.IoError, std.Malformed, std.json.Bad } {
+    let id = greet()?
+    let fault = std.sys.Env.var_non_empty("RF_TEST_FAULT") ?? ""
+    if fault == "version" { std.sys.Stdio.write_out("RF/2 READY $id\n")?; return }
+    std.sys.Stdio.write_out("RF/1 READY $id\n")?
+    let input = std.sys.Stdio.read_all_bytes(LIMIT + 12)?
+    let cursor = std.bytes.Reader.new(input.view_of())
+    let .Some(attempt) = cursor.u64_be() else { fail Error.Frame }
+    let .Some(size) = cursor.u32_be() else { fail Error.Frame }
+    if attempt == 0 || size.to_u64() != cursor.remaining() { fail Error.Frame }
+    let .Some(payload) = cursor.take(size.to_u64()) else { fail Error.Frame }
+    let reply = answer(id, std.text.from_utf8_slice(payload)?, fault)?
+    if reply.len() > LIMIT { fail Error.Frame }
+    let frame = std.bytes.Bytes.new()
+    frame.push_u64_be(if fault == "attempt" { 0 } else { attempt })
+    frame.push_u32_be(reply.len().to_u32())
+    frame.push_str(reply)
+    std.sys.Stdio.write_out(frame.view_of())?
+}
+
+test "custom providers compose and may abstain" {
+    assert answer("words_1", r#"["catalogue","short"]"#, "")? == "[100,0]"
+    assert answer("hubs_1", r#"[{"words":100,"backlinks":3}]"#, "")? == "[]"
+    assert answer("hubs_1", r#"[{"words":99,"backlinks":3}]"#, "")? == "[0]"
+}
