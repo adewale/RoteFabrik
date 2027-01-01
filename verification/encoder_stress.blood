@@ -3,7 +3,7 @@ namespace rotefabrik.encoder_stress
 // Optional native stress check. Keep one task pool and one set of weights
 // alive across repeated batches of mixed-length inputs.
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs }
-    fails { std.sys.IoError, std.NotFound, std.Malformed, std.json.Bad, rotefabrik.minilm.InvalidWeights,
+    fails { std.sys.IoError, std.NotFound, std.json.Bad, rotefabrik.minilm.InvalidWeights,
             rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding } {
     let args = std.os.args()
     if args.len() != 1 {
