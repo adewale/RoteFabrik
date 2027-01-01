@@ -12,3 +12,9 @@ The guarded CLI ran both histories. Each used the reference's saved configuratio
 | [Observed additions](observed_additions.json) | 24 | 875 | 833 | 120 | 24 |
 
 All 144 independent output stages matched, including ordered citations. The two receipts each report 96 comparisons because they also check 24 saved-session reads. Those reads compare to the original selected rows, the emitted rows and the independently saved counts. Count each selected row once. The test also checks whether the journal file was written on the expected day.
+
+## Diagnostic and storage checks
+
+[The portable partition test](partitions.txt) exercised the [four sensitive comparisons](../../../docs/clusters.md) and the complete 128, 512, 1,024, 4,096 and 5,001 input prefixes. All 10,761 assignments including noise matched the independent digest for the corresponding size. The test computes each RoteFabrik vector once and then runs the partition algorithm on each prefix. Use the [fresh CLI replay](../scale-fresh.json) and full paired blocks to check output strings and persisted labels separately.
+
+The [reopen test](../../corpora/terms/README.md#opening-the-populated-store-twice) with CLI SHA-256 `6e10da9b922050fc8c4227c50867372bafe749bf360cf925eb4c0c180f827810` reproduced [the stored term receipt](../terms-stored.json) byte for byte after initialization and two queries. The live reference performed additional semantic work on those 10,000 files. We exclude those command times.

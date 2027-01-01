@@ -151,3 +151,9 @@ At 5,001 notes both programs chose the same endpoints for all 5,000 edges of the
 Give the numerical investigator a small example and a separate accuracy sample. Give the reviewer every previous population. Keep the comparison primitive, cutoffs and original data fixed. One experimental reduction restored 5,001 and broke 4,096. A change that happens to put one pair on the desired side of a boundary needs an independent reason to be there. Check the original library's actual operations and compare error across the other samples.
 
 Test each size against its own reference capture. A larger batch can change padding and reduction order even for unchanged documents. In our case, hundreds of stored reference vectors differed bitwise between two vault sizes. Never splice the smaller reference into a larger one. Recompute the candidate from scratch, and version every derived cache affected by a numerical change, including caches of labels.
+
+### Verify the fixture that each agent actually opened
+
+Two databases on the test host contained the same session date. One came from a preview and held zero saved suggestions. The other came from a write and held the five rows required by our migration test. A run using the first file failed correctly.
+
+Have the coordinator record the digest, schema, session IDs, row counts and generating command in the work assignment. Ask the runner to return those values with the result. When a database can be regenerated with different physical bytes, check the ordered logical rows against the oracle. For an upgrade, create state using a real earlier binary, switch binaries in place and check both the new result and the untouched prior day. See the [cross-build and upgrade test](benchmarks/qualification/check-encoder-builds).
