@@ -31,26 +31,42 @@ priv fn dated_name(path: str) -> Option<std.time.Date> {
     iso(s)
 }
 
-priv fn set_dates(mut note: rotefabrik.notes.Note, modified: std.time.Timestamp, changed: std.time.Timestamp) {
-    let mtime = std.time.utc(modified).date
-    let modification = declared(note.modified)
-    let instant = modified.ns
-    if modification.is_some() {
-        instant = 0
-        let local = note.modified.trim().replace(" ", "T")
-        let candidate = if local.len() == 16 { "${local}:00" } else { local }
-        if (try std.time.parse_rfc3339(candidate)) is .Ok(stamp) { instant = stamp.ns }
-        else if (try std.time.parse_rfc3339("${candidate}Z")) is .Ok(stamp) { instant = stamp.ns }
-    }
-    // Rank within the UTC day without changing the calendar-day fields.
+priv fn micros(value: std.time.Timestamp) -> i64 {
     let span = 86400000000000i64
-    note.modified_us = ((instant % span + span) % span) / 1000
-    let fallback = if changed.ns != 0 && changed.ns < modified.ns { std.time.utc(changed).date }
-        else { mtime }
-    let estimate = if modification is .Some(d) && d < fallback { d } else { fallback }
-    let created = iso(note.date) ?? declared(note.created) ?? dated_name(note.source) ?? estimate
-    note.created = std.time.format_date(created)
-    note.modified = std.time.format_date(modification ?? mtime)
+    ((value.ns % span + span) % span) / 1000
+}
+
+priv fn clock_part(text: str) -> i64 {
+    let local = text.trim().replace(" ", "T")
+    if local.len() == 10 { return 0 }
+    let candidate = if local.len() == 16 { "${local}:00" } else { local }
+    if (try std.time.parse_rfc3339(candidate)) is .Ok(stamp) { return micros(stamp) }
+    if (try std.time.parse_rfc3339("${candidate}Z")) is .Ok(stamp) { return micros(stamp) }
+    0
+}
+
+priv fn set_dates(mut note: rotefabrik.notes.Note, modified: std.time.Timestamp, changed: std.time.Timestamp) {
+    let modification = declared(note.modified)
+    note.modified_us = if modification.is_some() { clock_part(note.modified) } else { micros(modified) }
+    let earliest = if changed.ns != 0 && changed.ns < modified.ns { changed } else { modified }
+    let estimate = std.time.utc(earliest).date
+    note.created_us = micros(earliest)
+    if modification is .Some(d) && (d < estimate || (d == estimate && note.modified_us < note.created_us)) {
+        estimate = d
+        note.created_us = note.modified_us
+    }
+    if iso(note.date) is .Some(d) {
+        estimate = d
+        note.created_us = 0
+    } else if declared(note.created) is .Some(d) {
+        estimate = d
+        note.created_us = clock_part(note.created)
+    } else if dated_name(note.source) is .Some(d) {
+        estimate = d
+        note.created_us = 0
+    }
+    note.created = std.time.format_date(estimate)
+    note.modified = std.time.format_date(modification ?? std.time.utc(modified).date)
 }
 
 /// Apply fresh file times to a raw note from the parser.

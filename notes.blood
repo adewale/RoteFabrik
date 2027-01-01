@@ -7,7 +7,7 @@ pub struct Link { target: str, display: str, embed: bool, block: str }
 pub struct Note {
     path: str, source: str, title: str, link_text: str, body: str,
     created: str, modified: str, date: str, start_line: u64, end_line: u64,
-    tags: Vec<str>, links: Vec<Link>, words: u64, modified_us: i64 = 0
+    tags: Vec<str>, links: Vec<Link>, words: u64, modified_us: i64 = 0, created_us: i64 = 0
 }
 
 pub enum Limit { Bytes, Tags, Links, Headings, Sections }

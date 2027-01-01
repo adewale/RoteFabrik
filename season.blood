@@ -96,7 +96,8 @@ fn threads(notes: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, day:
         let members: Vec<u64> = []
         for i in g.eligible {
             let .Some(d) = date(notes[i].created) else { continue }
-            if d > day || season_index(d) != season { continue }
+            // GF compares creation instants to the midnight session boundary.
+            if d > day || (d == day && notes[i].created_us > 0) || season_index(d) != season { continue }
             let start_year = d.year.to_i64() - (if d.month < 3 { 1 } else { 0 })
             if start_year == year { members.push(i) }
         }
