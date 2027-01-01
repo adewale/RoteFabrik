@@ -55,6 +55,12 @@ Names omit the `rotefabrik.` namespace prefix. Each row names a place to cut and
 4. Review persistent keys below. Change the relevant revision when old entries would be unsafe to reuse. Test reopening an old store and rolling back on a disposable copy. Preserve saved journals and historical observations.
 5. Compare full sessions and the stored decisions behind them, then measure all five sizes on an idle host. Record the new package pin, notices, capability changes and [qualification evidence](../benchmarks/qualification/README.md) before removing the old path.
 
+### Example — extracting the sampler
+
+Move the integer stream and sampling algorithm together. Keep `session_seed` and the final selection policy in RoteFabrik. Sampling all candidates still advances the shared stream. `final_selection` preserves input order when everything fits and creates a fresh stream when sampling is needed. Collapsing those operations changes later suggestions.
+
+Start with `blood test --frozen --engine vm --skip-tag native src/session/rng_tests.blood`. Move the [bit-stream tests](../src/session/rng_tests.blood) alongside the implementation where they can exercise private operations. Keep an application test against the [Mara fixture](../tests/fixtures/mara-01/expected.json). For January 31, 2024 the selected zero-based positions must remain `[3, 5, 12, 14, 0]` out of 25. Check the full pipeline as well as this small example.
+
 ### Persistent keys
 
 | Current revision | Review when changing |
@@ -75,7 +81,7 @@ Run `tools/build` from the project root after [setup](testing.md). Set `RF_MODEL
 | Search and clusters | `tools/check-search "$RF_MODEL"`, `tools/check-clusters "$RF_MODEL"`, `tools/check-cluster-scale "$RF_MODEL"`, `tools/check-pipeline "$RF_MODEL"` |
 | Text, grammar and sampling | `tools/check-notes`, `tools/check-nested "$PWD/build/rf"`, `tools/check-graph`, `tools/check-extensions`, `tools/check-session` |
 | Observations and scoring | `tools/check-lexical`, `tools/check-burst`, `tools/check-temporal` |
-| Storage and recovery | `tools/check-storage`, `tools/check-sync`, `tools/check-import`, `tools/check-journal`, `tools/check-models` |
+| Storage and recovery | `tools/check-storage`, `tools/check-sync`, `tools/check-import`, `tools/check-journal`, `tools/check-models` (EveryState) |
 | Peer and CLI contracts | `tools/check-plugins`, `tools/check-host`, `tools/check-density`, `tools/check-features`, `tools/check-stats`, `benchmarks/portability/check-peer` |
 
 For a release, follow the [archive checklist](release-0.0.1.md). Run the [six profiles](../benchmarks/corpora/README.md) on the extracted executable. Keep the [live reference comparison](testing.md#live-command-comparison) separate from historical replays. A source-only test cannot certify which files were packaged.

@@ -12,7 +12,7 @@ Generate up to five suggestions from a Markdown vault, inspect individual genera
 
 - The tested archive requires **Linux x86-64-v3 and glibc 2.38 or newer**. The highest required GLIBC symbol version was 2.38 for `rf` and 2.34 for the peers. Optional [AVX-512 projections](encoder.md#optional-avx-512-projections) require explicit opt-in. Timings use this mode.
 - Keep the executables and `grammars/` together. Use a disposable copy before upgrading. Back up the vault and closed database. Follow the [history guide](import.md) for existing sessions.
-- A preview updates `_rotefabrik/`. A write uses the same journal path as GeistFabrik. Review existing entries before using `--force`. If [recovery](journal.md) reports conflicting files, preserve them for manual reconciliation. Trust each external executable individually. Tests exercise the [three plugin contracts](extensions.md).
+- A preview updates `_rotefabrik/`. A write uses the same journal path as GeistFabrik. Review existing entries before using `--force`. If [recovery](journal.md) reports conflicting files, preserve them for manual reconciliation. Trust each external executable individually. Tests cover the [density suggestion](plugins.md) and the [metadata and vault-function contracts](extensions.md).
 - The [six-profile runner](../benchmarks/corpora/README.md) uses a benchmark-only command to reproduce shared weekly state. It updates history using fixed settings. Use it only on disposable corpora.
 
 ## Verified on the licensed candidate
@@ -50,7 +50,9 @@ cmp "$dest/$name/SHA256SUMS" "$report/SHA256SUMS"
 
 ## Recheck a final archive
 
-Start from the intended clean commit. Put the pinned Blood compiler itself on PATH, with its distribution notices alongside it. Install the [dependencies](../README.md#build) and [test tools](testing.md). Set `RF_MODEL`, `RF_IMPORT_MARA_DB` and `GF_CORPUS` to absolute paths for the verified model directory, a [closed v15 copy](../tests/fixtures/import/README.md) and the [historical GeistFabrik checkout at ca5ffd26](../benchmarks/corpora/README.md). For the separate [live comparisons](testing.md#live-command-comparison), use GeistFabrik `5466be6` and set `GF` to its installed executable.
+Run from a clean checkout of the intended source commit. For the archive above, use `8ea8f85`. The [candidate runner](../tools/check-candidate) checks `HEAD` against `BUILD.txt`. The [three-way encoder check](../benchmarks/qualification/check-encoder-builds) requires a Linux host with AVX-512 F, BW, CD, DQ and VL to exercise the accelerated path. Normal use only needs the runtime baseline above.
+
+Put the pinned Blood compiler itself on PATH, with its distribution notices alongside it. Install the [dependencies](../README.md#build) and [test tools](testing.md). Set `RF_MODEL`, `RF_IMPORT_MARA_DB` and `GF_CORPUS` to absolute paths for the verified model directory, a [closed v15 copy](../tests/fixtures/import/README.md) and the [historical GeistFabrik checkout at ca5ffd26](../benchmarks/corpora/README.md). For the separate [live comparisons](testing.md#live-command-comparison), use GeistFabrik `5466be6` and set `GF` to its installed executable.
 
 ```sh
 set -eu
