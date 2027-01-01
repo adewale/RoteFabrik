@@ -32,7 +32,7 @@ A swarm member built a standalone Blood package from the published wire
 contract. It imports no RoteFabrik code. One executable supplied three
 alternative implementations. The test demonstrated a different suggestion,
 an independently chosen hub, metadata-driven inclusion and abstention when
-composing both providers. It also forced bad identities, stale attempts,
+composing both providers. It also forced bad identities, a zero attempt ID,
 protocol mismatches, invalid counts, duplicate ranks and disabled admission.
 
 | Supported ID | Data provided by the CLI | Boundary |
@@ -41,11 +41,11 @@ protocol mismatches, invalid counts, duplicate ranks and disabled admission.
 | `words_1` | Eligible note bodies as a JSON array | One unsigned count per entry. The entire request must fit in a single frame. |
 | `hubs_1` | Word and backlink counts | At most five distinct positions in the supplied array. |
 
-The metadata peer succeeded with 4,194,304 serialized request bytes and
-failed with 4,194,305. The CLI returned a generic Tracery failure. Both
+The metadata peer succeeded with 4,194,304 serialized request bytes. At
+4,194,305 the CLI rejected the request before dispatch and returned a generic Tracery failure. Both
 in-process processing and the counts-only query still worked. A large vault
-can cross this limit with fewer than 4 MiB of unescaped prose. Check the
-serialized payload before dispatch and provide an actionable diagnostic.
+can cross this limit with fewer than 4 MiB of unescaped prose. Report the
+serialized size and limit in the CLI diagnostic.
 A chunked protocol would have to preserve ordering and atomic admission.
 
 These are replaceable roles. The CLI rejected an unknown geist ID and a
