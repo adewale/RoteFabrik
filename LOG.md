@@ -161,3 +161,5 @@ RF-222 claimed by plugins from 7a8651f on rf/222-config. Own config*.blood, fixt
 RF-211 claimed by inference from 28426ff on rf/211-speed. Own encoder*.blood, minilm*.blood and benchmarks/encoder.. Check in at first green example or 30 minutes.
 
 RF-204 in review at 143ae16. Reviewer checked history cutoff, first-five targets and hysteresis. Storage passed 8 native and 100 generated cases.
+
+RF-205 in review at c1f6b6f. Examined eligible ordering and scoped lookup. Native 5, VM 3, generated 1000 and three real encoder comparisons passed.
