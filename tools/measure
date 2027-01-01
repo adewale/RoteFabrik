@@ -36,7 +36,7 @@ for rep in 1 2 3; do
             measure "$phase" invoke "$vault" --date 2024-01-31 "${flags[@]}"
             file="$out/$sample-$rep-$phase"
             # Ignore program banners. Keep all suggestion headings, text, references and ordering.
-            sed -n '/^## /,/^_Notes: /p' "$file.txt" > "$file.rows"
+            node benchmarks/scale/rows.cjs "$file.txt" "$phase" > "$file.rows"
             if [ "$phase" != graph ]; then
                 jq -r '.[] | "## " + .geist_id, .text, "_Notes: " + (.notes|map("[[" + . + "]]")|join(", ")) + "_"' \
                     "fixtures/invocations/$sample-default.json" > "$temp/golden"

@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Usage: RF_MODEL=/absolute/model mtime-probe /absolute/gf /absolute/rf NEW_DIR
+# Diagnostic only. Never run on an existing vault. No source edits to either CLI.
+# Keep note bytes identical to tie pair scores. Filenames supply distinct note
+# identities. GF vault_context.py:1471–1513 switches from all notes to the
+# 100 most recently modified plus 100 sampled notes above 200 notes.
+# Compare three scenarios, reusing the same two databases with no writes to
+# user Markdown from either CLI. The final step changes only one file's mtime.
+set -euo pipefail
+[[ $# == 3 && -x $1 && -x $2 ]] || { echo 'usage: mtime-probe GF RF NEW_DIR' >&2; exit 2; }
+: "${RF_MODEL:?Supply the pinned model directory}"
+gf=$1 rf=$2
+mkdir -- "$3"
+out=$(realpath "$3")
+export TZ=UTC LC_ALL=C.UTF-8 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+export GEISTFABRIK_OFFLINE=1 HF_HUB_OFFLINE=1 PYTHONHASHSEED=0 BLOOD_OFFLINE=1
+mkdir "$out/gf" "$out/rf"
+printf '%s\n' '---' 'created: 2025-02-01' '---' 'The community garden needs a shared water tank.' > "$out/body"
+for engine in gf rf; do
+    for i in {001..200}; do
+        cp "$out/body" "$out/$engine/N$i.md"
+    done
+    touch -d 2026-01-05T09:00:00Z "$out/$engine/"*.md
+    touch -d 2026-01-05T19:00:00Z "$out/$engine/N200.md"
+    "${!engine}" init "$out/$engine" > "$out/$engine-init.txt"
+done
+
+pair() {
+    local tag=$1 engine f
+    for engine in gf rf; do
+        f="$out/$tag-$engine"
+        "${!engine}" invoke "$out/$engine" --date 2026-01-31 --geist bridge_hunter --no-filter >"$f.txt" 2>"$f.err"
+        # This one geist always emits single-line text with four citations.
+        awk '/^## bridge_hunter$/ { print; getline; print; getline; print }' "$f.txt" > "$f.rows"
+        [[ $(grep -c '^## bridge_hunter$' "$f.rows") == 2 && $(grep -c '^_Notes: ' "$f.rows") == 2 ]] ||
+            { echo "Inconclusive, inspect $f.txt and $f.err" >&2; exit 2; }
+    done
+    grep -q '1 produced output, 0 healthy empty, 0 failed, 0 skipped, 0 unknown' "$out/$tag-gf.txt" ||
+        { echo "GF execution problem, inspect $out/$tag-gf.txt" >&2; exit 2; }
+    diff -u "$out/$tag-gf.rows" "$out/$tag-rf.rows"
+}
+
+# Control A: at 200, the file with the latest mtime must not move to the front.
+pair 200-later || { echo '200-note control differed' >&2; exit 2; }
+for engine in gf rf; do
+    cp "$out/body" "$out/$engine/N201.md"
+    touch -d 2026-01-05T09:00:00Z "$out/$engine/N200.md" "$out/$engine/N201.md"
+done
+# Control B: at 201, tied mtimes must fall back to path order.
+pair 201-tied || { echo 'Equal-time control differed' >&2; exit 2; }
+for engine in gf rf; do
+    touch -d 2026-01-05T19:00:00Z "$out/$engine/N201.md"
+done
+# Positive probe: above the cutoff, N201 should now anchor the top pairs.
+# RF at 69c1035 formats modification times as dates, losing this distinction.
+status=0
+pair 201-later || status=$?
+if cmp -s "$out/201-tied-gf.rows" "$out/201-later-gf.rows"; then
+    echo 'Inconclusive, the reference did not react to the time change.' >&2
+    exit 2
+fi
+echo "Controls matched. Inspect $out/201-later-{gf,rf}.rows."
+exit "$status"

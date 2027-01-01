@@ -5,7 +5,7 @@ release build of RoteFabrik. Neither repository calls the other at runtime.
 The benchmark script is separate from the offline compatibility suite. It
 does not install a model, fetch software or regenerate reference answers.
 
-Requirements include GNU time, GNU date, bash, jq, diff and a filesystem with
+Requirements include Node.js 22.13+ for transcript checking, GNU time, GNU date, bash, jq, diff and a filesystem with
 the [captured input ordering](../fixtures/invocations/README.md). Linux tmpfs
 works. Supply RF_MODEL for RoteFabrik and materialize the same model in the
 reference installation. Use a quiet host and keep CPU affinity, thread
@@ -46,3 +46,10 @@ output, and checks the repetition count. It compares headings, bodies,
 references and order without banners and totals. Every run also compares the
 input tree after invocation. Results in this directory omit the temporary
 vaults and console transcripts.
+
+For the larger paired study, see [scale testing](scale/README.md). The original
+runner now uses the same [strict transcript reader](scale/rows.cjs). It checks
+the reference execution summary, number of attempts, row count and footer.
+GeistFabrik omits a citation line on rows without references. The reader makes
+this explicit while preserving the order of all other lines and references.
+Use `node benchmarks/scale/rows.cjs --self-test` for the negative controls.

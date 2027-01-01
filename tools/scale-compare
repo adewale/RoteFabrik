@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+// Postprocess complete paired blocks. Exit 1 for differences, 2 for invalid data.
+const {read,load} = require('../benchmarks/scale/rows.cjs')
+const {compareFiles}=require('../benchmarks/scale/compare-index.cjs')
+const {readFileSync}=require('node:fs')
+const {join,resolve} = require('node:path')
+const {createHash}=require('node:crypto')
+const assert=require('node:assert/strict')
+const hash=value => createHash('sha256').update(value).digest('hex')
+const id=row=>row?.split('\n')[0].slice(3) ?? null
+const pct=(g,r)=>Math.round(1000*(r/g-1))/10
+
+function compare(dir) {
+  const path=name=>join(dir,name)
+  const get=name=>read(path(name))
+  const [header,...records]=get('run.csv').trimEnd().split('\n')
+  assert.equal(header,'sample,notes,rep,first,engine,phase,elapsed_ms,maxrss_kib,user_s,sys_s,status')
+  const [sample,size,rep,first]=records[0].split(',')
+  const count=Number(size)
+  assert(Number.isInteger(count) && count>0)
+  const order=get('gf.order')
+  assert.equal(order.split('\n').length-1,count)
+  assert(get('rf.order')===order,'Different initial enumeration or times')
+  const after={gf:get('gf.after'),rf:get('rf.after')}
+  const sorted=str=>str.trimEnd().split('\n').sort().join('\n')
+  for(const a of Object.values(after)) assert(sorted(a)===sorted(order),'Source membership or times changed')
+  let bytes=0
+  for (const engine of ['gf','rf']) {
+    const lines=get('input.sha256').trimEnd().split('\n')
+    assert.equal(lines.length,count)
+    for(const line of lines) {
+      const [,digest,name]=line.match(/^([0-9a-f]{64})  \.\/(.+\.md)$/)
+      assert(!name.split('/').includes('..'))
+      const file=readFileSync(join(dir,engine,name))
+      if(engine==='gf')bytes+=file.length
+      assert.equal(hash(file),digest)
+    }
+  }
+  assert(get('gf-init.txt').includes('Synced '+count+' notes to database'))
+  assert(get('rf-init.txt').startsWith(count+' files, '+count+' notes, '))
+  const runs={gf:{},rf:{}}
+  for(const record of records) {
+    const [name,n,r,f,engine,phase,ms,rss,user,sys,status]=record.split(',')
+    assert.deepEqual([name,n,r,f,status],[sample,size,rep,first,'0'])
+    assert(['gf','rf'].includes(engine) && !Object.hasOwn(runs[engine],phase))
+    assert(Number(ms)>0 && Number(rss)>0 && Number(user)>=0 && Number(sys)>=0)
+    runs[engine][phase]={ms:Number(ms),rssKiB:Number(rss)}
+  }
+  const phases=Object.keys(runs.gf)
+  assert(['init,cold,repeat,raw,graph','init,graph','init,cold,repeat'].includes(phases.join(',')))
+  assert.deepEqual(Object.keys(runs.rf),phases)
+  if(phases.includes('cold')) assert(after.gf===order && after.rf===order,'Changed full-session directory order')
+  const engines=first==='gf'?['gf','rf']:['rf','gf']
+  assert.deepEqual(records.map(x=>x.split(',')[4]),engines.flatMap(e=>phases.map(()=>e)))
+  const day='2026-01-31'
+  const database=compareFiles(path('gf'),path('rf'),day,!phases.includes('cold'))
+  assert(database.index.gf.notes===count && database.index.rf.notes===count)
+  const output={sample,notes:count,bytes,rep:Number(rep),first,input:hash(get('input.sha256')),
+    discovery:hash(order),after:{gf:hash(after.gf),rf:hash(after.rf)},database,phases:{}}
+  let equal=database.equal
+  for (const phase of phases) {
+    const gf=runs.gf[phase], rf=runs.rf[phase]
+    const stats={gf,rf,speedup:Math.round(100*gf.ms/rf.ms)/100,elapsedPct:pct(gf.ms,rf.ms),rssPct:pct(gf.rssKiB,rf.rssKiB)}
+    output.phases[phase]=stats
+    if(phase==='init')continue
+    const rows=['gf','rf'].map(e=>{
+      const parsed=load(path(e+'-'+phase+'.txt'),phase,e)
+      assert.equal(parsed.date,day)
+      return parsed.rows
+    })
+    const [g,r]=rows
+    const mismatches=[]
+    for(let i=0;i<Math.max(g.length,r.length);i++) {
+      if(g[i]!==r[i]) mismatches.push({position:i+1,gf:id(g[i]),rf:id(r[i])})
+    }
+    const identities=new Set([...g,...r].map(id))
+    const differing=[...identities].filter(k=>JSON.stringify(g.filter(x=>id(x)===k))!==JSON.stringify(r.filter(x=>id(x)===k)))
+    stats.rows={gf:g.length,rf:r.length,matched:Math.max(g.length,r.length)-mismatches.length,
+      differingGeists:differing,mismatches,gfDigest:hash(JSON.stringify(g)),rfDigest:hash(JSON.stringify(r))}
+    if(mismatches.length)equal=false
+  }
+  if(phases.includes('repeat')) {
+    for(const key of ['gfDigest','rfDigest'])assert.equal(output.phases.cold.rows[key],output.phases.repeat.rows[key],'Non-repeatable selection')
+  }
+  return {...output,equal}
+}
+
+try {
+  assert(process.argv.length>2,'Provide one or more scale-run output directories')
+  const reports=process.argv.slice(2).map(d=>compare(resolve(d)))
+  console.log(JSON.stringify(reports,null,2))
+  if(reports.some(r=>!r.equal))process.exitCode=1
+} catch(e) {
+  console.error(e.stack)
+  process.exitCode=2
+}

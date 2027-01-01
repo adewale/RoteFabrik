@@ -1,5 +1,7 @@
 # RoteFabrik and GeistFabrik
 
+**Scope update.** This report covers the original three small inputs. The [larger-vault study](scale.md) found differences in raw results and persisted state. See the [Linux and extension checks](portability.md) for additional coverage.
+
 This report compares [RoteFabrik 82f9ae5](https://github.com/adewale/RoteFabrik/tree/82f9ae5) with [GeistFabrik ca5ffd26](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae). Unless specified, a delta is RoteFabrik minus GeistFabrik. Negative elapsed time and memory deltas are improvements.
 
 ## Performance

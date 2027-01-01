@@ -1,0 +1,32 @@
+{
+  "200-later": {
+    "gf": [
+      "## bridge_hunter\nSemantic bridge from [[N001]] to [[N015]]: [[N001]] → [[N002]] → [[N003]] → [[N015]]. No direct links exist, but the ideas connect through these stepping stones.\n_Notes: [[N001]], [[N002]], [[N003]], [[N015]]_",
+      "## bridge_hunter\nSemantic bridge from [[N001]] to [[N011]]: [[N001]] → [[N002]] → [[N003]] → [[N011]]. No direct links exist, but the ideas connect through these stepping stones.\n_Notes: [[N001]], [[N002]], [[N003]], [[N011]]_"
+    ],
+    "rf": [
+      "## bridge_hunter\nSemantic bridge from [[N001]] to [[N015]]: [[N001]] → [[N002]] → [[N003]] → [[N015]]. No direct links exist, but the ideas connect through these stepping stones.\n_Notes: [[N001]], [[N002]], [[N003]], [[N015]]_",
+      "## bridge_hunter\nSemantic bridge from [[N001]] to [[N011]]: [[N001]] → [[N002]] → [[N003]] → [[N011]]. No direct links exist, but the ideas connect through these stepping stones.\n_Notes: [[N001]], [[N002]], [[N003]], [[N011]]_"
+    ]
+  },
+  "201-tied": {
+    "gf": [
+      "## bridge_hunter\nSemantic bridge from [[N001]] to [[N004]]: [[N001]] → [[N002]] → [[N003]] → [[N004]]. No direct links exist, but the ideas connect through these stepping stones.\n_Notes: [[N001]], [[N002]], [[N003]], [[N004]]_",
+      "## bridge_hunter\nSemantic bridge from [[N001]] to [[N020]]: [[N001]] → [[N002]] → [[N003]] → [[N020]]. No direct links exist, but the ideas connect through these stepping stones.\n_Notes: [[N001]], [[N002]], [[N003]], [[N020]]_"
+    ],
+    "rf": [
+      "## bridge_hunter\nSemantic bridge from [[N001]] to [[N004]]: [[N001]] → [[N002]] → [[N003]] → [[N004]]. No direct links exist, but the ideas connect through these stepping stones.\n_Notes: [[N001]], [[N002]], [[N003]], [[N004]]_",
+      "## bridge_hunter\nSemantic bridge from [[N001]] to [[N020]]: [[N001]] → [[N002]] → [[N003]] → [[N020]]. No direct links exist, but the ideas connect through these stepping stones.\n_Notes: [[N001]], [[N002]], [[N003]], [[N020]]_"
+    ]
+  },
+  "201-later": {
+    "gf": [
+      "## bridge_hunter\nSemantic bridge from [[N201]] to [[N003]]: [[N201]] → [[N001]] → [[N002]] → [[N003]]. No direct links exist, but the ideas connect through these stepping stones.\n_Notes: [[N201]], [[N001]], [[N002]], [[N003]]_",
+      "## bridge_hunter\nSemantic bridge from [[N201]] to [[N019]]: [[N201]] → [[N001]] → [[N002]] → [[N019]]. No direct links exist, but the ideas connect through these stepping stones.\n_Notes: [[N201]], [[N001]], [[N002]], [[N019]]_"
+    ],
+    "rf": [
+      "## bridge_hunter\nSemantic bridge from [[N001]] to [[N004]]: [[N001]] → [[N002]] → [[N003]] → [[N004]]. No direct links exist, but the ideas connect through these stepping stones.\n_Notes: [[N001]], [[N002]], [[N003]], [[N004]]_",
+      "## bridge_hunter\nSemantic bridge from [[N001]] to [[N020]]: [[N001]] → [[N002]] → [[N003]] → [[N020]]. No direct links exist, but the ideas connect through these stepping stones.\n_Notes: [[N001]], [[N002]], [[N003]], [[N020]]_"
+    ]
+  }
+}

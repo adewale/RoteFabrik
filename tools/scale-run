@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Run each block in its own output directory. Never use an existing vault.
+set -euo pipefail
+if [[ $# != 6 || ! $4 =~ ^[1-9][0-9]*$ || ! $5 =~ ^(gf|rf)$ || ! $6 =~ ^(all|graph|selected)$ ]]; then
+    echo 'usage: tools/scale-run /path/to/gf /path/to/rf N_OR_PINNED_NARRATIVE_NOTES REP gf|rf all|graph|selected' >&2
+    exit 2
+fi
+: "${RF_MODEL:?set RF_MODEL}" "${OUT:?set OUT to a new results directory}"
+export TZ=UTC LC_ALL=C.UTF-8 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+export GEISTFABRIK_OFFLINE=1 HF_HUB_OFFLINE=1 PYTHONHASHSEED=0
+gf=$1 rf=$2 sample=$3 rep=$4 first=$5 mode=$6
+timer=${TIME_BIN:-/usr/bin/time}
+test -x "$gf" && test -x "$rf" && test -x "$timer" || exit 2
+mkdir -- "$OUT"
+out=$(realpath "$OUT")
+src="$out/source"
+if [[ $sample =~ ^[0-9]+$ ]]; then
+    "$(dirname "$0")/scale-vault" "$sample" "$src"
+else
+    # Only the unmodified narrative notes are a defined second workload.
+    # A real vault could carry managed state, plugins or links to private files.
+    test -d "$sample" && test ! -L "$sample" || exit 2
+    manifest_check=$(find "$sample" \( -type d \( -iname _geistfabrik -o -iname _rotefabrik -o -iname 'geist journal' \) \) -o \
+        \( ! -type d ! \( -type f -name '*.md' \) \))
+    if [[ -n $manifest_check ]]; then echo 'Supply only the original narrative notes directory' >&2; exit 2; fi
+    cp -a -- "$sample" "$src"
+    find "$src" -type f -exec touch -d 2026-01-31T12:00:00Z {} +
+    sample=narrative
+fi
+# Keep the vault path identical across engines. Store the first copy after use.
+v="$out/vault"
+manifest() {
+    (cd "$1"; find . -name '*.md' -type f -printf '%P\t%T@\n')
+}
+notes=$(manifest "$src" | wc -l)
+(cd "$src"; find . -type f -print0 | sort -z | xargs -0 sha256sum) >"$out/input.sha256"
+if [[ $sample == narrative ]]; then
+    echo "b10ea189d8f23c325507f8fac7f53d2b6c357933cf1de9a930fb70bdf2f87dbe  $out/input.sha256" | sha256sum -c --quiet -
+fi
+printf 'sample,notes,rep,first,engine,phase,elapsed_ms,maxrss_kib,user_s,sys_s,status\n' > "$out/run.csv"
+measure() {
+    local phase=$1 file="$out/$engine-$1" status=0
+    shift
+    # CLOCK_MONOTONIC includes process launch and wait. GNU time supplies CPU and RSS.
+    perl -MTime::HiRes=clock_gettime,CLOCK_MONOTONIC -e '
+        my $path = shift;
+        my $start = clock_gettime(CLOCK_MONOTONIC);
+        system @ARGV;
+        my $status = $?;
+        my $elapsed = 1000*(clock_gettime(CLOCK_MONOTONIC)-$start);
+        open(my $out, ">", $path) or die $!;
+        printf $out "%.3f", $elapsed;
+        exit(($status == -1 || ($status & 127)) ? 125 : ($status >> 8));
+    ' "$file.ms" "$timer" -q -f '%M,%U,%S' -o "$file.info" "${!engine}" "$@" >"$file.txt" 2>"$file.err" || status=$?
+    echo "$sample,$notes,$rep,$first,$engine,$phase,$(cat "$file.ms"),$(cat "$file.info"),$status" | tee -a "$out/run.csv"
+    return "$status"
+}
+order=(gf rf)
+if [[ $first == rf ]]; then order=(rf gf); fi
+for engine in "${order[@]}"; do
+    cp -a "$src" "$v"
+    manifest "$v" > "$out/$engine.order"
+    if [[ $engine != "$first" ]]; then cmp "$out/gf.order" "$out/rf.order"; fi
+    measure init init "$v"
+    args=(invoke "$v" --date 2026-01-31)
+    if [[ $mode != graph ]]; then
+        measure cold "${args[@]}"
+        measure repeat "${args[@]}"
+        if [[ $mode == all ]]; then measure raw "${args[@]}" --no-filter; fi
+    fi
+    if [[ $mode != selected ]]; then measure graph "${args[@]}" --geist link_density_analyser --no-filter; fi
+    diff -r -x _geistfabrik -x _rotefabrik -x 'geist journal' "$src" "$v"
+    test -z "$(find "$v/geist journal" -type f -print -quit 2>/dev/null || true)"
+    manifest "$v" > "$out/$engine.after"
+    # Large directories may rebalance when the managed directory is added.
+    # Require identical pre-run enumeration between engines, unchanged paths,
+    # timestamps and bytes, and stable order for the full roster.
+    if [[ $mode == graph ]]; then
+        sort "$out/$engine.order" > "$out/before.sorted"
+        sort "$out/$engine.after" > "$out/after.sorted"
+        cmp "$out/before.sorted" "$out/after.sorted"
+    else
+        cmp "$out/$engine.order" "$out/$engine.after"
+    fi
+    mv "$v" "$out/$engine"
+done
