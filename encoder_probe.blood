@@ -83,11 +83,31 @@ priv fn execute() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs, std.task
     let start = std.perf.now_ns()
     let weights = rotefabrik.minilm.load_weights("$dir/model.safetensors")?
     let tok = rotefabrik.wordpiece.load_tokenizer("$dir/tokenizer.json")?
+    let wide = std.sys.Env.var_non_empty("RF_AVX512") == .Some("1")
+    if wide && !std.cpu.has_avx512_v4() {
+        std.sys.Stdio.eprintln("RF_AVX512 requested on a system without x86-64-v4 support")
+        return 1
+    }
     let loaded = std.perf.now_ns()
-    let output = rotefabrik.encoder.encode_batch_parallel(weights, tok, texts)?
+    let output = rotefabrik.encoder.encode_batch_parallel(weights, tok, texts, wide)?
     let done = std.perf.now_ns()
     let peak = std.perf.peak_rss_bytes() ?? 0
     std.sys.Stdio.write_out("load_ms=${(loaded - start) / 1000000} encode_ms=${(done - loaded) / 1000000} peak_rss_bytes=$peak\n")?
+    if wide {
+        // The reference fixture uses tolerance. The two Blood paths must
+        // also agree bit for bit, including signs of zero.
+        let control = rotefabrik.encoder.encode_batch_parallel(weights, tok, texts)?
+        if control.len() != output.len() { return 1 }
+        for i in 0..output.len() {
+            if control[i].len() != output[i].len() { return 1 }
+            for j in 0..output[i].len() {
+                if std.f32.to_bits(control[i][j]) != std.f32.to_bits(output[i][j]) {
+                    std.sys.Stdio.eprintln("wide projection mismatch at row $i component $j")
+                    return 1
+                }
+            }
+        }
+    }
     if compare(output, vectors)? { 0 } else { 1 }
 }
 

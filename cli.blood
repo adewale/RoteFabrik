@@ -232,7 +232,8 @@ fn execute(input: Options) -> u8
     let dir = rotefabrik.sync.managed_dir(opts.root)?
     let vectors: Vec<Vec<f32>> = []
     if opts.command == "nearest" || semantic_required(opts.ids) {
-        let cached = rotefabrik.semantic.refresh(dir, opts.root, model, snapshot.notes, date, .Some(dates.clone()), cfg.retention)?
+        let wide = std.sys.Env.var_non_empty("RF_AVX512") == .Some("1")
+        let cached = rotefabrik.semantic.refresh(dir, opts.root, model, snapshot.notes, date, .Some(dates.clone()), cfg.retention, wide)?
         vectors = move cached.vectors
     }
     let index = rotefabrik.semantic.prepare(vectors)?

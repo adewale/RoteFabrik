@@ -32,3 +32,42 @@ uses up to four chunks and returns vectors in input order. Scalar and tiled
 projections accumulate the dot product in the same order. The serial batch
 API remains available. The model is loaded only on a cache miss within each
 phase. Separate phases may each load it during a cold invocation.
+
+## Experimental x86-64-v4 projections
+
+The ordinary build and invocation use the portable kernel. On a machine
+with OS-enabled AVX-512F, BW, CD, DQ and VL, you can build a separate binary
+that processes eight tokens and six output columns per tile. The **whole
+binary** targets x86-64-v4. Do not run it on a machine that lacks those
+features. Keep the portable binary for distribution.
+
+With Blood 0.0.29 and Clang 19 on Linux x86-64, build and verify it from the
+repository root. The normal build provides the grammars and peer binaries.
+
+```sh
+tools/build
+(
+    export RF_AVX512_CC="${BLOOD_CC:-clang}"
+    export BLOOD_CPU=x86-64-v4 BLOOD_CC="$PWD/tools/cc-avx512"
+    RF_AVX512=1 tools/check-encoder "$RF_MODEL"
+    blood build --release --frozen rotefabrik.cli.main -o build/rf-v4
+)
+RF_AVX512=1 build/rf-v4 invoke /path/to/vault --date 2026-01-31
+```
+
+The environment flag selects the paired kernel for multi-note batches of
+uncached embeddings on supported CPUs. The portable path remains active
+for short sequences, single inputs and phrase labels. The optional encoder
+probe checks every component against the portable path bit for bit, then
+checks the GeistFabrik fixtures. Use two fresh vault copies when comparing
+cold runs. Cached embeddings bypass the encoder.
+
+Blood exposes vector FMA up to eight f32 lanes. The paired loop uses
+sixteen explicit scalar `std.f32.fma` operations with the same eight-lane
+order in each half. The adapter asks Clang to keep that loop intact for
+vectorization and choose 16 lanes, only in the LLVM compilation unit
+defining `wide_project`. It leaves floating-point contraction disabled.
+Setting only `BLOOD_CPU` or setting `RF_AVX512=1` on an ordinary build
+can make this path substantially slower. Verify generated code and time
+both variants when changing compiler versions. A native x86-64-v4 code
+generation check is `objdump -d build/rf-v4 | grep -E 'vfmadd.*zmm'`.
