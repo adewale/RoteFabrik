@@ -1,0 +1,26 @@
+namespace rotefabrik.journal
+
+@tag("native")
+test "journal days are validated and overwrites require an explicit choice" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/v")?
+        for day in ["2025-02-29", "2025-01-01/../22", "../unsafe", ""] {
+            let result: Option<str> = try write("/v", day, "unsafe", "[]")
+            assert result.is_none()
+        }
+        let day = "2024-02-29"
+        let path = write("/v", day, "one", "[]")?
+        assert path == "/v/geist journal/2024-02-29.md"
+        let clash: Option<str> = try write("/v", day, "two", "[]")
+        assert clash.is_none() && std.sys.Fs.read_text(path)? == "one"
+        let _ = write("/v", day, "two", "[]", true)?
+        recover("/v", day)?
+        let store = storage.Store.open("/v/_rotefabrik")?
+        defer storage.Store.close(move store)
+        let .Some(history) = store.journal(day)? else { fail Error.Conflict }
+        assert history.generation == 2 && history.digest == digest("two")
+        assert history.suggestions_json == "[]"
+        let stale = try store.commit_journal(day, history)
+        assert stale is .Err(.Busy)
+    }
+}
