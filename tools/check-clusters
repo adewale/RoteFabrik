@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+if [ "$#" -ne 1 ]; then
+    echo 'usage: tools/check-clusters PATH/TO/all-MiniLM-L6-v2' >&2
+    exit 2
+fi
+case "$1" in
+    /*) model=$1 ;;
+    *) model=$PWD/$1 ;;
+esac
+cd "$(dirname "$0")/.."
+(cd fixtures/clusters && sha256sum --check --quiet SHA256SUMS)
+exec blood run --release --frozen rotefabrik.cluster_probe.main -- "$model"
