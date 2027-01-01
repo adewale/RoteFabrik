@@ -1,0 +1,35 @@
+namespace rotefabrik.host
+
+@tag("native")
+test "host admission stays exclusive and failed launches settle once across restart" {
+    provide { std.sys.SystemEnv, std.sys.SystemFs, std.sys.SystemProcess } {
+        let tmp = std.r#test.TempDir.with_prefix("rf-host")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let path = tmp.join("missing")?
+        {
+            let lease = std.sys.Fs.lock_path(tmp.join("attempt.lock")?)?
+            defer std.sys.Fs.Lock.release(move lease)
+            assert run_v1(tmp.path(), path, "g", 1, "", 1000000000, 2)? == .Busy
+        }
+        assert run_v1(tmp.path(), path, "g", 1, "", 1000000000, 2)? == .Failed
+        assert run_v1(tmp.path(), path, "g", 1, "", 1000000000, 2)? == .Duplicate
+        assert run_v1(tmp.path(), path, "g", 2, "", 1000000000, 2)? == .Failed
+        assert run_v1(tmp.path(), path, "g", 1, "", 1000000000, 2)? == .Duplicate
+        assert run_v1(tmp.path(), path, "g", 3, "", 1000000000, 2)? == .Disabled
+        let store = storage.Store.open(tmp.path())?
+        defer storage.Store.close(move store)
+        assert store.status("g")? == storage.Status { failures: 2, disabled: true }
+        assert !store.settled("g", "3")?
+    }
+}
+
+@tag("native")
+test "reject invalid paths before admission" {
+    provide { std.sys.SystemFs, std.sys.SystemProcess } {
+        let refused = try {
+            let _ = run_v1("/unused", "search-path", "g", 1, "", 1, 3)?
+            false
+        } catch { std.sys.IoError { kind: .Invalid, .. } => true, _ => false }
+        assert refused
+    }
+}
