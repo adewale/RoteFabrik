@@ -1,0 +1,19 @@
+{
+  "scope": "default lexical extraction on undated stress notes",
+  "source_git": "40c11a4bb9b96dbcf1cd3c109d32f50dbc8b61a2",
+  "source_manifest_sha256": "d361aa39ae4c4db4bad9adc96bb22be50db77d21fec36543bf149b6bf6c8235a",
+  "source_bytes": 46635807,
+  "geistfabrik_git": "ca5ffd26b09b4ad006852ac87ab82192a3d041ae",
+  "geistfabrik_snapshot_sha256": "224feab1515f60385c30f3ab1ae28ef279b23775541445f43474a44acd409fad",
+  "rotefabrik_git": "f47a22144a1c5c38eb2df13b9e55e5880d332a34",
+  "blood": "0.0.29 #60aab0c7",
+  "node": "24.19.0",
+  "ngram_max": 2,
+  "include_quotes": false,
+  "paths": 10000,
+  "exact_paths": 10000,
+  "geistfabrik_path_terms": 10141507,
+  "rotefabrik_path_terms": 10141507,
+  "differing_frequencies": 0,
+  "ordered_gf_path_counts_sha256": "4bca2ca6ff870ed6ad9a213965659a7fc2754fce2fffd2ed53b4dc6899c1765b"
+}
