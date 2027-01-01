@@ -119,7 +119,8 @@ Use three checks for a historical replay.
 
 Give the comparison tool its own tests. Change a citation, swap two rows, omit one day and alter an input byte. Each should invalidate the corresponding claim. Publish a count with its unit and denominator so readers can distinguish documents, generator calls, rows and saved sessions.
 
-### Two further checks from the replays
+### Further checks from the replays
 
 - Preserve **both clocks**. A replay may be viewed on Monday, cover a session dated last Friday and include an edit at midday on Friday. The reference used midnight for session membership and the observation clock for captured changes. Dropping the time created an extra seasonal prompt. Its random draw changed three later generators. When several components first disagree at the same step, find the earliest different decision before assigning four bug fixes.
 - Verify optimized code at two levels. Compare the optimized and portable implementations component by component. Then inspect what the compiler actually emitted. Selecting an AVX-512 target still produced 256-bit arithmetic in an early trial. Keep the portable path available, record the compiler flags and do a paired end-to-end benchmark before publishing a speed claim.
+- Freeze the port's output **before** asking a newer reference for answers. Our [large lexical replay](benchmarks/qualification/README.md#when-reference-versions-disagree) matched only nine empty calls against an older archive. We recorded an ordered digest for each suggestion, independently reran the pinned original and matched all 64 calls and 165 suggestions. Treat an old result as evidence for the exact version that produced it. Keep the disagreement visible even after explaining it.

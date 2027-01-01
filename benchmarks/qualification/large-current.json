@@ -1,0 +1,13 @@
+{
+  "reference": "c709ba49ad55bd1fb703e7bc461bce545d99988412febad325aa862111361cfb",
+  "harness": "a4b4035f6ae10ce8aaf187ad469eacc7cf0d39078948343ed7919033f48c2515",
+  "manifest": "588bbcc0e3e70c26f563ce202e11d528d8ffd68074a8a9d0e705abb440f2bb90",
+  "binary": "34bb62a61ecdeabfd914db1e5ef519bcd42ad363cc4c8236dbe85cafae99a20d",
+  "days": 32,
+  "calls": 64,
+  "matching": 64,
+  "empty": 9,
+  "rows": 165,
+  "exact": 165,
+  "failures": []
+}

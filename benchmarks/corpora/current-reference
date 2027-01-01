@@ -23,4 +23,9 @@ node manifest.cjs large "$out/large.ndjson" "$out/inventory.json" "$out/corpus"
 cd "$gf"
 export PYTHONPATH="$gf/src"
 "$interpreter" scripts/benchmark_temporal_geists.py "$out/corpus" "$out/vault" \
-  --ngram-max 3 --output "$out/current-large.json"
+  --ngram-max 3 --output "$out/unabridged.json"
+# Raw diagnostic arrays can exceed the runtime's maximum UTF-8 string length.
+# Keep the original and hash it. The comparison consumes every executor row.
+sha256sum "$out/unabridged.json" >"$out/report.sha256"
+jq -c '.snapshots |= map({date,geists,lexical:(.lexical|map_values({executor}))})' \
+  "$out/unabridged.json" >"$out/current-large.json"

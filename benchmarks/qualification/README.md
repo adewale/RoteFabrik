@@ -35,6 +35,8 @@ The historical comparisons cover visible wording, order and note references. An 
 
 ## When reference versions disagree
 
+**All 64 calls and 165 ordered suggestions matched [the live reference](large-current.json)** at GeistFabrik ca5ffd26. Nine calls were empty on both sides. The upstream command used the real production executor with semantic work disabled as specified by this lexical benchmark. The complete reference report had SHA-256 `73be26ccb25694b90b4cbe0f84d630f792bbf6115429ea928025bba15b49508a`. The receipt hashes its compact projection including every executor result. The runner retains the 883 MiB diagnostic report separately.
+
 The historical [32-week large lexical replay](large-legacy.json) agreed on only 9/64 calls. All nine were empty. None of the 165 ordered rows agreed at the same position. The older capture predates the changes to the sampling pool, newly observed files and the comparison window. For example, the January 12 output used the entire earlier window in the archive, whereas the later rule measures the 76 weeks with observations.
 
 To compare those **same** RoteFabrik results to a second reference, we sealed a [row digest inventory](large-capture.json) before the pinned reference run completed. The mismatches supplied all 165 actual rows. The other nine calls had no rows on either side. Each digest covers the UTF-8 JSON array `[geist_id,text,notes]` including the order of citations. To repeat the comparison with a fresh report, follow [the independent reference instructions](../corpora/README.md#comparing-two-reference-revisions), then run the following.
