@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Nested deterministic snapshots. Run outside the timed region.
+set -euo pipefail
+[[ $# == 2 && $1 =~ ^[1-9][0-9]{1,4}$ ]] || { echo 'usage: tools/scale-vault N NEW_DIR' >&2; exit 2; }
+mkdir -- "$2"
+cd -- "$2"
+export LC_ALL=C TZ=UTC
+awk -v n="$1" '
+function name(i) { return sprintf("Field %05d",i) }
+BEGIN {
+  split("orchard transit museum river clinic pottery school theatre library garden radio kitchen",places)
+  split("waiting listening planting sharing measuring repairing borrowing changing keeping finding teaching testing designing returning counting",actions)
+  split("access trust distance noise shade attention time consent storage practice weather space traffic costs feedback routines",topics)
+  split("cooperative winter monthly evening quiet shared summer local weekly public open small",modes)
+  seed=71919
+  for (i=1;i<=n;i++) {
+    f=name(i) ".md"
+    date=sprintf("%04d-%02d-%02d",2023+int((i-1)/336)%3,1+int((i-1)/28)%12,1+(i-1)%28)
+    site=places[1+(i-1)%12]
+    seed=(seed*16807)%2147483647
+    a=actions[1+seed%15]
+    b=topics[1+int(seed/16)%16]
+    c=modes[1+int(seed/256)%12]
+    print "---\ncreated: " date "\nmodified: " date "\ntags: [" site "]\n---" > f
+    print "# " name(i) "\n" > f
+    print "The " c " " site " log records " a " and " b " for group " i "." > f
+    if(i%10==0) {
+      print "Our team visited the " site " to compare the new plan with the earlier one. The first trial made it easier to ask about " b ". We recorded the response before agreeing on a date for the next meeting." > f
+      for (k=1;k<=6;k++) print "[[" name(i-k) "]]" > f
+    }
+    if(i%9==0) print "How could " a " change our assumptions about " b "?" > f
+    if(i%11==0) print "Maybe the next visit will change the decision." > f
+    if(i>12 && i%7!=0) print "[[" name(i-12) "]]" > f
+    if(i>24 && i%3==0) print "[[" name(1+seed%(i-1)) "]]" > f
+    if(i>15 && i%13==0) print "[[" name(1+(i-1)%12) "]]" > f
+    close(f)
+  }
+}'
+find . -type f -exec touch -d 2026-01-31T12:00:00Z {} +
