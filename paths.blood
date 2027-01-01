@@ -1,0 +1,146 @@
+namespace rotefabrik.paths
+
+// Prompt contracts adapted from GeistFabrik (fixtures/GEISTFABRIK-LICENSE).
+pub fn ids() -> Vec<str> { ["bridge_hunter","creative_collision","method_scrambler","pattern_finder"] }
+
+@derive(Copy)
+struct Pair { a: u64, b: u64, score: f64 }
+
+fn unlinked(ns: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, idx: rotefabrik.semantic.Index,
+    count: u64, mut rng: rotefabrik.rng.Rng) -> Vec<Pair> fails { rotefabrik.semantic.InvalidVector } {
+    let group = g.eligible.clone()
+    if group.len() > 200 {
+        group.sort_by { i,j =>
+            let order = ns[j].modified.cmp(ns[i].modified)
+            if order == .Equal { i.cmp(j) } else { order }
+        }
+        group.truncate(100)
+        let rest: Vec<u64> = []
+        for i in g.eligible { if !group.contains(i) { rest.push(i) } }
+        for i in rotefabrik.network.sample(rest,100,mut rng) { group.push(i) }
+    }
+    let pairs: Vec<Pair> = []
+    for i in 0..group.len() {
+        let a = group[i]
+        for j in i+1..group.len() {
+            let b = group[j]
+            if rotefabrik.network.linked(g,a,b) { continue }
+            let score = idx.score(a,b)?
+            if score <= 0.5 { continue }
+            if pairs.len() == count && score <= pairs[count-1].score { continue }
+            pairs.push(Pair { a,b,score })
+            let at = pairs.len()-1
+            while at > 0 && pairs[at-1].score < score {
+                pairs.swap(at, at-1)
+                at -= 1
+            }
+            if pairs.len() > count { pairs.truncate(count) }
+        }
+    }
+    pairs
+}
+
+fn hunter(ns: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, idx: rotefabrik.semantic.Index,
+    mut rng: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> fails { rotefabrik.semantic.InvalidVector } {
+    let pairs = unlinked(ns,g,idx,20,mut rng)?
+    if pairs.len() < 2 { return [] }
+    let out: Vec<rotefabrik.sdk.Suggestion> = []
+    for pair in pairs {
+        let left = rotefabrik.network.neighbours(idx,g,pair.a,10)?
+        let right = rotefabrik.network.neighbours(idx,g,pair.b,10)?
+        let best = 0.5f64
+        let chosen: Vec<u64> = []
+        for x in left {
+            for y in right {
+                if x.index == y.index || x.index == pair.b || y.index == pair.a { continue }
+                let mid = std.num.max(0.0f64,idx.score(x.index,y.index)?)
+                let score = (std.num.max(0.0f64,x.score) + mid + std.num.max(0.0f64,y.score)) / 3.0
+                if score > best { best = score; chosen = [pair.a,x.index,y.index,pair.b] }
+            }
+        }
+        if chosen.is_empty() { continue }
+        let names = rotefabrik.network.labels(ns,chosen)
+        let route = rotefabrik.network.links(names,0," → ")
+        let text = "Semantic bridge from [[${names[0]}]] to [[${names[3]}]]: $route. No direct links exist, but the ideas connect through these stepping stones."
+        out.push(rotefabrik.network.emit("bridge_hunter", text, names))
+    }
+    rotefabrik.network.pick(out,2,mut rng)
+}
+
+fn scramble(a: str, b: str, op: u64) -> rotefabrik.sdk.Suggestion {
+    let text = match op {
+        0 => "What if you substituted [[$a]] with [[$b]]?",
+        1 => "What if you combined [[$a]] and [[$b]] into something new?",
+        2 => "What if you adapted [[$a]] to work like [[$b]]?",
+        3 => "What if you magnified or minimized aspects of [[$a]] based on [[$b]]?",
+        4 => "What if you used [[$a]] for a completely different purpose, like [[$b]]?",
+        5 => "What if you eliminated the parts of [[$a]] that overlap with [[$b]]?",
+        _ => "What if you reversed the relationship between [[$a]] and [[$b]]?"
+    }
+    rotefabrik.network.emit("method_scrambler",text,[a.clone(),b.clone()])
+}
+
+fn methods(ns: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, idx: rotefabrik.semantic.Index,
+    mut rng: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> fails { rotefabrik.semantic.InvalidVector } {
+    if g.eligible.len() < 10 { return [] }
+    let out: Vec<rotefabrik.sdk.Suggestion> = []
+    for a in rotefabrik.network.sample(g.eligible,30,mut rng) {
+        let candidates: Vec<u64> = []
+        for i in 0..std.num.min(3u64,g.outgoing[a].len()) { candidates.push(g.outgoing[a][i]) }
+        for hit in rotefabrik.network.neighbours(idx,g,a,5)? {
+            if !candidates.contains(hit.index) { candidates.push(hit.index) }
+        }
+        if candidates.len() < 2 { continue }
+        let b = rotefabrik.network.sample(candidates,1,mut rng)[0]
+        out.push(scramble(ns[a].link_text, ns[b].link_text, rotefabrik.rng.sample(mut rng,7,1)[0]))
+    }
+    for p in unlinked(ns,g,idx,10,mut rng)? {
+        let op = rotefabrik.rng.sample(mut rng,7,1)[0]
+        if op < 3 { out.push(scramble(ns[p.a].link_text,ns[p.b].link_text,op)) }
+    }
+    rotefabrik.network.pick(out,3,mut rng)
+}
+
+fn collide(ns: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, idx: rotefabrik.semantic.Index,
+    mut rng: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> fails { rotefabrik.semantic.InvalidVector } {
+    if g.eligible.len() < 2 { return [] }
+    let pairs: Vec<Pair> = []
+    let seen: Set<str> = Set.new()
+    for _ in 0..10 {
+        let draw = rotefabrik.network.sample(g.eligible,2,mut rng)
+        let a = draw[0]
+        let b = draw[1]
+        if !seen.insert(if a < b { "$a/$b" } else { "$b/$a" }) || rotefabrik.network.linked(g,a,b) { continue }
+        let score = idx.score(a,b)?
+        if score > 0.15 && score < 0.35 { pairs.push(Pair { a,b,score }) }
+    }
+    let out: Vec<rotefabrik.sdk.Suggestion> = []
+    for k in rotefabrik.rng.sample(mut rng,pairs.len(),3) {
+        let p = pairs[k]
+        let a = ns[p.a].link_text.clone()
+        let b = ns[p.b].link_text.clone()
+        let older = std.num.min(p.a,p.b)
+        let newer = std.num.max(p.a,p.b)
+        if ns[older].created > ns[newer].created { let swap = older; older = newer; newer = swap }
+        let text = ""
+        if (try std.time.parse_date(ns[older].created)) is .Ok(start) {
+            if (try std.time.parse_date(ns[newer].created)) is .Ok(end) {
+                let years = (std.time.days_from_civil(end) - std.time.days_from_civil(start)) / 365
+                if years >= 2 {
+                    a = ns[older].link_text.clone()
+                    b = ns[newer].link_text.clone()
+                    text = "[[$a]] was created in ${std.time.month_long(start.month)} ${start.year} and [[$b]] in ${std.time.month_long(end.month)} ${end.year}, $years years later. They're unlinked and only loosely related. What would each era make of the other?"
+                }
+            }
+        }
+        if text.is_empty() {
+            text = match rotefabrik.rng.sample(mut rng,3,1)[0] {
+                0 => "What if you combined ideas from [[$a]] and [[$b]]? They're unlinked and only loosely related, which might spark something unexpected.",
+                1 => "Consider connecting [[$a]] and [[$b]]. They're unlinked and only loosely related; the contrast could clarify your thinking.",
+                _ => "[[$a]] and [[$b]] are unlinked and only loosely related. Could their intersection be fertile ground?"
+            }
+        }
+        out.push(rotefabrik.network.emit("creative_collision",text,[a,b]))
+    }
+    out
+}
