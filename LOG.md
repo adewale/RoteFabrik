@@ -93,3 +93,5 @@ RF-120 in review at 7d6f80c. Reviewed semantic prefix, threshold comparators, re
 RF-055 in review at 544c226. Kepano differential test failed at 12 links and 193 words in Evergreen. Revised projection includes five YAML links and the nonbreaking separator. Source fingerprint version incremented.
 
 RF-185 claimed by coordinator from 931aba7 on rf/185-boundary. Own boundary*.blood, quality*.blood, storage/history.blood and filter tests. Check in at first green example or 30 minutes.
+
+RF-201 claimed by plugins from f54ea28 on rf/201-text. Own harvest*.blood, fixtures/harvest, tools/check-harvest, docs/harvest.md. Check in at first green example or 30 minutes.

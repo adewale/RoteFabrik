@@ -32,7 +32,10 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-185 | active | coordinator | RF-060,RF-100,RF-105 | Check every cited identity, quality limits, repetition and history dates before semantic allocation. |
 | RF-190 | todo | - | RF-120,RF-150,RF-185 | Match boundary, quality, novelty, diversity and selection counts in preview and explain modes. |
 | RF-200 | active | plugins | RF-130,RF-100,RF-060,RF-105 | Run compiled metadata and vault-function plugins through the SDK. Match the three YAML grammars and limits. |
-| RF-210 | todo | - | RF-170,RF-180,RF-190,RF-200 | Split geists by family and verify per-geist outputs, errors and abstentions across all 42 code geists. |
+| RF-201 | active | plugins | RF-060,RF-100,RF-105 | Port the text harvesters, uncertainty and sentence variance with deterministic abstention and sampling. |
+| RF-202 | todo | - | RF-060,RF-100,RF-105 | Port calendar and structural prompts against dated snapshots. |
+| RF-203 | todo | - | RF-120 | Match graph and semantic prompts using canonical scores. |
+| RF-210 | todo | - | RF-170,RF-180,RF-190,RF-200,RF-201,RF-202,RF-203 | Split geists by family and verify per-geist outputs, errors and abstentions across all 42 code geists. |
 | RF-220 | todo | - | RF-140,RF-210 | Check full CLI, config, validation, statistics, session diff, journal replay, history import and extension migration. |
 | RF-230 | todo | - | RF-220 | Release candidate passes offline install, copy-only migration, audit replay, benchmarks and platform matrix. |
 
