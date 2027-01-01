@@ -1,0 +1,14 @@
+namespace storage
+
+/// Both inputs to a diff must come from one statement snapshot, even when a
+/// concurrent writer successfully replaces a session between CLI calls.
+pub fn Store.session_pair(mut store: Store, a: str, b: str) -> Map<str, str>
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    let out: Map<str, str> = Map.new()
+    let schema = store.db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='journals'")?
+    if schema.is_empty() { return out }
+    let rows = store.db.query_params("SELECT day, suggestions_json FROM journals WHERE day=? OR day=?",
+        [bsqlite.OwnedVal.text(a), bsqlite.OwnedVal.text(b)])?
+    for row in rows.rows { out.insert(field(row.vals[0])?, field(row.vals[1])?) }
+    out
+}

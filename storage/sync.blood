@@ -73,5 +73,7 @@ pub fn Store.publish(mut store: Store, expected: Map<str, str>, changes: [Change
                     [bsqlite.OwnedVal.text(row.path), bsqlite.OwnedVal.text(row.metadata)])?
             }
         }
+        // Wait for delete/reinsert of edited paths before pruning history.
+        prune_vectors(mut tx)?
     })?
 }

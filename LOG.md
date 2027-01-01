@@ -75,3 +75,19 @@ RF-110 claimed by coordinator from a64b9b4 on rf/110-density. Own density*.blood
 RF-120 claimed by inference from a389078 on rf/120-search. Own semantic*.blood, time_notes*.blood, storage/vectors*.blood, fixtures/temporal, docs/search.md and tools/check-search. Check in at first green example or 30 minutes.
 
 RF-200 claimed by plugins from 00d58cb on rf/200-plugins. Own tracery*, extensions*, grammars, fixtures/tracery, docs/extensions.md and tools/check-extensions. Check in at first green example or 30 minutes.
+
+RF-160 claimed by storage from 03c1384 on rf/160-lexical. Own lexical*.blood, storage/lexical*.blood, fixtures/lexical, docs/lexical.md and tools/check-lexical. Check in at first green example or 30 minutes.
+
+RF-140 in review at a3e1e44. Reviewed generation and digest branches, lease scope, content conflict checks, two-process cuts and limits (docs/journal.md). Independent writer crashes passed with 5, 6 and 7 observations.
+
+RF-110 in review at 8e9c3de. Storage reviewer verified thresholds, medians and ordering. Compiled output matched both the nonempty nine-file case and empty January run. Shared cross-geist RNG and custom word counts need integration.
+
+RF-145 claimed by coordinator from 35f59d5 on rf/145-cli. Own cli*.blood, tools/build, tools/check-preview. Check in at first green example or 30 minutes.
+
+RF-055 claimed by coordinator from d41c191 on rf/055-kepano. Own notes*.blood, sync.blood, fixtures/kepano and tools/check-kepano. Check in at first green example or 30 minutes.
+
+RF-145 in review at 2e5c658. Inference reviewer found a session-diff race between reads. Added storage/diff.blood to the claim, changed to a single query and rechecked. Raw preview, opt-in write and replay passed on the nine-note vault.
+
+RF-120 in review at 7d6f80c. Reviewed semantic prefix, threshold comparators, recheck of parser fingerprints and pruning under the same transaction. All 420 directed neighbours and 1,260 threshold decisions matched the independent vectors. UTC estimates can still move after edits of undated files.
+
+RF-055 in review at 544c226. Kepano differential test failed at 12 links and 193 words in Evergreen. Revised projection includes five YAML links and the nonbreaking separator. Source fingerprint version incremented.

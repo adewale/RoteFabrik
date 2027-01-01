@@ -1,0 +1,69 @@
+namespace rotefabrik.cli
+
+pub enum Invalid { Usage, Date, Unsupported, Plugin, Reply, MissingSession, InvalidIndex }
+
+struct Options {
+    command: str, root: str, date: str = "", geist: str = "", plugin: str = "",
+    json: bool = false, raw: bool = false, explain: bool = false, excluded: Vec<str> = [],
+    write: bool = false, force: bool = false, from_day: str = ""
+}
+
+fn usage() needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("""
+Usage
+  rf init|stats|validate VAULT [--json]
+  rf invoke VAULT --no-filter [--geist link_density_analyser] [--date YYYY-MM-DD]
+                  [--json | --explain] [--exclude PREFIX]... [--plugin ABSOLUTE_PATH]
+                  [--write [--force]]
+  rf session VAULT --date YYYY-MM-DD [--json]
+  rf diff VAULT --from YYYY-MM-DD --date YYYY-MM-DD
+The raw preview skips semantic filtering and final sampling. Only run trusted plugins.
+""")
+}
+
+fn options(args: Vec<str>) -> Options fails { Invalid } {
+    if args.len() < 2 || args[1].is_empty() || args[1].starts_with("-") { fail .Usage }
+    let out = Options { command: args[0].clone(), root: args[1].clone() }
+    let invoke = out.command == "invoke"
+    let saved = out.command == "session" || out.command == "diff"
+    if !invoke && !saved && out.command != "init" && out.command != "stats" && out.command != "validate" { fail .Usage }
+    let i = 2u64
+    while i < args.len() {
+        let flag = args[i]
+        i += 1
+        if flag == "--json" && !out.json { out.json = true; continue }
+        if !saved && flag == "--exclude" && i < args.len() && !args[i].is_empty() && !args[i].starts_with("-") {
+            out.excluded.push(args[i].clone())
+            i += 1
+            continue
+        }
+        if !invoke && !(saved && (flag == "--date" || flag == "--from")) { fail .Usage }
+        if flag == "--write" && !out.write { out.write = true; continue }
+        if flag == "--force" && !out.force { out.force = true; continue }
+        if flag == "--no-filter" && !out.raw { out.raw = true; continue }
+        if flag == "--explain" && !out.explain { out.explain = true; continue }
+        if i >= args.len() || args[i].is_empty() || args[i].starts_with("-") { fail .Usage }
+        if (flag == "--date" && out.date == "") || (flag == "--from" && out.command == "diff" && out.from_day == "") {
+            let .Ok(d) = try std.time.parse_date(args[i]) else { fail .Date }
+            if d.year < 1 || d.year > 9999 { fail .Date }
+            if flag == "--from" { out.from_day = std.time.format_date(d) }
+            else { out.date = std.time.format_date(d) }
+        } else if flag == "--geist" && out.geist == "" { out.geist = args[i].clone() }
+        else if flag == "--plugin" && out.plugin == "" && std.path.is_abs(args[i]) { out.plugin = args[i].clone() }
+        else { fail .Usage }
+        i += 1
+    }
+    if saved && (out.date == "" || (out.command == "diff" && out.from_day == "")) { fail .Usage }
+    if (out.explain && (out.json || out.write)) || (out.force && !out.write) { fail .Usage }
+    if invoke && (!out.raw || (out.geist != "" && out.geist != rotefabrik.density.ID)) { fail .Unsupported }
+    out
+}
+
+test "reject invalid dates and unavailable modes before touching a vault" {
+    assert (try options(["invoke", "a"])) is .Err(.Unsupported)
+    assert (try options(["invoke", "a", "--no-filter", "--date", "2023-02-29"])) is .Err(.Date)
+    assert (try options(["invoke", "a", "--no-filter", "--geist", "made_up"])) is .Err(.Unsupported)
+    assert (try options(["invoke", "a", "--no-filter", "--plugin", "relative"])) is .Err(.Usage)
+    let opts = options(["invoke", "a", "--no-filter", "--date", "2024-02-29"])?
+    assert opts.date == "2024-02-29"
+}

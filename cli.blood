@@ -1,0 +1,112 @@
+namespace rotefabrik.cli
+
+@derive(std.Json)
+struct Stats {
+    sources: u64, changed: u64, removed: u64, unchanged: u64, notes: u64,
+    eligible: u64, links: u64, edges: u64, tags: u64, orphans: u64, hubs: u64
+}
+
+fn stats(s: rotefabrik.sync.Snapshot, g: rotefabrik.resolved.Graph) -> Stats {
+    let edges = 0u64
+    let links = 0u64
+    let tags = 0u64
+    for n in s.notes { links += n.links.len(); tags += n.tags.len() }
+    for row in g.outgoing { edges += row.len() }
+    Stats { sources: s.changed + s.unchanged, changed: s.changed, removed: s.removed,
+        unchanged: s.unchanged, notes: s.notes.len(), eligible: g.eligible.len(),
+        links, edges, tags, orphans: g.orphans.len(), hubs: g.hubs.len() }
+}
+
+fn show(items: Vec<rotefabrik.sdk.Suggestion>, date: str, json: bool, explain: bool)
+    needs { std.sys.Stdio } fails { std.sys.IoError } {
+    if json { std.sys.Stdio.write_out("${std.json.encode(items)}\n")?; return }
+    if explain {
+        std.sys.Stdio.write_out("Raw preview for $date\nGeists run: 1\nRaw: ${items.len()}\nFiltering: disabled\nSampling: disabled\nSelected: ${items.len()}\n")?
+        return
+    }
+    std.sys.Stdio.write_out("# RoteFabrik preview — $date\n")?
+    if items.is_empty() { std.sys.Stdio.write_out("\nNo suggestions to display.\n")? }
+    for item in items {
+        let refs: Vec<str> = []
+        for name in item.notes { refs.push("[[$name]]") }
+        let names = std.text.join(refs, ", ")
+        std.sys.Stdio.write_out("\n## ${item.geist_id}\n${item.text}\n_Notes: ${names}_\n")?
+    }
+}
+
+fn execute(opts: Options) -> u8
+    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
+    fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid, rotefabrik.journal.Error } {
+    if opts.command == "session" || opts.command == "diff" {
+        if opts.command == "diff" {
+            rotefabrik.journal.recover(opts.root, opts.from_day)?
+            if opts.date != opts.from_day { rotefabrik.journal.recover(opts.root, opts.date)? }
+            let store = storage.Store.open(rotefabrik.sync.managed_dir(opts.root)?)?
+            defer storage.Store.close(move store)
+            let pair = store.session_pair(opts.from_day, opts.date)?
+            let .Some(a) = pair.get_view(opts.from_day) else { fail Invalid.MissingSession }
+            let .Some(b) = pair.get_view(opts.date) else { fail Invalid.MissingSession }
+            let prior = std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(a)?
+            let items = std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(b)?
+            let delta = difference(prior, items)
+            std.sys.Stdio.write_out("${std.json.encode(delta)}\n")?
+        } else { show(history(opts.root, opts.date)?, opts.date, opts.json, false)? }
+        return 0
+    }
+    let snapshot = rotefabrik.sync.refresh(opts.root)?
+    if opts.command == "validate" && snapshot.notes != rotefabrik.notes.read(opts.root)? {
+        fail Invalid.InvalidIndex
+    }
+    let graph = rotefabrik.resolved.build(snapshot.notes, opts.excluded)
+    if opts.command != "invoke" {
+        let s = stats(snapshot, graph)
+        if opts.json {
+            std.sys.Stdio.write_out("${std.json.encode(s)}\n")?
+        } else {
+            std.sys.Stdio.write_out("${s.sources} files, ${s.notes} notes, ${s.eligible} eligible\n${s.changed} changed, ${s.removed} removed, ${s.unchanged} unchanged\n${s.links} links, ${s.edges} resolved edges, ${s.orphans} orphans, ${s.hubs} hubs\n")?
+        }
+        return 0
+    }
+    let date = if opts.date == "" { std.time.local(std.sys.Clock.wall())?.date }
+        else { std.time.parse_date(opts.date)? }
+    if date.year < 1 || date.year > 9999 { fail Invalid.Date }
+    let input = rotefabrik.density.request(snapshot.notes, graph, rotefabrik.session_seed(date))
+    let binary = std.sys.Process.self_path()?
+    let .Some(bin) = std.path.parent_view(binary) else { fail Invalid.Plugin }
+    let plugin = if opts.plugin == "" { std.path.join(bin, rotefabrik.density.ID) } else { opts.plugin.clone() }
+    if !std.sys.Fs.exists(plugin)? {
+        std.sys.Stdio.eprintln("Missing compiled plugin. Run tools/build or specify --plugin ABSOLUTE_PATH.")
+        return 1
+    }
+    let attempt = std.sys.Clock.wall().ns.to_u64()
+    let dir = rotefabrik.sync.managed_dir(opts.root)?
+    let answer = rotefabrik.host.run_validated_v1(dir, plugin, rotefabrik.density.ID,
+        attempt, std.json.encode(input), 30000000000, 3,
+        |payload: str| rotefabrik.sdk.valid(payload, rotefabrik.density.ID))?
+    let .Success(data) = answer else {
+        std.sys.Stdio.eprintln("Plugin did not complete: $answer")
+        return 1
+    }
+    let items = std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(data)?
+    if opts.write {
+        let path = rotefabrik.journal.write(opts.root, std.time.format_date(date),
+            markdown(items, date, "raw"), std.json.encode(items), opts.force)?
+        std.sys.Stdio.eprintln("Saved $path")
+    }
+    show(items, std.time.format_date(date), opts.json, opts.explain)?
+    0
+}
+
+pub fn main() -> u8
+    fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid, rotefabrik.journal.Error } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() == 1 && args[0] == "--help" { usage(); return 0 }
+        let .Ok(opts) = try options(args) else {
+            std.sys.Stdio.eprintln("Invalid arguments or unsupported mode. This build requires --no-filter for invoke.")
+            usage()
+            return 2
+        }
+        execute(opts)?
+    }
+}

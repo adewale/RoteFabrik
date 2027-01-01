@@ -1,0 +1,100 @@
+namespace storage
+
+pub struct CachedVector {
+    pub signature: str
+    pub semantic: Vec<u8>
+}
+
+pub struct VectorWrite {
+    pub path: str
+    pub signature: str
+    pub semantic: Vec<u8>
+    pub combined: Vec<u8>
+}
+
+priv fn vectors_exist(mut db: bsqlite.Database) -> bool needs { std.sys.Fs } fails { bsqlite.Error } {
+    !db.query("SELECT name FROM sqlite_master WHERE name='vector_cache'")?.is_empty()
+}
+
+priv fn prune_vectors(mut db: bsqlite.Database) needs { std.sys.Fs } fails { bsqlite.Error } {
+    if vectors_exist(mut db)? {
+        let _ = db.exec("DELETE FROM session_vectors WHERE path NOT IN (SELECT path FROM notes)")?
+    }
+}
+
+priv fn vector_blob(value: bsqlite.OwnedVal, length: u64) -> Vec<u8> fails { bsqlite.Error } {
+    let .Some(bytes) = value.as_blob() else { fail bsqlite.Error.Corrupt }
+    if bytes.len() != length { fail bsqlite.Error.Corrupt }
+    bytes.to_vec()
+}
+
+pub fn Store.vector_cache(mut store: Store) -> Map<str, CachedVector>
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    let result: Map<str, CachedVector> = Map.new()
+    if !vectors_exist(mut store.db)? { return result }
+    let rows = store.db.query("SELECT path, signature, semantic FROM vector_cache")?
+    for row in rows.rows {
+        let name = field(row.vals[0])?
+        let bytes = vector_blob(row.vals[2], 1536)?
+        result.insert(move name, CachedVector { signature: field(row.vals[1])?, semantic: move bytes })
+    }
+    result
+}
+
+pub fn Store.session_vectors(mut store: Store, day: str) -> Map<str, Vec<u8>>
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    let result: Map<str, Vec<u8>> = Map.new()
+    if !vectors_exist(mut store.db)? { return result }
+    let rows = store.db.query_params("""
+        SELECT v.path, v.combined FROM session_vectors v
+        JOIN notes n ON n.path=v.path WHERE v.day=? ORDER BY v.path
+    """, [bsqlite.OwnedVal.text(day)])?
+    for row in rows.rows { result.insert(field(row.vals[0])?, vector_blob(row.vals[1], 1548)?) }
+    result
+}
+
+/// All semantic cache changes and this day's 387-value rows commit together.
+/// Keep historical observations across sync's delete/reinsert of an edited
+/// note. Prune paths absent from the completed index, never a partial scan.
+pub fn Store.publish_vectors(mut store: Store, expected: Map<str, str>, day: str, rows: [VectorWrite])
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    if day.is_empty() { fail bsqlite.Error.Usage }
+    let _ = store.db.transaction_immediate(|mut tx: bsqlite.Database| {
+        let now = snapshot(mut tx)?
+        if now.len() != expected.len() { fail bsqlite.Error.Busy }
+        for key in now.keys_view() {
+            if now.get_view(key) != expected.get_view(key) { fail bsqlite.Error.Busy }
+        }
+        let paths = tx.query("SELECT path FROM notes")?
+        if paths.len() != rows.len() { fail bsqlite.Error.Busy }
+        let wanted: Set<str> = Set.new()
+        for path in paths.rows { let _ = wanted.insert(field(path.vals[0])?) }
+        let _ = tx.exec("""
+            CREATE TABLE IF NOT EXISTS vector_cache(
+                path TEXT PRIMARY KEY NOT NULL REFERENCES notes(path) ON DELETE CASCADE,
+                signature TEXT NOT NULL, semantic BLOB NOT NULL CHECK(length(semantic)=1536)
+            );
+            CREATE TABLE IF NOT EXISTS session_vectors(
+                day TEXT NOT NULL, path TEXT NOT NULL,
+                combined BLOB NOT NULL CHECK(length(combined)=1548),
+                PRIMARY KEY(day, path)
+            );
+        """)?
+        for row in rows {
+            if !wanted.remove(row.path) || row.signature.is_empty() ||
+                row.semantic.len() != 1536 || row.combined.len() != 1548 { fail bsqlite.Error.Usage }
+            let _ = tx.exec_params("""
+                INSERT INTO vector_cache(path,signature,semantic) VALUES (?,?,?)
+                ON CONFLICT(path) DO UPDATE SET signature=excluded.signature, semantic=excluded.semantic
+                WHERE vector_cache.signature != excluded.signature
+            """, [bsqlite.OwnedVal.text(row.path), bsqlite.OwnedVal.text(row.signature),
+                  bsqlite.OwnedVal.blob(row.semantic)])?
+            let _ = tx.exec_params("""
+                INSERT INTO session_vectors(day,path,combined) VALUES (?,?,?)
+                ON CONFLICT(day,path) DO UPDATE SET combined=excluded.combined
+                WHERE session_vectors.combined != excluded.combined
+            """, [bsqlite.OwnedVal.text(day), bsqlite.OwnedVal.text(row.path),
+                  bsqlite.OwnedVal.blob(row.combined)])?
+        }
+    })?
+}

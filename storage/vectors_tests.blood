@@ -1,0 +1,49 @@
+namespace storage
+
+priv fn test_vectors(name: str, sig: str, byte: u8) -> VectorWrite {
+    VectorWrite {
+        path: name.clone(), signature: sig.clone(), semantic: Vec.filled<u8>(1536, byte),
+        combined: Vec.filled<u8>(1548, byte)
+    }
+}
+
+@tag("native")
+test "vector publication checks the base, rolls back and keeps previous days across edits" {
+    provide { std.sys.MemFs } {
+        let store = Store.open("/managed")?
+        defer Store.close(move store)
+        let _ = store.replace_source("a", "1", [Note { path: "a", body: "first" }])?
+        let stale = store.fingerprints()?
+        let _ = store.replace_source("b", "2", [Note { path: "b", body: "second" }])?
+        let first = "2024-02-28"
+        let second = "2024-02-29"
+        let old = [test_vectors("a", "one", 1), test_vectors("b", "two", 2)]
+        assert (try store.publish_vectors(stale, first, old)) is .Err(.Busy)
+        assert store.vector_cache()?.is_empty()
+        let base = store.fingerprints()?
+        store.publish_vectors(base, first, old)?
+        let bad = [test_vectors("a", "new", 3), test_vectors("a", "other", 4)]
+        assert (try store.publish_vectors(base, first, bad)) is .Err(.Usage)
+        assert store.vector_cache()?.get("a")?.signature == "one"
+        assert store.session_vectors(first)?.get("a")?[0] == 1
+        let _ = store.replace_source("a", "3", [Note { path: "a", body: "edit" }])?
+        let fresh = store.fingerprints()?
+        assert !store.vector_cache()?.contains("a")
+        let updated = [test_vectors("a", "new", 3), test_vectors("b", "two", 2)]
+        store.publish_vectors(fresh, second, updated)?
+        store.publish_vectors(fresh, second, updated)?
+        assert store.session_vectors(first)?.get("a")?[0] == 1
+        assert store.session_vectors(second)?.get("a")?[0] == 3
+        store.publish(fresh, [], ["a"])?
+        let _ = store.replace_source("a", "4", [Note { path: "a", body: "new unrelated note" }])?
+        assert !store.session_vectors(first)?.contains("a")
+        assert !store.session_vectors(second)?.contains("a")
+        let recreated = store.fingerprints()?
+        store.publish(recreated, [], ["a"])?
+        let final_base = store.fingerprints()?
+        store.publish_vectors(final_base, second, [test_vectors("b", "two", 2)])?
+        assert !store.session_vectors(first)?.contains("a")
+        assert !store.session_vectors(second)?.contains("a")
+        assert store.vector_cache()?.len() == 1
+    }
+}

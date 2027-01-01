@@ -1,0 +1,25 @@
+[
+  {
+    "geist_id": "link_density_analyser",
+    "text": "What do these have in common?\n- [[Alder]] (202 words)\n- [[Dogwood]] (202 words)\n- [[Birch]] (202 words)\n\nEach is over 200 words and links to or from at most one other note in your vault. What pattern does this reveal?",
+    "notes": [
+      "Alder",
+      "Dogwood",
+      "Birch"
+    ]
+  },
+  {
+    "geist_id": "link_density_analyser",
+    "text": "[[Gum]] has 4 links in 64 words (6.2 per 100 words; the median among your notes of 50+ words is 0.5). Is it a hub spreading through your vault, or is the density hiding which links matter?",
+    "notes": [
+      "Gum"
+    ]
+  },
+  {
+    "geist_id": "link_density_analyser",
+    "text": "What if [[Cedar]] needs more connections? Its 202 words link to 0 other notes in your vault (0.0 per 100 words; the median among your notes of 50+ words is 0.0), and 0 notes link back to it.",
+    "notes": [
+      "Cedar"
+    ]
+  }
+]

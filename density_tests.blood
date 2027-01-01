@@ -1,0 +1,27 @@
+namespace rotefabrik.density
+
+test "thresholds, embeds and exact 200-word cutoff do not trigger" {
+    let rows: Vec<Row> = [
+        Row { name: "T", words: 200, written: 10, outgoing: 0, backlinks: 1, orphan: false },
+        Row { name: "U", words: 201, written: 0, outgoing: 0, backlinks: 0, orphan: true },
+        Row { name: "V", words: 201, written: 0, outgoing: 0, backlinks: 2, orphan: false },
+        Row { name: "W", words: 49, written: 20, outgoing: 0, backlinks: 1, orphan: false }
+    ]
+    assert suggest(Input { rows, seed: 1 }).is_empty()
+}
+
+test "grouping and individual sampling respect cap and identity" (seed: u64, mut tape: std.Tape) {
+    let rows: Vec<Row> = []
+    let n = tape.pick(32)
+    for i in 0..n {
+        rows.push(Row { name: "$i", words: 201, written: 1, outgoing: 0, backlinks: 0, orphan: false })
+    }
+    let results = suggest(Input { rows, seed })
+    let seen: Set<str> = Set.new()
+    let target = if n >= 3 { std.num.min(n-2, 3u64) } else { n }
+    assert results.len() == target
+    for item in results {
+        for name in item.notes { assert seen.insert(name.clone()) }
+    }
+    if n >= 3 { assert results[0].notes.len() == 3 }
+}
