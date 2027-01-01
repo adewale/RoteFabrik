@@ -17,5 +17,6 @@ tools/check-density
 tools/check-journal
 tools/check-preview
 tools/check-kepano
+tools/check-cli "$PWD/build/rf"
 
 tools/check-extensions

@@ -14,7 +14,7 @@ priv fn copy_input(src: str, root: str, rotate: bool)
 }
 
 priv fn check(id: str, root: str, model: str, when: str)
-    needs { std.sys.Stdio, std.sys.Fs }
+    needs { std.tasks.Tasks, std.sys.Stdio, std.sys.Fs }
     fails { rotefabrik.clusters.Invalid, bsqlite.Error, std.sys.IoError, std.Malformed,
             std.json.Bad, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.notes.Limit,
             rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding,
@@ -41,20 +41,22 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env }
             std.json.Bad, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.notes.Limit,
             rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding,
             rotefabrik.semantic.InvalidVector } {
-    let args = std.os.args()
-    if args.len() != 1 { return 2 }
-    let tmp = std.r#test.TempDir.with_prefix("rf-semantic-geists")?
-    defer std.r#test.TempDir.close_quiet(move tmp)
-    let root = tmp.path()
-    let groups = "$root/groups"
-    let mara = "$root/mara"
-    std.sys.Fs.create_dir(groups)?
-    std.sys.Fs.create_dir(mara)?
-    copy_input("fixtures/clusters/input", groups, false)?
-    check("cluster_mirror", groups, args[0], "2024-01-31")?
-    copy_input("fixtures/mara-01/input", mara, false)?
-    check("surprisal", mara, args[0], "2024-02-01")?
-    copy_input("fixtures/mara-01/input", mara, true)?
-    check("attention_shift", mara, args[0], "2025-02-01")?
-    0
+    provide { std.tasks.PoolTasks } {
+        let args = std.os.args()
+        if args.len() != 1 { return 2 }
+        let tmp = std.r#test.TempDir.with_prefix("rf-semantic-geists")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        let groups = "$root/groups"
+        let mara = "$root/mara"
+        std.sys.Fs.create_dir(groups)?
+        std.sys.Fs.create_dir(mara)?
+        copy_input("fixtures/clusters/input", groups, false)?
+        check("cluster_mirror", groups, args[0], "2024-01-31")?
+        copy_input("fixtures/mara-01/input", mara, false)?
+        check("surprisal", mara, args[0], "2024-02-01")?
+        copy_input("fixtures/mara-01/input", mara, true)?
+        check("attention_shift", mara, args[0], "2025-02-01")?
+        0
+    }
 }

@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+rf=${1:-"$PWD/build/rf"}
+temp=$(mktemp -d)
+trap 'rm -rf "$temp"' EXIT
+vault="$temp/vault"
+cp -R fixtures/density/input "$vault"
+mkdir "$vault/_rotefabrik"
+file="$vault/_rotefabrik/config.yaml"
+echo 'session: {default_suggestions: 0}' > "$file"
+if "$rf" init "$vault" 2>/dev/null; then exit 1; fi
+test ! -e "$vault/_rotefabrik/rote.db"
+echo 'default_geists: {hub_explorer: false}' > "$file"
+if "$rf" invoke "$vault" --no-filter --metadata-plugin /invalid 2>/dev/null; then exit 1; fi
+test ! -e "$vault/_rotefabrik/rote.db"
+if "$rf" invoke "$vault" --geist hub_explorer --no-filter 2>/dev/null; then exit 1; fi
+test ! -e "$vault/_rotefabrik/rote.db"
+cp fixtures/config/default.yaml "$file"
+"$rf" validate "$vault" --json > "$temp/result"
+jq -e '.notes==9' "$temp/result" >/dev/null
+"$rf" invoke "$vault" --no-filter --date 2024-01-31 --geist hub_explorer --json > "$temp/native"
+"$rf" invoke "$vault" --no-filter --date 2024-01-31 --geist hub_explorer --json \
+    --metadata-plugin "$(dirname "$rf")/words_1" --vault-plugin "$(dirname "$rf")/hubs_1" > "$temp/peer"
+cmp "$temp/native" "$temp/peer"
+diff -r -x _rotefabrik fixtures/density/input "$vault"
+echo 'Settings validation, disabled peer isolation and two compiled extensions passed.'
+if [ -n "${RF_IMPORT_MARA_DB:-}" ]; then
+    cp "$RF_IMPORT_MARA_DB" "$temp/previous.db"
+    "$rf" import-history "$vault" --source "$temp/previous.db" > "$temp/first"
+    "$rf" import-history "$vault" --source "$temp/previous.db" > "$temp/second"
+    jq -e '.inserted==1 and .suggestions==5' "$temp/first" >/dev/null
+    jq -e '.inserted==0 and .unchanged==1 and .suggestions==5' "$temp/second" >/dev/null
+    cmp "$RF_IMPORT_MARA_DB" "$temp/previous.db"
+    echo 'Copied v15 import and idempotent retry preserved the source.'
+fi

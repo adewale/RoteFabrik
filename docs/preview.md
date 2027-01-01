@@ -24,3 +24,32 @@ This writes `geist journal/2024-01-31.md` and saves the corresponding suggestion
 ## Repeat the comparison
 
 `tools/check-preview` creates and tears down a fresh temporary vault. It checks a rejected date before side effects, cold and warm counts, raw ordered output, content-free diagnostics, source preservation, a write, overwrite refusal, replay and a self-diff. `tools/check-kepano` verifies a second sample against [the captured reference](../fixtures/kepano/README.md). `tools/check-density` additionally runs the plugin on the empty January case.
+
+## Dates, filters and migration
+
+The default invocation runs enabled geists in configuration order with a
+shared date-seeded random stream. A comma list changes execution order.
+Output is regrouped in configuration order. Repeating an ID consumes its
+draws again and keeps the last group, as in the reference command.
+
+```sh
+build/rf invoke "$vault" --date 2024-01-31 --count 3 --json
+build/rf invoke "$vault" --date 2024-01-31 --geists bridge_hunter,method_scrambler --full
+build/rf invoke "$vault" --date 2024-01-31 --geist hub_explorer --no-filter \
+    --metadata-plugin "$PWD/build/words_1" --vault-plugin "$PWD/build/hubs_1"
+build/rf import-history "$vault" --source /absolute/path/to/copied-v15.db
+```
+
+Use `--model DIR` or set `RF_MODEL` for semantic operations. A cold run
+fills the note embedding cache, refreshes the selected day's history and
+encodes candidates. The filter rejects invalid references, applies quality
+checks and removes exact or similar text seen in the configured prior window.
+It compares candidates only against retained earlier candidates. A bounded
+cache holds up to 1,000 prompt digests and vectors from one invocation.
+Keep the managed directory private. Explain mode reports the number left
+after each stage without rendering any prompt bodies.
+
+The optional [import](import.md) supplies novelty and evidence history.
+`session` and `diff` operate on journals written by RoteFabrik. The latter
+reports kept, added and removed suggestions with multiplicity. It is not a
+file diff of the two vault trees.

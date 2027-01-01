@@ -1,27 +1,29 @@
 namespace rotefabrik.pipeline_probe
 
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs }
-    fails { std.sys.IoError, bsqlite.Error, std.Malformed, std.json.Bad, std.NotFound,
+    fails { std.sys.IoError, bsqlite.Error, rotefabrik.history_import.Error, std.Malformed, std.json.Bad, std.NotFound,
             rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer,
             rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector, rotefabrik.notes.Limit } {
-    let args = std.os.args()
-    if args.len() != 1 { return 2 }
-    let tmp = std.r#test.TempDir.with_prefix("rf-pipeline")?
-    defer std.r#test.TempDir.close_quiet(move tmp)
-    let directory = rotefabrik.sync.managed_dir(tmp.path())?
-    let vault = rotefabrik.notes.read("fixtures/mara-01/input")?
-    let raw = std.sys.Fs.read_text("fixtures/mara-01/expected.json")?
-    let doc = std.json.Doc.parse(raw)?
-    let .Some(items) = doc.root().get("raw") else { return 1 }
-    let .Some(accepted) = doc.root().get("filtered") else { return 1 }
-    let .Some(picks) = doc.root().get("selected") else { return 1 }
-    let rows = std.json.decode_bytes<Vec<rotefabrik.sdk.Suggestion>>(items.raw_bytes())?
-    let filtered = std.json.decode_bytes<Vec<rotefabrik.sdk.Suggestion>>(accepted.raw_bytes())?
-    let selected = std.json.decode_bytes<Vec<rotefabrik.sdk.Suggestion>>(picks.raw_bytes())?
-    let day = std.time.parse_date("2024-01-31")?
-    let report = rotefabrik.filter.pipeline(directory, args[0], day, vault, [], rows, 5, false)?
-    std.sys.Stdio.write_out("${std.json.encode(report.counts)}\n")?
-    if report.filtered != filtered || report.selected != selected { return 1 }
-    std.sys.Stdio.write_out("Matched recorded candidates through all four filters and ordered selection.\n")?
-    0
+    provide { std.tasks.PoolTasks } {
+        let args = std.os.args()
+        if args.len() != 1 { return 2 }
+        let tmp = std.r#test.TempDir.with_prefix("rf-pipeline")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let directory = rotefabrik.sync.managed_dir(tmp.path())?
+        let vault = rotefabrik.notes.read("fixtures/mara-01/input")?
+        let raw = std.sys.Fs.read_text("fixtures/mara-01/expected.json")?
+        let doc = std.json.Doc.parse(raw)?
+        let .Some(items) = doc.root().get("raw") else { return 1 }
+        let .Some(accepted) = doc.root().get("filtered") else { return 1 }
+        let .Some(picks) = doc.root().get("selected") else { return 1 }
+        let rows = std.json.decode_bytes<Vec<rotefabrik.sdk.Suggestion>>(items.raw_bytes())?
+        let filtered = std.json.decode_bytes<Vec<rotefabrik.sdk.Suggestion>>(accepted.raw_bytes())?
+        let selected = std.json.decode_bytes<Vec<rotefabrik.sdk.Suggestion>>(picks.raw_bytes())?
+        let day = std.time.parse_date("2024-01-31")?
+        let report = rotefabrik.filter.pipeline(directory, args[0], day, vault, [], rows, 5, false)?
+        std.sys.Stdio.write_out("${std.json.encode(report.counts)}\n")?
+        if report.filtered != filtered || report.selected != selected { return 1 }
+        std.sys.Stdio.write_out("Matched recorded candidates through all four filters and ordered selection.\n")?
+        0
+    }
 }

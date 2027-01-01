@@ -27,7 +27,7 @@ Use the [Blood 0.0.29 testing guide](https://github.com/anomalyco/blood/blob/v0.
 ```sh
 blood test --engine vm --skip-tag native
 blood test --engine native
-blood test --skip-tag native --seeds 0:1000
+blood test --engine native --skip-tag native --seeds 0:1000
 blood test --seed 37
 ```
 
@@ -49,3 +49,28 @@ Replay with a fresh scratch copy per case and no network. Pin modification times
 | Session and extensions | Success, empty result, malformed frame, timeout, duplicate reply, crash, cancellation | Candidate order, rejections per stage, final text, note identities, persisted rows, process outcome and recovery invariants |
 
 For filesystem code use `std.sim.sim_fs_cut_sweep` where the simulated filesystem applies, plus real process tests for locks, fsync, rename and database interactions. Safety invariants take priority over matching accidental reference bugs. Record and review deliberate differences, including removal of Python extension execution. A performance result only counts after the same workload passes its behavioural comparisons.
+
+## End-to-end release gate
+
+Run `tools/check` with the locked packages fetched and EveryState on PATH.
+Then run `tools/build` and `RF_MODEL=/path/to/all-MiniLM-L6-v2 tools/check-compat`.
+The [six-session recording](../fixtures/invocations/README.md) covers the
+45-ID registry, a raw session and a default session on three vaults. Every
+raw and selected suggestion is compared by geist ID, exact text and ordered
+references. The test replays each default session a second time, checks
+summary counts and proves previews preserve all source files. It never
+launches the reference implementation.
+
+Use `tools/check-encoder`, `tools/check-search`, `tools/check-clusters`,
+`tools/check-semantic-geists` and `tools/check-pipeline` with a model
+directory as the sole argument to isolate stage differences. The tests check
+cosine and component error, threshold decisions, ordering, cache hits after
+edits and deletions, grouping and sampled outputs. For the small exact burst
+oracle use `tools/check-burst`. A native-only generated case uses a separate
+100-seed exhaustive comparison because the oracle enumerates every state path.
+
+A compatibility pass counts the versioned tests in this repository. The
+upstream project's test suite imports its own implementation and is not part
+of this denominator. A compare failure is a release blocker even when one
+extra prompt leaves the final count unchanged. The Mara linkage-tie regression
+shows why ordered early stages need separate checks.

@@ -1,0 +1,34 @@
+namespace storage
+
+// At most one invocation's candidate embeddings. Only digests and vectors
+// are retained. Cache publication may race safely because every lookup is
+// content addressed and the entire set is replaced in a single transaction.
+pub fn Store.prompt_cache(mut store: Store) -> Map<str,Vec<u8>>
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    let result: Map<str,Vec<u8>> = Map.new()
+    if store.db.query("SELECT name FROM sqlite_master WHERE name='prompt_cache'")?.is_empty() { return result }
+    for row in store.db.query("SELECT digest,embedding FROM prompt_cache")?.rows {
+        let _ = result.insert(field(row.vals[0])?,vector_blob(row.vals[1],1536)?)
+    }
+    result
+}
+
+pub fn Store.cache_prompts(mut store: Store, rows: Map<str,Vec<u8>>)
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    if rows.len() > 1000 { fail bsqlite.Error.Usage }
+    let _ = store.db.transaction_immediate(|mut tx: bsqlite.Database| {
+        let _ = tx.exec("""
+            CREATE TABLE IF NOT EXISTS prompt_cache(
+                digest TEXT PRIMARY KEY NOT NULL,
+                embedding BLOB NOT NULL CHECK(length(embedding)=1536)
+            );
+            DELETE FROM prompt_cache;
+        """)?
+        for digest in rows.keys_view() {
+            let .Some(bytes) = rows.get_view(digest) else { fail bsqlite.Error.Usage }
+            if bytes.len()!=1536 || digest.is_empty() { fail bsqlite.Error.Usage }
+            let _ = tx.exec_params("INSERT INTO prompt_cache VALUES (?,?)",
+                [bsqlite.OwnedVal.text(digest), bsqlite.OwnedVal.blob(bytes.view_of())])?
+        }
+    })?
+}

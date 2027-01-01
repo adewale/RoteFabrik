@@ -111,7 +111,7 @@ test "invalid sizes and non-finite values fail before scoring" {
 
 @tag("native")
 test "a warm cache restores full physical text and virtual bodies in caller order" {
-    provide { std.sys.MemFs } {
+    provide { std.sys.MemFs, std.tasks.PoolTasks } {
         let root = "/v"
         std.sys.Fs.create_dir(root)?
         let content = "---\ntitle: First\n---\nBody"

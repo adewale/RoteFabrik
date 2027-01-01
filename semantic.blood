@@ -65,7 +65,7 @@ pub fn signature(content: str) -> str {
 }
 
 pub fn refresh(directory: str, root: str, model: str, notes: Vec<rotefabrik.notes.Note>,
-    date: std.time.Date, policy: Option<rotefabrik.notes.DatePolicy> = .None, retention: u64 = 730) -> Snapshot needs { std.sys.Fs }
+    date: std.time.Date, policy: Option<rotefabrik.notes.DatePolicy> = .None, retention: u64 = 730) -> Snapshot needs { std.tasks.Tasks, std.sys.Fs }
     fails { std.sys.IoError, bsqlite.Error, std.Malformed, std.json.Bad, std.NotFound,
             rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer,
             rotefabrik.encoder.InvalidEmbedding, InvalidVector } {
@@ -122,7 +122,7 @@ pub fn refresh(directory: str, root: str, model: str, notes: Vec<rotefabrik.note
     if !missing.is_empty() {
         let weights = rotefabrik.minilm.load_weights(std.path.join(model, "model.safetensors"))?
         let tok = rotefabrik.wordpiece.load_tokenizer(std.path.join(model, "tokenizer.json"))?
-        let fresh = rotefabrik.encoder.encode_batch(weights, tok, missing)?
+        let fresh = rotefabrik.encoder.encode_batch_parallel(weights, tok, missing)?
         for j in 0..positions.len() { vectors[positions[j]] = fresh[j].clone() }
     }
     let writes: Vec<storage.VectorWrite> = []

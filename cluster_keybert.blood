@@ -4,7 +4,7 @@ namespace rotefabrik.clusters
 /// then run the model only on candidate phrases.
 pub fn keybert(notes: Vec<rotefabrik.notes.Note>, vectors: Vec<Vec<f32>>, model: str,
     minimum: u64 = 5, count: u64 = 4) -> Vec<Cluster>
-    needs { std.sys.Fs }
+    needs { std.tasks.Tasks, std.sys.Fs }
     fails { Invalid, std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound,
             rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer,
             rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector } {
@@ -21,7 +21,7 @@ pub fn keybert(notes: Vec<rotefabrik.notes.Note>, vectors: Vec<Vec<f32>>, model:
     if !names.is_empty() {
         let w = rotefabrik.minilm.load_weights(std.path.join(model, "model.safetensors"))?
         let tok = rotefabrik.wordpiece.load_tokenizer(std.path.join(model, "tokenizer.json"))?
-        let vectors = rotefabrik.encoder.encode_batch(w, tok, names)?
+        let vectors = rotefabrik.encoder.encode_batch_parallel(w, tok, names)?
         let start = vectors.len()
         for group in result { vectors.push(group.centroid.clone()) }
         let index = rotefabrik.semantic.prepare(vectors)?

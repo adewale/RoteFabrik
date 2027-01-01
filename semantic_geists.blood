@@ -100,8 +100,9 @@ priv fn surprise(notes: Vec<rotefabrik.notes.Note>, vectors: Vec<Vec<f32>>,
 
 pub fn one(id: str, notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
     day: std.time.Date, mut stream: rotefabrik.rng.Rng, directory: str, model: str,
-    vectors: Vec<Vec<f32>>, excluded: Vec<str> = ["Templates/"]) -> Vec<rotefabrik.sdk.Suggestion>
-    needs { std.sys.Fs }
+    vectors: Vec<Vec<f32>>, excluded: Vec<str> = ["Templates/"],
+    cfg: rotefabrik.config.Config = rotefabrik.config.Config {}) -> Vec<rotefabrik.sdk.Suggestion>
+    needs { std.tasks.Tasks, std.sys.Fs }
     fails { rotefabrik.clusters.Invalid, bsqlite.Error, std.sys.IoError, std.Malformed,
             std.json.Bad, std.NotFound, rotefabrik.minilm.InvalidWeights,
             rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding,
@@ -111,7 +112,8 @@ pub fn one(id: str, notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolve
     for i in allowed { if i >= notes.len() { fail rotefabrik.clusters.Invalid.Population } }
     allowed.sort_by { a, b => notes[a].path.cmp(notes[b].path) }
     if id == "cluster_mirror" {
-        let config = rotefabrik.clusters.Settings { excluded: excluded.clone() }
+        let config = rotefabrik.clusters.Settings { excluded: excluded.clone(), minimum: cfg.min_cluster_size,
+            count: cfg.n_label_terms, method: if cfg.labeling_method == "keybert" { .KeyBERT } else { .TfIdf } }
         let groups = rotefabrik.clusters.classify(directory, model, notes, vectors, allowed, day, config)?
         return mirror(notes, vectors, groups, mut stream)?
     }

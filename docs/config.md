@@ -8,7 +8,7 @@
 A local file replaces the upstream configuration in full. A missing, empty or
 null document returns defaults. A present invalid document fails without
 reading the second file. Loading settings creates no files and never executes
-code. The parent application should load settings before refreshing an index.
+code. The CLI loads settings before refreshing an index.
 Directory components are checked with `lstat`. The final file must be a regular
 file and the read refuses symlinks. These checks assume a stable directory tree
 as described in [sync](sync.md).
@@ -66,3 +66,14 @@ differ from the upstream loader.
 Run `blood test --engine native config_tests.blood` to exercise both
 templates and negative controls. The seeded count and timeout property also
 runs with `blood test --engine vm --seeds 0:1000 config_tests.blood`.
+
+## CLI application
+
+The CLI applies the selected order, disabled IDs, default count, date collection,
+exclusion prefixes, quality limits, novelty and diversity thresholds, lexical and
+burst settings, clustering choices and session embedding retention. Host limits
+apply to the compiled external programs. The linked geists share the CLI process.
+The search engine uses the in-memory backend. Backend names and module names in
+a migrated settings file never trigger foreign code execution. Lexical
+exclusions support wildcards but reject bracket expressions. Date collection
+exclusions also accept bracket expressions.

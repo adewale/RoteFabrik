@@ -48,45 +48,47 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env }
             std.NotFound, rotefabrik.notes.Limit, rotefabrik.minilm.InvalidWeights,
             rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding,
             rotefabrik.semantic.InvalidVector } {
-    let args = std.os.args()
-    if args.len() != 1 { return 2 }
-    let source = "fixtures/clusters"
-    let rows = std.json.decode<Vec<Expected>>(std.sys.Fs.read_text("$source/expected.json")?)?
-    let tmp = std.r#test.TempDir.with_prefix("rf-cluster")?
-    defer std.r#test.TempDir.close_quiet(move tmp)
-    let root = tmp.path()
-    for path in rotefabrik.notes.paths("$source/input")? {
-        std.sys.write_text("$root/$path", std.sys.Fs.read_text("$source/input/$path")?)?
+    provide { std.tasks.PoolTasks } {
+        let args = std.os.args()
+        if args.len() != 1 { return 2 }
+        let source = "fixtures/clusters"
+        let rows = std.json.decode<Vec<Expected>>(std.sys.Fs.read_text("$source/expected.json")?)?
+        let tmp = std.r#test.TempDir.with_prefix("rf-cluster")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        for path in rotefabrik.notes.paths("$source/input")? {
+            std.sys.write_text("$root/$path", std.sys.Fs.read_text("$source/input/$path")?)?
+        }
+        let snapshot = rotefabrik.sync.refresh(root)?
+        let dir = rotefabrik.sync.managed_dir(root)?
+        let day = std.time.parse_date("2024-01-31")?
+        let next = std.time.parse_date("2024-03-31")?
+        if snapshot.notes.len() != 12 || rows.len() != 12 { return 1 }
+        let allowed: Vec<u64> = []
+        for i in 0..12u64 {
+            if snapshot.notes[i].path != rows[i].path { return 1 }
+            allowed.push(11-i)
+        }
+        let a = rotefabrik.semantic.refresh(dir, root, args[0], snapshot.notes, day)?
+        let guided = rotefabrik.clusters.Settings {}
+        let x = rotefabrik.clusters.classify(dir, args[0], snapshot.notes, a.vectors, allowed, day, guided)?
+        if !matches(x, rows, a.vectors, true)? { return 1 }
+        let b = rotefabrik.semantic.refresh(dir, root, "", snapshot.notes, next)?
+        let plain = rotefabrik.clusters.Settings { method: .TfIdf }
+        let y = rotefabrik.clusters.classify(dir, "", snapshot.notes, b.vectors, allowed, next, plain)?
+        if !matches(y, rows, b.vectors, false)? { return 1 }
+        let changes = rotefabrik.clusters.history(dir, snapshot.notes, next)?
+        if changes.len() != 12 { return 1 }
+        let store = storage.Store.open(dir)?
+        defer storage.Store.close(move store)
+        let old = store.cluster_labels("2024-01-31", rotefabrik.clusters.policy(guided))?
+        let new = store.cluster_labels("2024-03-31", rotefabrik.clusters.policy(plain))?
+        for row in rows {
+            let change = changes.get(row.path)?
+            if change.drift != 0.0 || change.churn != 0.0 { return 1 }
+            if old.get(row.path)? != row.keybert || new.get(row.path)? != row.tfidf { return 1 }
+        }
+        std.sys.Stdio.write_out("notes=12 clusters=2 labels=24 representatives=12 unchanged_trajectories=12\n")?
+        0
     }
-    let snapshot = rotefabrik.sync.refresh(root)?
-    let dir = rotefabrik.sync.managed_dir(root)?
-    let day = std.time.parse_date("2024-01-31")?
-    let next = std.time.parse_date("2024-03-31")?
-    if snapshot.notes.len() != 12 || rows.len() != 12 { return 1 }
-    let allowed: Vec<u64> = []
-    for i in 0..12u64 {
-        if snapshot.notes[i].path != rows[i].path { return 1 }
-        allowed.push(11-i)
-    }
-    let a = rotefabrik.semantic.refresh(dir, root, args[0], snapshot.notes, day)?
-    let guided = rotefabrik.clusters.Settings {}
-    let x = rotefabrik.clusters.classify(dir, args[0], snapshot.notes, a.vectors, allowed, day, guided)?
-    if !matches(x, rows, a.vectors, true)? { return 1 }
-    let b = rotefabrik.semantic.refresh(dir, root, "", snapshot.notes, next)?
-    let plain = rotefabrik.clusters.Settings { method: .TfIdf }
-    let y = rotefabrik.clusters.classify(dir, "", snapshot.notes, b.vectors, allowed, next, plain)?
-    if !matches(y, rows, b.vectors, false)? { return 1 }
-    let changes = rotefabrik.clusters.history(dir, snapshot.notes, next)?
-    if changes.len() != 12 { return 1 }
-    let store = storage.Store.open(dir)?
-    defer storage.Store.close(move store)
-    let old = store.cluster_labels("2024-01-31", rotefabrik.clusters.policy(guided))?
-    let new = store.cluster_labels("2024-03-31", rotefabrik.clusters.policy(plain))?
-    for row in rows {
-        let change = changes.get(row.path)?
-        if change.drift != 0.0 || change.churn != 0.0 { return 1 }
-        if old.get(row.path)? != row.keybert || new.get(row.path)? != row.tfidf { return 1 }
-    }
-    std.sys.Stdio.write_out("notes=12 clusters=2 labels=24 representatives=12 unchanged_trajectories=12\n")?
-    0
 }

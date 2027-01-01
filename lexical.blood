@@ -104,6 +104,14 @@ fn record(mut entry: Entry, now: i64, lower: i64, counts: Vec<Count>) {
 pub fn observe(root: str, day: str, policy: Policy,
     dates: rotefabrik.notes.DatePolicy = rotefabrik.notes.DatePolicy {}) -> Report needs { std.sys.Fs }
     fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit, bsqlite.Error, std.json.Bad, Error } {
+    let (report, _) = observe_snapshot(root, day, policy, dates)?
+    report
+}
+
+// The graph, snippets and event counts must all describe one refresh.
+pub fn observe_snapshot(root: str, day: str, policy: Policy, dates: rotefabrik.notes.DatePolicy)
+    -> (Report,rotefabrik.sync.Snapshot) needs { std.sys.Fs }
+    fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit, bsqlite.Error, std.json.Bad, Error } {
     let now = calendar(day)?
     let normalized = canonical(policy)?
     let key = digest("terms-v1/${std.json.encode(normalized)}")
@@ -118,7 +126,7 @@ pub fn observe(root: str, day: str, policy: Policy,
     defer std.sys.Fs.Lock.release(move lease)
     let store = storage.Store.open(dir)?
     defer storage.Store.close(move store)
-    let _ = rotefabrik.sync.refresh_locked(root,dir,directory,dates,mut store)?
+    let snapshot = rotefabrik.sync.refresh_locked(root,dir,directory,dates,mut store)?
     let raw = store.lexical_state()?
     let control = if raw.is_empty() { Control {} } else { std.json.decode<Control>(raw)? }
     let report = Report {}
@@ -129,7 +137,7 @@ pub fn observe(root: str, day: str, policy: Policy,
     control.watermark = std.num.max(now, control.watermark)
     if !policy.enabled {
         store.save_lexical(std.json.encode(control), updates)?
-        return report
+        return (report,snapshot)
     }
     control.key = key.clone()
     for input in store.lexical_inputs()? {
@@ -166,5 +174,5 @@ pub fn observe(root: str, day: str, policy: Policy,
         }
     }
     store.save_lexical(std.json.encode(control), updates)?
-    report
+    (report,snapshot)
 }
