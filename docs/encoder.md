@@ -129,3 +129,13 @@ Inspect the generated code and time both builds after compiler changes.
 For example, `objdump -d build/rf-avx512 | grep -E 'vfmadd.*zmm'` shows
 the wide FMAs. Setting `RF_AVX512=1` on an ordinary build may make it
 substantially slower when Clang emits narrower operations.
+
+## Checking an upgrade
+
+On the Linux AVX-512 test host, give [the cross-build test](../benchmarks/qualification/check-encoder-builds) separate release executables. To exercise migration too, pass a third executable built from the older `minilm-v1` code, such as [9c83088](https://github.com/adewale/RoteFabrik/tree/9c83088).
+
+```sh
+benchmarks/qualification/check-encoder-builds build/rf build/rf-avx512 /path/to/prior/rf
+```
+
+The test checks CPU flags and looks for wide fused multiply-add instructions with GNU objdump. It compares 1,920 stored components across a portable run, an accelerated build with the switch off and the same build with the switch on. With a previous binary it also generates an earlier day's history. The next day's run must reproduce fresh embeddings, replace the five cache keys and preserve the old combined vectors byte for byte.

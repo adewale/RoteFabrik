@@ -1,16 +1,32 @@
 #!/usr/bin/env bash
 # Use isolated one-shot databases so a previous encoder cannot satisfy a hit.
 set -euo pipefail
-if [[ $# != 2 ]]; then
-    echo "usage: check-encoder-builds PORTABLE_RF ACCELERATED_RF" >&2
+if [[ $# != 2 && $# != 3 ]]; then
+    echo "usage: check-encoder-builds PORTABLE_RF ACCELERATED_RF [PRIOR_V1_RF]" >&2
     exit 2
 fi
 portable=$(realpath -e "$1")
 accelerated=$(realpath -e "$2")
+prior=
+if [[ $# == 3 ]]; then prior=$(realpath -e "$3"); fi
 : "${RF_MODEL:?Supply the pinned local MiniLM model}"
 cd "$(dirname "$0")/../.."
 export BLOOD_OFFLINE=1 TZ=UTC LC_ALL=C.UTF-8
 unset RF_OBSERVED_DAY
+if cmp -s "$portable" "$accelerated"; then
+    echo 'Supply separate portable and accelerated executables.' >&2
+    exit 2
+fi
+for flag in avx512f avx512bw avx512cd avx512dq avx512vl; do
+    if ! grep -m1 '^flags' /proc/cpuinfo | grep -qw "$flag"; then
+        echo "Missing $flag. Cannot exercise the AVX-512 path." >&2
+        exit 2
+    fi
+done
+if ! objdump -d "$accelerated" | grep -E 'vfmadd.*zmm' >/dev/null; then
+    echo 'No wide FMA instructions in the accelerated build.' >&2
+    exit 2
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 tools/scale-vault 1847 "$tmp/source"
@@ -26,7 +42,17 @@ for build in portable off on; do
     done
     RF_AVX512=$mode "$program" invoke "$vault" --date 2026-01-31 --geist link_density_analyser --no-filter >"$tmp/$build.txt"
 done
-node --no-warnings - "$tmp" <<'JS'
+if [[ -n $prior ]]; then
+    mkdir "$tmp/upgrade"
+    cp -a "$tmp/on/"*.md "$tmp/upgrade/"
+    RF_AVX512=0 "$prior" invoke "$tmp/upgrade" --date 2026-01-30 --geist link_density_analyser --no-filter >"$tmp/before.txt"
+    db="$tmp/upgrade/_rotefabrik/rote.db"
+    [[ -f $db && ! -e $db-journal && ! -e $db-wal && ! -e $db-shm ]]
+    cp "$db" "$tmp/before.db"
+    RF_AVX512=1 "$accelerated" invoke "$tmp/upgrade" --date 2026-01-31 --geist link_density_analyser --no-filter >"$tmp/after.txt"
+    cmp "$tmp/on.txt" "$tmp/after.txt"
+fi
+node --no-warnings - "$tmp" "$prior" <<'JS'
 const {DatabaseSync}=require('node:sqlite')
 const assert=require('node:assert/strict')
 const {createHash}=require('node:crypto')
@@ -45,4 +71,20 @@ const a=read('portable'),b=read('off'),c=read('on')
 assert.deepEqual(c,b,'Enabling the accelerated path changed semantic vectors')
 assert.deepEqual(a,c,'Accelerated build differs from the portable executable')
 console.log('All 1,920 components matched bitwise in the three fresh databases.')
+if(process.argv[3]){
+  const before=new DatabaseSync(process.argv[2]+'/before.db',{readOnly:true})
+  const after=new DatabaseSync(process.argv[2]+'/upgrade/_rotefabrik/rote.db',{readOnly:true})
+  try{
+    const keys=db=>db.prepare('SELECT signature FROM vector_cache ORDER BY path').all().map(r=>r.signature)
+    const history=db=>db.prepare("SELECT path,combined FROM session_vectors WHERE day='2026-01-30' ORDER BY path").all()
+    const previous=keys(before)
+    assert.equal(previous.length,5)
+    assert(previous.every(k=>k.startsWith('minilm-v1/')))
+    assert.deepEqual(keys(after),previous.map(k=>k.replace('minilm-v1/','minilm-v2/')))
+    assert.equal(history(before).length,5)
+    assert.deepEqual(history(after),history(before))
+    assert.deepEqual(read('upgrade'),c)
+    console.log('All five cache keys migrated and the prior day stayed byte-identical.')
+  }finally{before.close();after.close()}
+}
 JS
