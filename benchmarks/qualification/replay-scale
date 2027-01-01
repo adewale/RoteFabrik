@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Compare a candidate against the saved full-roster tools/scale-run blocks.
+# Inputs must be closed, trusted scratch copies from the original runs.
+# This reuses populated RF databases. Do not interpret it as a timing run.
+# Use GNU find, GNU coreutils and Node 22.13+ on a filesystem preserving
+# the archived directory order. Set RF_MODEL and pass the five archived
+# blocks from benchmarks/scale/evidence.json under ARCHIVE_ROOT. Capture
+# stdout as JSON. Exit 1 on differences, nonzero on invalid inputs.
+set -euo pipefail
+if [[ $# != 3 ]]; then
+    echo 'usage: replay-scale ARCHIVE_ROOT RF_BINARY NEW_SCRATCH_DIRECTORY' >&2
+    exit 2
+fi
+: "${RF_MODEL:?provide local pinned model}"
+export TZ=UTC LC_ALL=C.UTF-8 BLOOD_OFFLINE=1
+archive=$(realpath -e -- "$1")
+rf=$(realpath -e -- "$2")
+out=$(realpath -m -- "$3")
+here=$(dirname "$(realpath -e -- "$0")")
+[[ -x $rf && $out != "$archive" && $out != "$archive/"* ]]
+mkdir -m 700 -- "$out"
+sha256sum -- "$rf" > "$out/binary.sha256"
+
+check_sources() {
+    (cd "$1" && find . -type f -name '*.md' -printf '%P\t%T@\n') > "$dest/order"
+    cmp "$src/rf.order" "$dest/order"
+    (cd "$1" && find . -type f -name '*.md' -print0 | sort -z | xargs -0 sha256sum) > "$dest/input"
+    cmp "$src/input.sha256" "$dest/input"
+}
+
+for block in 128-1-gf-all 512-1-rf-all 1024-1-gf-all 4096-3-gf-all narrative-1-rf-all; do
+    src="$archive/$block"
+    dest="$out/$block"
+    echo "Checking $block" >&2
+    mkdir -- "$dest"
+    test -z "$(find "$src/rf" "$src/gf" ! -type d ! -type f -print -quit)"
+    cmp "$src/gf.order" "$src/rf.order"
+    cp -a -- "$src/rf" "$dest/rf"
+    cp -a -- "$src/gf" "$dest/gf"
+    check_sources "$dest/gf"
+    check_sources "$dest/rf"
+    # Only the RF copy is invoked. Never open the archived SQLite databases.
+    for db in "$dest/gf/_geistfabrik/vault.db" "$dest/rf/_rotefabrik/rote.db"; do
+        [[ -f $db && ! -e $db-wal && ! -e $db-shm && ! -e $db-journal ]]
+    done
+    cp -- "$dest/rf/_rotefabrik/rote.db" "$dest/before-init.db"
+    "$rf" init "$dest/rf" > "$dest/init.txt"
+    node --no-warnings "$here/restore-vectors.cjs" "$dest"
+    for phase in cold raw; do
+        args=(invoke "$dest/rf" --date 2026-01-31)
+        if [[ $phase == raw ]]; then args+=(--no-filter); fi
+        "$rf" "${args[@]}" >"$dest/rf-$phase.txt" 2>"$dest/rf-$phase.err"
+        if [[ -s $dest/rf-$phase.err ]]; then cat "$dest/rf-$phase.err" >&2; exit 2; fi
+        check_sources "$dest/rf"
+    done
+done
+sha256sum --check --quiet "$out/binary.sha256"
+node --no-warnings "$here/compare-scale.cjs" "$archive" "$rf" "$out"
