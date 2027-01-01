@@ -55,7 +55,7 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.En
             false
         } catch {
             Error.Busy => true,
-            _ => false
+            _ => ?
         }
         if !blocked { return 3 }
     } else if op == "prepared" || op == "installed" || op == "committed" {
@@ -77,7 +77,7 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.En
             false
         } catch {
             Error.Conflict => true,
-            _ => false
+            _ => ?
         }
         if !kept || pending(p)?.is_none() { return 5 }
     } else { return 2 }

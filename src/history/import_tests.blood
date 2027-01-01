@@ -96,7 +96,10 @@ test "reject duplicate dates or blocks, orphan suggestions, active sidecars and 
 @tag("native")
 test "compare a supplied Mara v15 snapshot against the five recorded suggestions" {
     provide { std.sys.SystemFs, std.sys.SystemEnv } {
-        let .Some(source) = std.sys.Env.var("RF_IMPORT_MARA_DB") else { return }
+        let .Some(source) = std.sys.Env.var("RF_IMPORT_MARA_DB") else {
+            std.r#test.skip("Set RF_IMPORT_MARA_DB to a detached Mara v15 snapshot")
+            return
+        }
         let before = std.sys.Fs.lstat(source)?
         let raw = std.sys.Fs.read(source)?
         let tmp = std.r#test.TempDir.with_prefix("rf-import")?
@@ -107,8 +110,10 @@ test "compare a supplied Mara v15 snapshot against the five recorded suggestions
         assert report.digest == std.enc.hex_32(std.crypto.sha256(raw))
         assert report.suggestions == 5
         let expected = std.json.decode<Vec<str>>(std.sys.Fs.read_text("tests/fixtures/import/mara-01-texts.json")?)?
+        assert expected.len() == 5
         let observed = prior(destination,"2024-01-31","2024-02-01")?
         assert observed == expected
+        assert history(destination,"2024-01-31","2024-02-01")?.texts == expected
         assert copy(destination,source)?.inserted == 0
         assert std.sys.Fs.lstat(source)? == before
         assert std.sys.Fs.read(source)? == raw
@@ -116,7 +121,7 @@ test "compare a supplied Mara v15 snapshot against the five recorded suggestions
 }
 
 fn rejected(directory: str, source: str, wanted: Error) -> bool needs { std.sys.Fs }
-    fails { std.sys.IoError, bsqlite.Error, Error } {
+    fails { std.sys.IoError, bsqlite.Error } {
     try { let _ = copy(directory,source)?; false } catch {
         Error.Conflict => wanted == .Conflict,
         Error.Corrupt => wanted == .Corrupt,
