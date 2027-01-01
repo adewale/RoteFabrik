@@ -54,7 +54,7 @@ v=$d/quotes
 mkdir -p "$v/Private"
 echo '> Remember [[Private/Notebook]] on this day and read [[No such note]].' >"$v/Work.md"
 echo 'hidden' >"$v/Private/Notebook.md"
-invoke 2024-01-31 quote_harvester | jq -e 'length>0' >/dev/null
+RF_MODEL= "$rf" invoke "$v" --date 2024-01-31 --geist quote_harvester --exclude Private/ --no-filter --json | jq -e 'length>0' >/dev/null
 "$rf" invoke "$v" --date 2024-01-31 --geist quote_harvester --exclude Private/ --full --json | jq -e 'length==0' >/dev/null
 v=$d/mara
 tools/stage-sample mara-01 "$v"

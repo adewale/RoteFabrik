@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Usage: replay GF_CHECKOUT BIN_DIR NEW_RESULTS_DIR
+set -euo pipefail
+gf=$(realpath "$1")
+bin=$(realpath "$2")
+mkdir "$3"
+d=$(realpath "$3")
+cd "$(dirname "$0")"
+test "$(git -C "$gf" rev-parse HEAD)" = ca5ffd26b09b4ad006852ac87ab82192a3d041ae
+test -z "$(git -C "$gf" status --short -- testdata/narrative_vault benchmarks/results)"
+: "${RF_MODEL:?supply local model}"
+export BLOOD_OFFLINE=1 TZ=UTC
+blood build --dev corpora.main -o "$d/corpora"
+ref=$gf/benchmarks/results
+life=$ref/word_burst_lifecycle_repairs
+source=$gf/testdata/narrative_vault
+"$d/corpora" "$source" >"$d/mara.ndjson"
+status=0
+for profile in smoke standard large dated_cohorts observed_additions; do
+    inventory=$d/$profile.json
+    oracle=$inventory
+    case "$profile" in
+        dated_cohorts|observed_additions)
+            xzcat "$life/narrative-$profile-after.json.xz" >"$inventory"
+            input=mara
+            program=$bin/rf
+            ;;
+        *)
+            xzcat "$life/temporal-$profile-after.json.xz" >"$inventory"
+            input=$profile
+            "$d/corpora" "$input" >"$d/$input.ndjson"
+            program=$bin/probe
+            if [[ $profile == large ]]; then
+                oracle=$d/large-triples.json
+                xzcat "$ref/word_burst_bidirectional_large.json.xz" >"$oracle"
+            fi
+            ;;
+    esac
+    node replay.cjs "$profile" "$d/$input.ndjson" "$source" "$oracle" "$inventory" "$program" "$d/$profile" || status=1
+done
+exit "$status"

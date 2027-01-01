@@ -9,7 +9,7 @@ test -r "$RF_IMPORT_MARA_DB"
 test -r "$RF_MODEL/model.safetensors"
 test -r "$RF_MODEL/tokenizer.json"
 export BLOOD_OFFLINE=1 TZ=UTC
-tools/check
+RF_MODEL= tools/check
 tools/check-burst
 tools/check-harvest
 tools/check-metadata
@@ -19,4 +19,4 @@ tools/check-compat
 tools/check-session
 tools/check-adversarial
 for suite in encoder search clusters semantic-geists pipeline; do "tools/check-$suite" "$RF_MODEL"; done
-benchmarks/portability/check-peer
+RF_MODEL= benchmarks/portability/check-peer

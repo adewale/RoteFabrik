@@ -106,3 +106,15 @@ Ask a fresh reviewer to rerun the following checks from a clean checkout. Publis
 - [ ] Native platform tests, real plugin contracts and migration checks passed for the support claims being made.
 
 A useful release report names the exact revisions, what passed, what failed, what was skipped and why. Count tasks separately from tested behaviours. A completed implementation list cannot answer whether users can safely switch.
+
+## 7. Keep the auditors independent of the running system
+
+An agent can disturb the very run it is checking. During our 10,000-file experiment a long SQLite read overlapped two failed writes. Both returned `database is locked`. Give auditors a consistent backup taken after the writer has closed. A read-only transaction on the live copy can hold a lock. Keep compilers and other benchmarks off the measurement host while collecting paired timings.
+
+Use three checks for a historical replay.
+
+1. **Inputs.** Verify every snapshot, including deletions and timestamps. Our four matching manifest hashes established that the generator reproduced the upstream inputs.
+2. **Procedure.** Check the reference revision, flags, policy, execution order, seed, filters and history separately. Two captures of the same files can use different maximum phrase lengths. A two-week sample cannot stand in for a 32-week run.
+3. **Results.** Compare per-step outcomes and the state they leave. Both programs abstained on one 10,000-file query. A comparison of stored term frequencies still found differences in how they read image references. Keep a small example for every difference.
+
+Give the comparison tool its own tests. Change a citation, swap two rows, omit one day and alter an input byte. Each should invalidate the corresponding claim. Publish a count with its unit and denominator so readers can distinguish documents, generator calls, rows and saved sessions.
