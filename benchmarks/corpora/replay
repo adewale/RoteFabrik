@@ -3,6 +3,9 @@
 set -euo pipefail
 gf=$(realpath "$1")
 bin=$(realpath "$2")
+program=$bin/rf
+test -x "$program"
+candidate=$(sha256sum "$program" | cut -d " " -f1)
 current=
 if [[ -n ${GF_LARGE_REPORT:-} ]]; then current=$(realpath "$GF_LARGE_REPORT"); fi
 mkdir "$3"
@@ -12,6 +15,7 @@ test "$(git -C "$gf" rev-parse HEAD)" = ca5ffd26b09b4ad006852ac87ab82192a3d041ae
 test -z "$(git -C "$gf" status --short -- testdata/narrative_vault benchmarks/results)"
 : "${RF_MODEL:?supply local model}"
 export BLOOD_OFFLINE=1 TZ=UTC
+unset RF_AUDIT_GEISTS RF_OBSERVED_DAY
 blood build --dev corpora.main -o "$d/corpora"
 ref=$gf/benchmarks/results
 life=$ref/word_burst_lifecycle_repairs
@@ -26,31 +30,32 @@ for profile in smoke standard large dated_cohorts observed_additions large-prefi
             input=large
             inventory=$d/large.json
             oracle=$inventory
-            program=$bin/probe
             ;;
         dated_cohorts|observed_additions)
             xzcat "$life/narrative-$profile-after.json.xz" >"$inventory"
             input=mara
-            program=$bin/rf
             ;;
         *)
             xzcat "$life/temporal-$profile-after.json.xz" >"$inventory"
             input=$profile
             "$d/corpora" "$input" >"$d/$input.ndjson"
-            program=$bin/probe
             if [[ $profile == large ]]; then
                 oracle=$d/large-triples.json
                 if [[ -n $current ]]; then
                     cp "$current" "$oracle"
-                    test "$(jq -r .harness_sha256 "$oracle")" = "$(sha256sum "$gf/scripts/benchmark_temporal_geists.py" | cut -d " " -f1)"
-                    test "$(jq -r .manifest_sha256 "$oracle")" = "$(jq -r .manifest_sha256 "$inventory")"
                 else
-                    xzcat "$ref/word_burst_bidirectional_large.json.xz" >"$oracle"
+                    # The older bidirectional archive predates the reference fix.
+                    xzcat large-triples.json.xz >"$oracle"
+                    test "$(sha256sum "$oracle" | cut -d " " -f1)" = "$(jq -r .reference ../qualification/large-current.json)"
                 fi
+                test "$(jq -r .harness_sha256 "$oracle")" = "$(sha256sum "$gf/scripts/benchmark_temporal_geists.py" | cut -d " " -f1)"
+                test "$(jq -r .manifest_sha256 "$oracle")" = "$(jq -r .manifest_sha256 "$inventory")"
             fi
             ;;
     esac
+    test "$(sha256sum "$program" | cut -d " " -f1)" = "$candidate"
     node replay.cjs "$profile" "$d/$input.ndjson" "$source" "$oracle" "$inventory" "$program" "$d/$profile" || status=1
     node check-summary.cjs "$profile" "$d/$profile" "$program" "$oracle" || status=1
 done
+test "$(sha256sum "$program" | cut -d " " -f1)" = "$candidate"
 exit "$status"

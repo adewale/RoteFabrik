@@ -16,6 +16,8 @@ struct Options {
 fn usage() needs { std.sys.Stdio } {
     std.sys.Stdio.eprintln("""
 Usage
+  rf --version
+  rf temporal-snapshot VAULT YYYY-MM-DD lexical|semantic
   rf init VAULT [--force] [--json]
   rf stats [VAULT] [--history DAYS] [--date YYYY-MM-DD] [--json] [-v]
   rf validate [VAULT] [--geist ID] [--format text|json] [--strict] [-v]

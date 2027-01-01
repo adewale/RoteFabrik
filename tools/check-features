@@ -19,6 +19,14 @@ mkdir -p "$v/.obsidian" "$v/nested/path"
 for cmd in init invoke test test-all stats validate; do
     "$rf" "$cmd" --help 2>&1 | grep -q "$cmd"
 done
+version=$(awk -F'"' '/^    version:/ {print $2}' package.blood)
+test -n "$version"
+test "$("$rf" --version)" = "RoteFabrik $version"
+fail 2 "$rf" --version invalid
+fail 2 "$rf" temporal-snapshot "$v" 2024-02-30 lexical
+fail 2 "$rf" temporal-snapshot "$v" 2024-01-31 unsupported
+fail 2 "$rf" temporal-snapshot "$v" 2024-01-31 semantic
+fail 2 "$rf" temporal-snapshot "$v" 2024-01-31
 fail 2 "$rf" test unknown "$v"
 fail 2 "$rf" invoke "$v" --quiet --verbose
 fail 2 "$rf" invoke "$v" --timeout 0

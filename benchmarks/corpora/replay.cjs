@@ -100,7 +100,7 @@ async function replay(){
       assert.equal(report.execution_path,"GeistExecutor")
       assert.equal(report.semantic_work_skipped,profile==="large")
       assert.deepEqual(expected.geists.word_burst,expected.lexical.dated_cohorts.executor)
-      const results=await run([root,date,profile==='large'?'lexical':'semantic'],date)
+      const results=await run(['temporal-snapshot',root,date,profile==='large'?'lexical':'semantic'],date)
       const want={dated_cohorts:expected.lexical.dated_cohorts.executor,observed_additions:expected.lexical.observed_additions.executor}
       for(const [id,v] of Object.entries(expected.geists))if(id!=='word_burst')want[id]=v
       assert.deepEqual(results.map(r=>r.id).sort(),Object.keys(want).sort())

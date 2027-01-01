@@ -1,0 +1,63 @@
+namespace rotefabrik.cli
+
+// Match the sequence in GeistFabrik's benchmark_temporal_geists.py.
+// Both history modes observe one sync and one shared random stream.
+// An empty vector is an abstention. Invalid output aborts the snapshot.
+@derive(std.Json)
+struct TemporalResult { id: str, items: Vec<rotefabrik.sdk.Suggestion> }
+
+fn temporal_snapshot(root: str, date: str, kind: str) -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.tasks.Tasks }
+    fails { rotefabrik.clusters.Invalid, bsqlite.Error, std.sys.IoError, std.Malformed,
+            std.json.Bad, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.notes.Limit,
+            rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding,
+            rotefabrik.semantic.InvalidVector, rotefabrik.burst.Error, std.DivByZero, rotefabrik.lexical.Error } {
+    if root.is_empty() || root.starts_with("-") || (kind != "lexical" && kind != "semantic") { return 2 }
+    let semantic = kind == "semantic"
+    let model = std.sys.Env.var_non_empty("RF_MODEL") ?? ""
+    if semantic && model.is_empty() { return 2 }
+    let .Ok(day) = try std.time.parse_date(date) else { return 2 }
+    if day.year < 1 || day.year > 9999 { return 2 }
+    let rng = rotefabrik.rng.seeded(rotefabrik.session_seed(day))
+    let policy = rotefabrik.lexical.Policy { ngram_max: if semantic { 2 } else { 3 }, excluded: ["Templates/"] }
+    let dates = rotefabrik.notes.DatePolicy {}
+    let (docs,snapshot) = rotefabrik.lexical.observe_snapshot(root,date,policy,dates)?
+    let ns = move snapshot.notes
+    let results: Vec<TemporalResult> = []
+    for mode in ["dated_cohorts","observed_additions"] {
+        let show = rotefabrik.burst.Presentation { end_day:date.clone(),mode:mode.clone() }
+        let inputs = if mode == "dated_cohorts" { docs.current.view_of() } else { docs.additions.view_of() }
+        let rows = rotefabrik.burst.suggest(ns,inputs,show,rotefabrik.burst.Search {},mut rng)?
+        if !rotefabrik.sdk.valid(std.json.encode(rows.items),"word_burst") { return 1 }
+        results.push(TemporalResult { id:mode.clone(),items: move rows.items })
+    }
+    if semantic {
+        rotefabrik.time_notes.populate(root,mut ns)?
+        let dir = rotefabrik.sync.managed_dir(root)?
+        let graph = rotefabrik.resolved.build(ns,[])
+        let wide = std.sys.Env.var_non_empty("RF_AVX512") == .Some("1")
+        let cached = rotefabrik.semantic.refresh(dir,root,model,ns,day,.Some(dates),730,wide)?
+        let index = rotefabrik.semantic.prepare(cached.vectors)?
+        let prior = rotefabrik.temporal.load(dir,ns,graph,day)?
+        for id in ["concept_drift","attention_shift","temporal_drift","recent_focus","seasonal_patterns",
+                "temporal_clustering","this_time_last_year","density_inversion","concept_cluster",
+                "bridge_builder","method_scrambler","surprisal"] {
+            let rows = if id == "concept_drift" {
+                rotefabrik.thinking.drift(ns,graph,index,prior,mut rng)?
+            } else if rotefabrik.semantic_geists.ids().contains(id) {
+                rotefabrik.semantic_geists.one(id,ns,graph,day,mut rng,dir,model,cached.vectors)?
+            } else if rotefabrik.calendar.ids().contains(id) {
+                rotefabrik.calendar.one(id,ns,graph,day,mut rng)
+            } else if rotefabrik.network.ids().contains(id) {
+                rotefabrik.network.one(id,ns,graph,index,mut rng)?
+            } else if rotefabrik.paths.ids().contains(id) {
+                rotefabrik.paths.one(id,ns,graph,index,mut rng)?
+            } else {
+                rotefabrik.season.one(id,ns,graph,day,index,mut rng)?
+            }
+            if !rotefabrik.sdk.valid(std.json.encode(rows),id) { return 1 }
+            results.push(TemporalResult { id:id.clone(),items:move rows })
+        }
+    }
+    std.sys.Stdio.write_out("${std.json.encode(results)}\n")?
+    0
+}
