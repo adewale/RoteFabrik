@@ -20,7 +20,10 @@ Use [the scale procedure](../scale/README.md) to retain complete paired blocks, 
 
 ```sh
 export RF_MODEL=/absolute/path/to/all-MiniLM-L6-v2
+# Default to fresh inference. This moves the old managed state outside each scratch vault.
 benchmarks/qualification/replay-scale /path/to/retained/blocks "$PWD/build/rf" /path/to/new/results
+# Only for reproducing the previous minilm-v1 experiment
+benchmarks/qualification/replay-scale --legacy-cache /path/to/retained/blocks /path/to/old/rf /path/to/other/results
 ```
 
 ## Independent checks

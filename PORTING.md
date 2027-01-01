@@ -130,3 +130,16 @@ Give the comparison tool its own tests. Change a citation, swap two rows, omit o
 An optimization flag may change the executable before a runtime switch is evaluated. Our first whole-program AVX-512 build returned all the expected suggestions. Every vector passed tolerance. One note left its cluster at 4,096 notes. At 5,001 notes, three groups differed. Switching the fast path off inside that executable left the mismatch intact.
 
 Use [three separate runs](benchmarks/qualification/check-encoder-builds) with empty caches. Compare a portable build, an optimized build with the feature off, and the same optimized build with it on. If the last two agree and the first disagrees, investigate compiler flags and surrounding code. Limit the optimization to the intended functions and check the final user-visible decision again. Keep [failed benchmark blocks](benchmarks/qualification/global-v4/) with their failure reasons. Never use an epsilon to excuse a changed decision.
+
+### Test the second process on the biggest data
+
+A new index can fit comfortably while a query over its cached data fails. We moved lexical indexing into initialization so that edits before the first query would be observed. That change passed the small histories. On the [10,000-file Markdown corpus](benchmarks/corpora/terms/README.md), 46.6 MB of input produced 346 MB of serialized term data. Loading the entire cache on the next command exceeded a 128 MiB query result limit in the database library.
+
+Run this sequence with an input large enough to cross the storage library's limits.
+
+1. Initialize an empty directory of managed state. Close the process.
+2. Query twice in separate processes. Require the expected empty or populated response, a successful exit and no unexplained diagnostics.
+3. Compare the stored data after the last query to a detached reference. Measure disk size separately from memory use.
+4. Edit a file, reload it and compare the next observation. Include paths with multiple derived records.
+
+We reused the locked snapshot of the notes and loaded one stored payload per path. Keeping the old path order mattered. The same input in a different iteration order can change a seeded decision. [The large regression](benchmarks/corpora/terms/reopen) covers steps 1–3. [Small history tests](lexical_tests.blood) exercise edits and virtual sections.

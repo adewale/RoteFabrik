@@ -5,7 +5,8 @@ const {createHash} = require('node:crypto')
 const {dirname,join} = require('node:path')
 const {load} = require('../scale/rows.cjs')
 const {compareFiles} = require('../scale/compare-index.cjs')
-const [archive,rf,out] = process.argv.slice(2)
+const [archive,rf,out,profile] = process.argv.slice(2)
+assert(['fresh','legacy'].includes(profile))
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const digest = file => hash(readFileSync(file))
 const evidence = join(__dirname,'../scale/evidence.json')
@@ -42,6 +43,16 @@ function checkBlock(block) {
   const db = compareFiles(join(copy,'gf'),join(copy,'rf'),day)
   assert.equal(db.index.gf.notes,block.notes)
   const {vectors,groups} = db
+  if(profile==='legacy'){
+    const {DatabaseSync}=require('node:sqlite')
+    const candidate=new DatabaseSync(join(copy,'rf','_rotefabrik','rote.db'),{readOnly:true})
+    const before=new DatabaseSync(join(copy,'before-init.db'),{readOnly:true})
+    try {
+      const sql='SELECT path,signature,semantic FROM vector_cache ORDER BY path'
+      assert.deepEqual(candidate.prepare(sql).all(),before.prepare(sql).all(),
+        'The candidate changed cache identities or values. Use fresh mode.')
+    } finally {candidate.close();before.close()}
+  }
   const index = db.index.equal
   const equal = db.equal && !selected.differentPositions && !raw.differentPositions
   return {id,selected,raw,index,vectors,groups,equal}
@@ -59,9 +70,12 @@ const totals = {
   labelGroups:sum(r=>r.groups.gf), sameMembersAndLabel:sum(r=>r.groups.sameMembersAndLabel)
 }
 const report = {
-  day, mode:'Refreshed the copied index and reused prior RoteFabrik semantic vectors. No timings.',
+  day, mode:profile==='fresh'
+    ? 'New RoteFabrik index and embeddings from source files. No timings.'
+    : 'Refreshed the copied index and reused prior RoteFabrik semantic vectors. No timings.',
   archiveEvidenceSha256:digest(evidence),
-  // Hash the two pre-run database snapshots in block order, GF then RF.
+  // Hash both archived snapshots in block order, GF then RF. The fresh
+  // mode sets aside all managed RF files before invoking the CLI.
   inputDatabasesSha256:hash(JSON.stringify(results.flatMap(({id})=>[
     digest(join(out,id,'gf','_geistfabrik','vault.db')),
     digest(join(out,id,'before-init.db'))

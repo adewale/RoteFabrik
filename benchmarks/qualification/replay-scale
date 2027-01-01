@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 # Compare a candidate against the saved full-roster tools/scale-run blocks.
 # Inputs must be closed, trusted scratch copies from the original runs.
-# This reuses populated RF databases. Do not interpret it as a timing run.
+# The default empty-cache run starts from the same Markdown files.
+# Use --legacy-cache only with the historical minilm-v1 executable.
+# Neither mode is a timing run.
 # Use GNU find, GNU coreutils and Node 22.13+ on a filesystem preserving
 # the archived directory order. Set RF_MODEL and pass the five archived
 # blocks from benchmarks/scale/evidence.json under ARCHIVE_ROOT. Capture
 # stdout as JSON. Exit 1 on differences, nonzero on invalid inputs.
 set -euo pipefail
+profile=fresh
+if [[ ${1:-} == --legacy-cache ]]; then profile=legacy; shift; fi
 if [[ $# != 3 ]]; then
-    echo 'usage: replay-scale ARCHIVE_ROOT RF_BINARY NEW_SCRATCH_DIRECTORY' >&2
+    echo 'usage: replay-scale [--legacy-cache] ARCHIVE_ROOT RF_BINARY NEW_SCRATCH_DIRECTORY' >&2
     exit 2
 fi
 : "${RF_MODEL:?provide local pinned model}"
@@ -44,8 +48,14 @@ for block in 128-1-gf-all 512-1-rf-all 1024-1-gf-all 4096-3-gf-all narrative-1-r
         [[ -f $db && ! -e $db-wal && ! -e $db-shm && ! -e $db-journal ]]
     done
     cp -- "$dest/rf/_rotefabrik/rote.db" "$dest/before-init.db"
-    "$rf" init "$dest/rf" > "$dest/init.txt"
-    node --no-warnings "$here/restore-vectors.cjs" "$dest"
+    if [[ $profile == fresh ]]; then
+        mv -- "$dest/rf/_rotefabrik" "$dest/old-state"
+    fi
+    "$rf" init "$dest/rf" > "$dest/init.txt" 2>"$dest/init.err"
+    if [[ -s $dest/init.err ]]; then cat "$dest/init.err" >&2; exit 2; fi
+    if [[ $profile == legacy ]]; then
+        node --no-warnings "$here/restore-vectors.cjs" "$dest"
+    fi
     for phase in cold raw; do
         args=(invoke "$dest/rf" --date 2026-01-31)
         if [[ $phase == raw ]]; then args+=(--no-filter); fi
@@ -55,4 +65,4 @@ for block in 128-1-gf-all 512-1-rf-all 1024-1-gf-all 4096-3-gf-all narrative-1-r
     done
 done
 sha256sum --check --quiet "$out/binary.sha256"
-node --no-warnings "$here/compare-scale.cjs" "$archive" "$rf" "$out"
+node --no-warnings "$here/compare-scale.cjs" "$archive" "$rf" "$out" "$profile"
