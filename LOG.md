@@ -87,3 +87,5 @@ RF-145 claimed by coordinator from 35f59d5 on rf/145-cli. Own cli*.blood, tools/
 RF-055 claimed by coordinator from d41c191 on rf/055-kepano. Own notes*.blood, sync.blood, fixtures/kepano and tools/check-kepano. Check in at first green example or 30 minutes.
 
 RF-145 in review at 2e5c658. Inference reviewer found a session-diff race between reads. Added storage/diff.blood to the claim, changed to a single query and rechecked. Raw preview, opt-in write and replay passed on the nine-note vault.
+
+RF-120 in review at 7d6f80c. Reviewed semantic prefix, threshold comparators, recheck of parser fingerprints and pruning under the same transaction. All 420 directed neighbours and 1,260 threshold decisions matched the independent vectors. UTC estimates can still move after edits of undated files.
