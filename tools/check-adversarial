@@ -52,8 +52,20 @@ for n in 100 101 102; do
     sed -i 's/01-02/01-01/' "$v/$n.md"
     RF_MODEL= "$rf" invoke "$v" --date 2024-01-31 --geists contradictor,creation_burst --no-filter --json >"$d/out" 2>"$d/status"
     jq -e 'any(.geist_id=="contradictor")' "$d/out" >/dev/null
-    if [[ $n == 101 ]]; then grep -q 'creation_burst failed' "$d/status"; else test ! -s "$d/status"; fi
-    if [[ $n == 100 ]]; then jq -e 'any(.geist_id=="creation_burst")' "$d/out" >/dev/null; fi
+    test ! -s "$d/status"
+    # 101 of 404 is exactly the admitted 25% boundary. Report the
+    # full count but cite only the first 100 paths. At 102, abstain.
+    jq -e --argjson n "$n" '
+        [.[] | select(.geist_id=="creation_burst")] as $rows |
+        if $n > 101 then $rows == []
+        else
+            [range(1;$n+1) | tostring] | sort as $paths |
+            ($paths[:8] | map("[[" + . + "]]") | join(", ")) as $names |
+            ($rows | length) == 1 and
+            $rows[0].notes == $paths[:100] and
+            $rows[0].text == "On 2024-01-01, you created \($n) notes in one day: \($names), and \($n-8) more. What was special about that day?"
+        end
+    ' "$d/out" >/dev/null
 done
 v=$d/quotes
 mkdir -p "$v/Private"

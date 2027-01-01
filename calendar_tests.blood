@@ -36,3 +36,19 @@ test "anniversary looks through new year and exact day takes precedence" {
     let exact = anniversary(notes, rotefabrik.resolved.build(notes, []), today, mut rng)
     assert exact[0].text.starts_with("2 years ago today")
 }
+
+test "creation burst orders eligible paths including virtual notes before rendering labels" {
+    let physical = "---\ncreated: 2024-06-01\n---\nNote"
+    let group = rotefabrik.notes.parse("C/Alpha.md", physical)?
+    let collection = rotefabrik.notes.parse("B/Journal.md", "## 2024-05-03\nBefore\n## 2024-06-01\nDuring\n")?
+    assert collection.len() == 2
+    group.push(collection[1].clone())
+    group.push(rotefabrik.notes.parse("A/Zulu.md", physical)?[0].clone())
+    group.push(rotefabrik.notes.parse("Private/Hidden.md", physical)?[0].clone())
+    let graph = rotefabrik.resolved.build(group, ["Private/"])
+    let rng = rotefabrik.rng.seeded(20240602)
+    let rows = one("creation_burst", group, graph, std.time.parse_date("2024-06-02")?, mut rng)
+    let expected: Vec<str> = ["Zulu","B/Journal#2024-06-01","Alpha"]
+    assert rows.len() == 1 && rows[0].notes == expected
+    assert rows[0].text.contains("[[Zulu]], [[B/Journal#2024-06-01]], [[Alpha]]")
+}
