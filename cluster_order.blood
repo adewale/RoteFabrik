@@ -1,0 +1,35 @@
+namespace rotefabrik.clusters
+
+// Bitonic ranking for short feature lists. Keep equal scores in place
+// at each comparator. Reverse ascending indices to pick high scores first.
+priv fn rank_terms(items: Vec<Term>, keep: u64) -> Vec<Term> {
+    let n = 1u64
+    while n < items.len() { n *= 2 }
+    let order: Vec<u64> = []
+    for i in 0..n { order.push(i) }
+    let size = 2u64
+    while size <= n {
+        let span = size
+        while span > 1 {
+            let base = 0u64
+            while base < n {
+                for offset in 0..span/2 {
+                    let i = base + offset
+                    let j = if span == size { base + span - 1 - offset } else { i + span/2 }
+                    let a = order[i]
+                    let b = order[j]
+                    if b < items.len() && (a >= items.len() || items[a].score > items[b].score) {
+                        order[i] = b
+                        order[j] = a
+                    }
+                }
+                base += span
+            }
+            span /= 2
+        }
+        size *= 2
+    }
+    let result: Vec<Term> = []
+    for i in 0..std.num.min(keep, items.len()) { result.push(items[order[items.len()-1-i]].clone()) }
+    result
+}

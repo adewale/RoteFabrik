@@ -1,0 +1,62 @@
+[
+  {
+    "path": "Orchard-1.md",
+    "keybert": "orchard harvest, apple trees, orchard orchard apple, trees grow orchard",
+    "tfidf": "orchard, apple, trees, harvest"
+  },
+  {
+    "path": "Orchard-2.md",
+    "keybert": "orchard harvest, apple trees, orchard orchard apple, trees grow orchard",
+    "tfidf": "orchard, apple, trees, harvest"
+  },
+  {
+    "path": "Orchard-3.md",
+    "keybert": "orchard harvest, apple trees, orchard orchard apple, trees grow orchard",
+    "tfidf": "orchard, apple, trees, harvest"
+  },
+  {
+    "path": "Orchard-4.md",
+    "keybert": "orchard harvest, apple trees, orchard orchard apple, trees grow orchard",
+    "tfidf": "orchard, apple, trees, harvest"
+  },
+  {
+    "path": "Orchard-5.md",
+    "keybert": "orchard harvest, apple trees, orchard orchard apple, trees grow orchard",
+    "tfidf": "orchard, apple, trees, harvest"
+  },
+  {
+    "path": "Orchard-6.md",
+    "keybert": "orchard harvest, apple trees, orchard orchard apple, trees grow orchard",
+    "tfidf": "orchard, apple, trees, harvest"
+  },
+  {
+    "path": "Planets-1.md",
+    "keybert": "stars planets orbit, space orbit, telescope tracking, planets",
+    "tfidf": "planets, orbit, stars, telescope tracking"
+  },
+  {
+    "path": "Planets-2.md",
+    "keybert": "stars planets orbit, space orbit, telescope tracking, planets",
+    "tfidf": "planets, orbit, stars, telescope tracking"
+  },
+  {
+    "path": "Planets-3.md",
+    "keybert": "stars planets orbit, space orbit, telescope tracking, planets",
+    "tfidf": "planets, orbit, stars, telescope tracking"
+  },
+  {
+    "path": "Planets-4.md",
+    "keybert": "stars planets orbit, space orbit, telescope tracking, planets",
+    "tfidf": "planets, orbit, stars, telescope tracking"
+  },
+  {
+    "path": "Planets-5.md",
+    "keybert": "stars planets orbit, space orbit, telescope tracking, planets",
+    "tfidf": "planets, orbit, stars, telescope tracking"
+  },
+  {
+    "path": "Planets-6.md",
+    "keybert": "stars planets orbit, space orbit, telescope tracking, planets",
+    "tfidf": "planets, orbit, stars, telescope tracking"
+  }
+]
