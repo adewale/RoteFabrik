@@ -451,3 +451,5 @@ RF-305 review follow-up at 0802533. Lint identified a redundant error declaratio
 RF-305 completed at 61fa33b after independent review of eede4d1 and 0802533. All local branch tips are included in main. Detached trial merges had no unique file content. Left generated vaults and superseded drafts in their scratch checkouts.
 
 The merged tree passed frozen check and lint (zero warnings), tools/check (190 VM tests, 250 native tests and 22 properties with 1,000 seeds each) and the README checks. The release rebuild preserved the CLI checksum. The 21 reference embeddings had zero absolute error and all 82,944 component comparisons across 24 parallel batches passed. The release CLI matched 96 ordered fixture suggestions and 31 across two full sessions. The adversarial checks passed.
+
+RF-306 claimed by coordinator from cd7da47 on `rf/306-macos-arm`. Own `tools/`, `benchmarks/portability/` and `docs/portability.md`. The host is an Apple M2 Ultra on macOS 27.0.1 with Apple Clang 21, Blood 0.0.30 and EveryState 0.4.14. Next check-in after the first native build and `tools/check`. RF-307 holds the full macOS qualification.
