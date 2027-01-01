@@ -53,6 +53,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-213 | done | coordinator | RF-150 | Replay captured directory enumeration order on tmpfs and workspace filesystems, with fixed outputs. |
 | RF-220 | done | coordinator | RF-140,RF-210,RF-212,RF-213,RF-221,RF-222,RF-223,RF-224,RF-225,RF-226 | Check full CLI, config, validation, statistics, session diff, journal replay, history import and extension migration. |
 | RF-230 | done | coordinator | RF-220,RF-211 | Release candidate passes offline install, copy-only migration, audit replay, benchmarks and platform matrix. |
+| RF-240 | active | coordinator | RF-230 | Capture the product specification, implementation sequence, release criteria and verified limits. |
 
 ## Release evidence
 
