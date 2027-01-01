@@ -3,45 +3,19 @@ namespace rotefabrik.lexical
 @derive(std.Json, Eq, Show)
 struct Count { term: str, frequency: u64 }
 
-fn phrases(mut counts: Map<str,u64>, words: Vec<str>, size: u64) {
+priv fn phrases(mut counts: Map<str,u64>, words: Vec<Word>, size: u64) {
     for start in 0..words.len() {
         let phrase = ""
         for i in start..std.num.min(words.len(), start + size) {
             if i > start { phrase.push(" ") }
-            phrase.push(words[i])
+            phrase.push(words[i].term)
             let next = (counts.lookup(phrase) ?? 0) + 1
             let _ = counts.insert(phrase.clone(), next)
         }
     }
 }
 
-// Count visible text regions. Never let n-grams bridge sentence boundaries,
-// a line break or an excluded region.
-fn word_region(mut counts: Map<str,u64>, line: str, size: u64) {
-    let words: Vec<str> = []
-    let word = ""
-    let i = 0u64
-    while i < line.len() {
-        let decoded = std.text.decode_char(line, i)
-        let c = decoded.c
-        i += decoded.len
-        if std.text.is_alphabetic(c) || (!word.is_empty() && std.text.mark_kind(c).is_some()) ||
-            (!word.is_empty() && (c == 39 || c == 8217) && i < line.len() &&
-             std.text.is_alphabetic(std.text.decode_char(line, i).c)) {
-            word.push_char(std.text.fold_char(c))
-        } else {
-            if !word.is_empty() { words.push(std.mem.take(mut word)) }
-            if c == 46 || c == 33 || c == 63 || c == 59 || c == 0 || c == 65533 {
-                phrases(mut counts, words, size)
-                words.clear()
-            }
-        }
-    }
-    if !word.is_empty() { words.push(word) }
-    phrases(mut counts, words, size)
-}
-
-fn visible_line(line: str) -> str {
+priv fn visible_line(line: str) -> str {
     let text = ""
     let i = 0u64
     while i < line.len() {
@@ -79,8 +53,8 @@ fn visible_line(line: str) -> str {
     text
 }
 
-fn terms(body: str, policy: Policy) -> Vec<Count> {
-    let counts: Map<str,u64> = Map.new()
+priv fn regions(body: str, quotes: bool) -> Vec<str> {
+    let out: Vec<str> = []
     let lines = body.split("\n")
     let quote = false
     let html = false
@@ -88,13 +62,21 @@ fn terms(body: str, policy: Policy) -> Vec<Count> {
         let line = lines[i].trim()
         if line.is_empty() || line.starts_with("#") { quote = false }
         if line.starts_with(">") { quote = true }
-        if quote && !policy.include_quotes { continue }
+        if quote && !quotes { continue }
         if line.contains("<") { html = true }
         if html {
             if line.contains("</") || line.contains("-->") { html = false }
             continue
         }
-        word_region(mut counts, visible_line(line), policy.ngram_max)
+        split_regions(mut out, nfkc(visible_line(line)))
+    }
+    out
+}
+
+fn terms(body: str, policy: Policy) -> Vec<Count> {
+    let counts: Map<str,u64> = Map.new()
+    for passage in regions(body, policy.include_quotes) {
+        phrases(mut counts, words(passage), policy.ngram_max)
     }
     let names = counts.keys_view().to_vec()
     names.sort()
@@ -103,4 +85,86 @@ fn terms(body: str, policy: Policy) -> Vec<Count> {
         out.push(Count { term: term.clone(), frequency: counts.lookup(term) ?? 0 })
     }
     out
+}
+
+priv struct Word { term: str, start: u64, end: u64 }
+
+// Both the index and passage renderer use these byte spans. They refer
+// to the visible passage, before any case folding can change a word's size.
+priv fn words(passage: str) -> Vec<Word> {
+    let out: Vec<Word> = []
+    let i = 0u64
+    while i < passage.len() {
+        let d = std.text.decode_char(passage, i)
+        let start = i
+        i += d.len
+        if !letter(d.c) { continue }
+        let term = ""
+        append_folded(mut term,d.c)
+        while i < passage.len() {
+            let next = std.text.decode_char(passage, i)
+            let c = next.c
+            let after = i + next.len
+            if !letter(c) && !std.text.mark_kind(c).is_some() &&
+                !((c == 39 || c == 8217) && after < passage.len() &&
+                    letter(std.text.decode_char(passage, after).c)) { break }
+            append_folded(mut term,c)
+            i = after
+        }
+        out.push(Word { term: nfkc(move term), start, end:i })
+    }
+    out
+}
+
+priv fn matches(source: [Word], i: u64, target: [str]) -> bool {
+    for j in 0..target.len() {
+        if source[i+j].term != target[j] { return false }
+    }
+    true
+}
+
+fn snippet(body: str, term: str, quotes: bool) -> str {
+    let target = std.text.split_whitespace(term)
+    if target.is_empty() { return "" }
+    for passage in regions(body, quotes) {
+        let source = words(passage)
+        if target.len() > source.len() { continue }
+        for i in 0..=source.len()-target.len() {
+            if !matches(source, i, target) { continue }
+            let left = i - std.num.min(i, 6)
+            let right = std.num.min(source.len(), i + target.len() + 6)
+            let text = passage[source[left].start..source[right-1].end]
+            if std.text.char_count(text) <= 160 { return text.clone() }
+            // Oversized passages start at the matched term. Preserve the
+            // reference ellipsis even when less than 157 characters remain.
+            let start = source[i].start
+            let end = start
+            for _ in 0..157 {
+                if end == passage.len() { break }
+                end += std.text.decode_char(passage,end).len
+            }
+            return "${passage[start..end].trim()}…"
+        }
+    }
+    ""
+}
+
+fn line_break(c: std.text.Char) -> bool {
+    (c >= 10 && c <= 13) || (c >= 28 && c <= 30) || c == 133 || c == 8232 || c == 8233
+}
+
+// Common sentence and line boundaries. Masked code/URLs also split phrases.
+priv fn split_regions(mut out: Vec<str>, text: str) {
+    let i = 0u64
+    let start = 0u64
+    while i < text.len() {
+        let d = std.text.decode_char(text, i)
+        let c = d.c
+        if c == 46 || c == 33 || c == 63 || c == 59 || c == 0 || c == 65533 || line_break(c) {
+            if i > start { out.push(text[start..i].clone()) }
+            start = i + d.len
+        }
+        i += d.len
+    }
+    if i > start { out.push(text[start..].clone()) }
 }

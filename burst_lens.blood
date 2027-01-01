@@ -29,7 +29,15 @@ fn function_words() -> Set<str> {
 
 fn lens(term: str, closed: Set<str>) -> bool {
     if term.is_empty() || std.text.char_count(term) > 100 { return false }
-    let words = term.replace("’", "'").split(" ")
+    let normalized = rotefabrik.lexical.nfkc(term.clone())
+    let folded = ""
+    for c in normalized.chars() { rotefabrik.lexical.append_folded(mut folded,c) }
+    let key = rotefabrik.lexical.nfkc(folded.replace("’", "'"))
+    if std.text.char_count(key) > 100 { return false }
+    for c in key.chars() {
+        if rotefabrik.lexical.line_break(c) { return false }
+    }
+    let words = std.text.split_whitespace(key)
     if words.len() > 3 { return false }
     let content = false
     for word in words {
@@ -37,10 +45,10 @@ fn lens(term: str, closed: Set<str>) -> bool {
         let i = 0u64
         while i < word.len() {
             let c = std.text.decode_char(word, i)
-            if !std.text.is_alphabetic(c.c) {
+            if !rotefabrik.lexical.letter(c.c) {
                 if i == 0 { return false }
                 if c.c == 39 {
-                    if i+c.len >= word.len() || !std.text.is_alphabetic(std.text.decode_char(word, i+c.len).c) { return false }
+                    if i+c.len >= word.len() || !rotefabrik.lexical.letter(std.text.decode_char(word, i+c.len).c) { return false }
                 } else if !std.text.mark_kind(c.c).is_some() { return false }
             }
             i += c.len

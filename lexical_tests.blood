@@ -152,3 +152,32 @@ test "prose phrases ignore code quotes links and sentence boundaries" {
     let quoted = terms("> quote", Policy { include_quotes: true })
     assert quoted.len() == 1 && quoted[0].term == "quote"
 }
+
+// Adapted from GeistFabrik's test_unicode_words_have_identical_count_and_excerpt_boundaries.
+test "lexical spans retain case while normalized spellings match the same words" {
+    for pair in [("İstanbul","i\u{307}stanbul"), ("ǰ","ǰ"), ("ΐ","ΐ"), ("a\u{307}","ȧ"),
+                 ("किताब","किताब"), ("Straße","strasse"), ("ﬀ","ff"), ("ＦＬＯＷ","flow")] {
+        let body = "${pair.0} orchards"
+        let target = "${pair.1} orchards"
+        let names: Vec<str> = []
+        for c in terms(body, Policy {}) { names.push(c.term.clone()) }
+        assert names.len() == 3 && names.contains(pair.1) && names.contains(target)
+        assert !snippet(body, target, false).is_empty()
+    }
+    assert snippet("in Straße, Türkiye", "strasse", false) == "in Straße, Türkiye"
+    assert snippet("I’m ﬂying now", "i’m flying", false) == "I’m flying now"
+    assert snippet("# 42 \u{307}Météo?", "météo", false) == "Météo"
+    assert snippet("First。Second．Third", "second third", false) == ""
+    assert snippet("koi , , 123-birds", "koi birds", false) == "koi , , 123-birds"
+}
+
+test "generated excerpts keep up to six neighbouring words around an expanded fold" (seed: u64, mut t: std.Tape) {
+    let before = t.pick(16)
+    let after = t.pick(16)
+    let left = "oak ".repeat(before)
+    let right = " leaf".repeat(after)
+    let text = "# ${left}Straße$right 17"
+    let kept_left = "oak ".repeat(std.num.min(before,6))
+    let kept_right = " leaf".repeat(std.num.min(after,6))
+    assert snippet(text, "strasse", false) == "${kept_left}Straße$kept_right"
+}
