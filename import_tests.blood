@@ -52,8 +52,8 @@ test "conflicting snapshots cannot install other dates or replace native journal
             UPDATE session_suggestions SET suggestion_text='rewritten' WHERE session_date='2024-02-01';
         """)?
         assert rejected("/to","/other.db",Error.Conflict)?
-        let all = history("/to","2023-01-01","2025-01-01")?
-        assert all.len() == 2 && all[0].blocks[0].text == "Second"
+        let all = all_prior("/to","2023-01-01","2025-01-01")?
+        assert all.len() == 3 && all[0] == "Second"
         std.sys.Fs.create_dir("/live")?
         {
             let db = storage.Store.open("/live")?
@@ -119,11 +119,70 @@ fn rejected(directory: str, source: str, wanted: Error) -> bool needs { std.sys.
     fails { std.sys.IoError, bsqlite.Error, Error } {
     try { let _ = copy(directory,source)?; false } catch {
         Error.Conflict => wanted == .Conflict,
+        Error.Corrupt => wanted == .Corrupt,
         Error.Duplicate => wanted == .Duplicate,
         Error.Orphan => wanted == .Orphan,
         Error.Date => wanted == .Date,
         Error.Version => wanted == .Version,
         Error.Source => wanted == .Source,
         _ => ?
+    }
+}
+
+@tag("native")
+test "mixed history reads a single snapshot with native day precedence and generation-qualified evidence" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/to")?
+        let until = "2024-02-02"
+        assert all_prior("/to","2024-01-01",until)?.is_empty()
+        assert all_keys("/to",until)?.is_empty()
+        source_fixture("/base.db","")?
+        let _ = copy("/to","/base.db")?
+        assert all_prior("/to","2024-01-01",until)?.len() == 3
+        assert all_keys("/to",until)?.len() == 2
+        {
+            let db = bsqlite.Database.open_rw("/to/rote.db")?
+            defer bsqlite.Database.close(move db)
+            let _ = db.exec("""
+                CREATE TABLE journals(day TEXT PRIMARY KEY,generation INTEGER,digest TEXT,suggestions_json TEXT);
+                INSERT INTO journals VALUES ('2024-02-01',2,'x','[{"geist_id":"new","text":"Replacement","notes":[]}]');
+                INSERT INTO journals VALUES ('2024-02-02',1,'y','[{"geist_id":"later","text":"Future","notes":[]}]');
+            """)?
+        }
+        let mixed: Vec<str> = ["Replacement","Early"]
+        let early: Vec<str> = ["facts:v1:one"]
+        assert all_prior("/to","2024-01-01",until)? == mixed
+        assert all_keys("/to",until)? == early
+        {
+            let db = bsqlite.Database.open_rw("/to/rote.db")?
+            defer bsqlite.Database.close(move db)
+            let _ = db.exec("""
+                CREATE TABLE journal_evidence(day TEXT,generation INTEGER,position INTEGER,evidence_key TEXT);
+                INSERT INTO journal_evidence VALUES ('2024-02-01',1,0,'obsolete'),
+                    ('2024-02-01',2,1,'newer'), ('2024-02-01',2,0,'new'),
+                    ('2024-02-02',1,0,'future');
+            """)?
+        }
+        let combined: Vec<str> = ["new","newer","facts:v1:one"]
+        assert all_keys("/to",until)? == combined
+        assert all_prior("/to","2024-01-01",until)? == mixed
+        assert all_keys("/to","2024-02-01")? == early
+    }
+}
+
+@tag("native")
+test "identical reimport must check existing provenance before declaring success" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/to")?
+        source_fixture("/base.db","")?
+        let _ = copy("/to","/base.db")?
+        {
+            let db = bsqlite.Database.open_rw("/to/rote.db")?
+            defer bsqlite.Database.close(move db)
+            let _ = db.exec("UPDATE imported_sessions SET checksum='damaged' WHERE day='2024-01-01'")?
+        }
+        assert rejected("/to","/base.db",Error.Corrupt)?
+        let invalid: Option<Vec<str>> = try all_keys("/to","2024-02-01")
+        assert invalid.is_none()
     }
 }

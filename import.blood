@@ -129,9 +129,11 @@ pub fn copy(directory: str, source: str) -> Report needs { std.sys.Fs }
             let session = sessions[i]
             report.suggestions += session.blocks.len()
             let args = [bsqlite.OwnedVal.text(session.day)]
-            let exists = tx.query_params("SELECT payload FROM imported_sessions WHERE day=?",args)?
+            let exists = tx.query_params("SELECT source_sha256,payload,checksum FROM imported_sessions WHERE day=?",args)?
             if !exists.is_empty() {
-                if field(exists.rows[0].vals[0])? != std.json.encode(session) { return .None }
+                let row = exists.rows[0]
+                let saved = verified(field(row.vals[0])?,field(row.vals[1])?,field(row.vals[2])?,session.day)?
+                if saved != session { return .None }
                 report.unchanged += 1
                 continue
             }
