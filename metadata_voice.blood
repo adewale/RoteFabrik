@@ -1,0 +1,108 @@
+namespace rotefabrik.metadata
+
+struct Voice {
+    singular: u64 = 0, plural: u64 = 0, words: u64 = 0,
+    future: bool = false, question: bool = false
+}
+
+fn analyze(body: str) -> Voice {
+    let text = rotefabrik.harvest.lower(rotefabrik.harvest.strip_noise(body))
+    let result = Voice {}
+    let singular: Vec<str> = ["i","me","my","mine","myself"]
+    let plural: Vec<str> = ["we","us","our","ours","ourselves"]
+    let future: Vec<str> = ["will","shall","won't","gonna"]
+    let i = 0u64
+    let going = 0u64
+    while i < text.len() {
+        let c = std.text.decode_char(text,i)
+        if !rotefabrik.harvest.word(c.c) { i += c.len; continue }
+        let start = i
+        while i < text.len() {
+            let unit = std.text.decode_char(text,i)
+            if rotefabrik.harvest.word(unit.c) { i += unit.len }
+            else if unit.c == 39 && i+1 < text.len() &&
+                rotefabrik.harvest.word(std.text.decode_char(text,i+1).c) { i += 1 }
+            else { break }
+        }
+        let token = text[start..i]
+        result.words += 1
+        if singular.contains(token) { result.singular += 1 }
+        if plural.contains(token) { result.plural += 1 }
+        if future.contains(token) || (going != 0 && start == going+1 && text.byte(going) == 32 && token == "to") {
+            result.future = true
+        }
+        if token == "going" { going = i }
+    }
+    result.question = result.words > 0 && text.contains("?")
+    result
+}
+
+fn pronouns(notes: Vec<rotefabrik.notes.Note>, eligible: Vec<u64>, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> {
+    let myself: Vec<u64> = []
+    let others: Vec<u64> = []
+    let any_we = 0u64
+    for i in eligible {
+        let v = analyze(notes[i].body)
+        if v.plural > 0 { any_we += 1 }
+        if 100*v.singular > 85*(v.singular+v.plural) && 100*v.singular >= v.words { myself.push(i) }
+        else if 100*v.plural > 2*v.words { others.push(i) }
+    }
+    if myself.len() < 2 { return [] }
+    let names = named(notes,pick(myself,3,mut stream))
+    let first = links(names,", ")
+    if !others.is_empty() {
+        let more = named(notes,pick(others,2,mut stream))
+        let last = links(more,", ")
+        for other in move more { names.push(move other) }
+        let text = "These notes say 'I': $first. These notes say 'we': $last. When do you think alone, and when do you think with others?"
+        return [emit("self_and_other",names,text)]
+    }
+    let total = eligible.len()
+    if 20 * any_we >= total { return [] }
+    let verb = if any_we == 1 { "says" } else { "say" }
+    let rarity = if any_we == 0 { "None of your $total notes say 'we'." }
+        else { "Only $any_we of your $total notes $verb 'we' at all." }
+    [emit("self_and_other",names,"These notes say 'I': $first. $rarity Who could you be thinking with?")]
+}
+
+fn absence(notes: Vec<rotefabrik.notes.Note>, eligible: Vec<u64>, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> {
+    let total = eligible.len()
+    if total < 20 { return [] }
+    let future: Vec<u64> = []
+    let questions: Vec<u64> = []
+    for i in eligible {
+        let v = analyze(notes[i].body)
+        if v.future { future.push(i) }
+        if v.question { questions.push(i) }
+    }
+    let latest = recent(notes,eligible,5,false)
+    let found: Vec<rotefabrik.sdk.Suggestion> = []
+    for phase in 0..2 {
+        let candidates = if phase == 0 { future.clone() } else { questions.clone() }
+        let count = candidates.len()
+        if (phase == 0 && count * 20 >= total) || (phase == 1 && count * 10 >= total) { continue }
+        let names = if count == 0 { named(notes,pick(latest,1,mut stream)) }
+            else { named(notes,pick(candidates,2,mut stream)) }
+        let targets = links(names," and ")
+        let text = if phase == 0 {
+            if count == 0 {
+                "None of your $total notes use the future tense ('will', 'going to'). What is $targets anticipating that it doesn't say?"
+            } else {
+                let verb = if count == 1 { "uses" } else { "use" }
+                "Only $count of your $total notes $verb the future tense ('will', 'going to'), among them $targets. What are you anticipating that you haven't written about?"
+            }
+        } else {
+            if count == 0 {
+                "None of your $total notes contain questions. What question is $targets answering?"
+            } else {
+                let verb = if count == 1 { "contains" } else { "contain" }
+                "Only $count of your $total notes $verb questions, among them $targets. What aren't you asking?"
+            }
+        }
+        found.push(emit("voice_absence",names,text))
+    }
+    if found.is_empty() { return [] }
+    [found[rotefabrik.rng.sample(mut stream,found.len(),1)[0]].clone()]
+}

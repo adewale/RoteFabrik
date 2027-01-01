@@ -1,0 +1,209 @@
+namespace rotefabrik.metadata
+
+// Port of GeistFabrik's metadata geists, under fixtures/GEISTFABRIK-LICENSE.
+pub fn ids() -> Vec<str> {
+    ["metadata_driven_discovery","question_generator","self_and_other",
+     "structure_diversity_checker","stub_expander","voice_absence"]
+}
+
+fn pick(items: Vec<u64>, count: u64, mut stream: rotefabrik.rng.Rng) -> Vec<u64> {
+    let chosen: Vec<u64> = []
+    for i in rotefabrik.rng.sample(mut stream,items.len(),count) { chosen.push(items[i]) }
+    chosen
+}
+
+fn emit(id: str, names: Vec<str>, text: str) -> rotefabrik.sdk.Suggestion {
+    rotefabrik.sdk.Suggestion { geist_id: id.clone(), text: text.clone(), notes: names.clone() }
+}
+
+fn named(notes: Vec<rotefabrik.notes.Note>, indices: Vec<u64>) -> Vec<str> {
+    let names: Vec<str> = []
+    for i in indices { names.push(notes[i].link_text.clone()) }
+    names
+}
+
+fn links(names: Vec<str>, separator: str) -> str {
+    let refs: Vec<str> = []
+    for name in names { refs.push("[[$name]]") }
+    std.text.join(refs,separator)
+}
+
+fn recent(notes: Vec<rotefabrik.notes.Note>, eligible: Vec<u64>, n: u64, reverse_ties: bool) -> Vec<u64> {
+    let order = eligible.clone()
+    order.sort_by { a,b =>
+        let rank = notes[b].modified.cmp(notes[a].modified)
+        if rank != .Equal { rank }
+        else if reverse_ties { notes[b].path.cmp(notes[a].path) }
+        else { notes[a].path.cmp(notes[b].path) }
+    }
+    if order.len() > n { order.truncate(n) }
+    order
+}
+
+fn rich(text: str, total: u64) -> bool {
+    // At 225 words, even a wholly unique vocabulary only reaches 15.
+    if total <= 225 { return false }
+    let unique: Set<str> = Set.new()
+    let value = ""
+    for c in text.chars() {
+        if std.text.is_whitespace(c) || (c >= 28 && c <= 31) {
+            if !value.is_empty() {
+                let _ = unique.insert(move value)
+                value = ""
+            }
+        } else { value.push_char(std.text.lower_char(c)) }
+    }
+    if !value.is_empty() { let _ = unique.insert(move value) }
+    // The source compares round(Root TTR, 3) > 15, including a tie
+    // exactly at 15.0005, which rounds down to the even thousandth.
+    unique.len().to_f64() / std.f64.sqrt(total.to_f64()) > 15.0005
+}
+
+fn buried(notes: Vec<rotefabrik.notes.Note>, eligible: Vec<u64>, day: std.time.Date,
+    mut stream: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> {
+    let candidates: Vec<u64> = []
+    for i in pick(eligible,300,mut stream) {
+        let note = notes[i]
+        let .Ok(date) = try std.time.parse_date(note.modified) else { continue }
+        if std.time.days_from_civil(day) - std.time.days_from_civil(date) > 90 &&
+            rich(note.body,note.words) { candidates.push(i) }
+    }
+    if candidates.len() < 2 { return [] }
+    let names = named(notes,pick(candidates,2,mut stream))
+    let list = links(names,"\n- ")
+    [emit("metadata_driven_discovery",names,"These notes have high lexical diversity but haven't been touched in months:\n- $list\n\nThey might contain rich language and ideas that are gathering dust. Worth revisiting?")]
+}
+
+fn dated(title: str) -> bool {
+    if title.len() < 10 { return false }
+    for i in 0..10 {
+        if i == 4 || i == 7 {
+            if title.byte(i) != 45 { return false }
+        } else if !std.text.is_ascii_digit(title.byte(i)) { return false }
+    }
+    true
+}
+
+fn develop(notes: Vec<rotefabrik.notes.Note>, eligible: Vec<u64>, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> {
+    let all: Vec<rotefabrik.sdk.Suggestion> = []
+    for i in eligible {
+        let note = notes[i]
+        if note.words <= 50 || !note.date.is_empty() || note.title.ends_with("?") || dated(note.title) { continue }
+        let letter = false
+        for c in note.title.chars() {
+            if std.text.is_alphabetic(c) { letter = true; break }
+        }
+        if !letter { continue }
+        let title = "“${note.title}”"
+        let frames = ["How does $title work?", "What if $title is wrong?", "When does $title not apply?",
+            "Who benefits from $title?", "What question is $title an answer to?"]
+        let question = frames[rotefabrik.rng.sample(mut stream,5,1)[0]]
+        let text = "What if you reframed [[${note.link_text}]] as a question: \"$question\""
+        all.push(emit("question_generator",[note.link_text.clone()],text))
+    }
+    let result: Vec<rotefabrik.sdk.Suggestion> = []
+    for j in rotefabrik.rng.sample(mut stream,all.len(),3) { result.push(all[j].clone()) }
+    result
+}
+
+fn stubs(notes: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> {
+    let candidates: Vec<u64> = []
+    for i in g.eligible {
+        let count = g.incoming[i].len()
+        if (notes[i].words < 50 && count >= 1) || (notes[i].words < 100 && count >= 5) { candidates.push(i) }
+    }
+    let permutation = pick(candidates,candidates.len(),mut stream)
+    let order: Vec<u64> = [i for i in 0..permutation.len()]
+    order.sort_by { a,b =>
+        let rank = g.incoming[permutation[b]].len().cmp(g.incoming[permutation[a]].len())
+        if rank == .Equal { a.cmp(b) } else { rank }
+    }
+    let results: Vec<rotefabrik.sdk.Suggestion> = []
+    for pos in order {
+        if results.len() == 3 { break }
+        let i = permutation[pos]
+        let name = notes[i].link_text
+        let count = g.incoming[i].len()
+        let words = notes[i].words
+        let label = if words == 1 { "word" } else { "words" }
+        let linkers = if count == 1 { "1 note links" } else { "$count notes link" }
+        let tail = if count >= 5 {
+            "Is its brevity intentional, a hinge that works because it is short, or a placeholder waiting to grow?"
+        } else { "Is it a seed waiting to grow, or finished as it is?" }
+        let text = "[[$name]] has only $words $label, but $linkers to it. $tail"
+        results.push(emit("stub_expander",[name.clone()],text))
+    }
+    results
+}
+
+fn structure(note: rotefabrik.notes.Note) -> str {
+    let lists = 0u64
+    let tasks = 0u64
+    let headings = 0u64
+    for line in note.body.split("\n") {
+        let level = 0u64
+        while level < line.len() && line.byte(level) == 35 { level += 1 }
+        if level > 0 && level <= 6 && level < line.len() && std.text.is_ascii_space(line.byte(level)) {
+            headings += 1
+        }
+        let s = line.trim()
+        let b = rotefabrik.harvest.bullet(s)
+        if b == 0 || s.byte(b-2) == 41 { continue }
+        lists += 1
+        if b == 2 {
+            let after = s[b..s.len()].trim()
+            if after.starts_with("[ ]") || after.starts_with("[x]") || after.starts_with("[X]") { tasks += 1 }
+        }
+    }
+    let fences = (note.body.split("```").len()-1) / 2
+    let n = std.num.max(100u64,note.words)
+    if 100*tasks > 2*n { "task-oriented" }
+    else if 100*lists > 5*n { "list-heavy" }
+    else if 200*fences > std.num.max(200u64,note.words) { "code-heavy" }
+    else if headings < 2 && lists < 3 { "prose-heavy" }
+    else { "mixed" }
+}
+
+fn diversity(notes: Vec<rotefabrik.notes.Note>, eligible: Vec<u64>, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> {
+    let latest = recent(notes,eligible,8,true)
+    if latest.len() < 5 { return [] }
+    let kinds: Vec<str> = []
+    let unique: Set<str> = Set.new()
+    for i in latest {
+        let kind = structure(notes[i])
+        let _ = unique.insert(kind.clone())
+        if unique.len() > 2 { return [] }
+        kinds.push(move kind)
+    }
+    let major = ""
+    let count = 0u64
+    for kind in unique.items() {
+        let matches = 0u64
+        for k in kinds { if k == kind { matches += 1 } }
+        if matches > count { count = matches; major = kind.clone() }
+    }
+    if 10*count < 7*latest.len() { return [] }
+    let choices: Vec<u64> = []
+    for i in pick(eligible,50,mut stream) {
+        let kind = structure(notes[i])
+        if kind != major && kind != "mixed" { choices.push(i) }
+    }
+    if choices.is_empty() { return [] }
+    let note = notes[pick(choices,1,mut stream)[0]]
+    let text = "Your last ${latest.len()} notes are structurally similar ($count are $major). \n\n[[${note.link_text}]] has a different structure (${structure(note)}). What if you tried that style again?"
+    [emit("structure_diversity_checker",[note.link_text.clone()],text)]
+}
+
+pub fn one(id: str, notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
+    day: std.time.Date, mut stream: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> {
+    if id == "metadata_driven_discovery" { return buried(notes,graph.eligible,day,mut stream) }
+    if id == "question_generator" { return develop(notes,graph.eligible,mut stream) }
+    if id == "self_and_other" { return pronouns(notes,graph.eligible,mut stream) }
+    if id == "structure_diversity_checker" { return diversity(notes,graph.eligible,mut stream) }
+    if id == "stub_expander" { return stubs(notes,graph,mut stream) }
+    if id == "voice_absence" { return absence(notes,graph.eligible,mut stream) }
+    []
+}
