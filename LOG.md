@@ -133,3 +133,5 @@ RF-204 claimed by storage from 9110ef9 on rf/204-temporal. Own temporal*.blood, 
 RF-207 claimed by coordinator from 68894b6 on rf/207-paths. Own paths*.blood, matching fixtures and verification scripts. Check in at first green example or 30 minutes.
 
 RF-208 claimed by inference from f48dff6 on rf/208-season. Own season*.blood, matching fixtures and verification scripts. Check in at first green example or 30 minutes.
+
+RF-209 claimed by plugins from bb19118 on rf/209-thinking. Own thinking*.blood, matching fixtures and verification scripts. Check in at first green example or 30 minutes.
