@@ -11,7 +11,11 @@ let nearest = index.nearest(0, 10)?
 
 Pass a complete sync snapshot to refresh. The returned vectors match its order. The example assumes at least one note. Use the graph's eligible IDs to select rows for a user-facing index, keeping their original path order. Raw snapshots are accepted too. Templates remain in storage. Each row has 384 semantic components weighted by 0.9 and three calendar components weighted by 0.1. These are age in days divided by 365 and the sine of the creation and session day of year, each using a 365-day cycle.
 
-`time_notes.populate` resolves virtual entry days, declared creation dates, dated filenames and then the earliest available modification or inode change time, including declared modification. Modification falls back to file mtime. File times and RFC 3339 offsets resolve in UTC. This API operates on the parser's available date fields. It does not read birth time or retain an earlier estimated creation day across edits to an undated file. Always pass a fresh sync result to populate. Source fingerprints still describe content and parser settings.
+`time_notes.populate` resolves virtual entry days, declared creation dates and dated filenames. For a physical note without a declared date, RoteFabrik estimates its creation time from the earliest of the modification time, inode change time and declared modification date. File times and RFC 3339 offsets resolve in UTC. Modification falls back to the file mtime. RoteFabrik does not consult platform birth time.
+
+Each successful sync stores the creation day and microseconds since midnight alongside the index. An edit or a touch can lower an estimate but cannot move it later. A declaration replaces the stored instant even when it moves later. If the declaration disappears, the estimate retains the earlier of that instant and the new evidence. A committed deletion or conversion to dated entries clears the physical origin. A failed sync leaves it intact. Existing databases begin recording origins on their first sync with this version. Earlier estimates absent from the database cannot be recovered.
+
+Always pass a fresh raw sync result to populate. Raw projections and lexical cohorts still use dates declared in the source. Calendar vector construction uses the same stored origin as date-based suggestions. Source fingerprints describe content and parser settings, so a touch may update a creation estimate without a reparse.
 
 ## Persistence
 

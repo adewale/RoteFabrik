@@ -45,39 +45,79 @@ priv fn clock_part(text: str) -> i64 {
     0
 }
 
-priv fn set_dates(mut note: rotefabrik.notes.Note, modified: std.time.Timestamp, changed: std.time.Timestamp) {
-    let modification = declared(note.modified)
-    note.modified_us = if modification.is_some() { clock_part(note.modified) } else { micros(modified) }
+priv fn creation(note: rotefabrik.notes.Note, modified: std.time.Timestamp,
+    changed: std.time.Timestamp) -> storage.Creation {
     let earliest = if changed.ns != 0 && changed.ns < modified.ns { changed } else { modified }
     let estimate = std.time.utc(earliest).date
-    note.created_us = micros(earliest)
-    if modification is .Some(d) && (d < estimate || (d == estimate && note.modified_us < note.created_us)) {
-        estimate = d
-        note.created_us = note.modified_us
-    }
+    let at = micros(earliest)
+    let explicit = true
     if iso(note.date) is .Some(d) {
         estimate = d
-        note.created_us = 0
+        at = 0
     } else if declared(note.created) is .Some(d) {
         estimate = d
-        note.created_us = clock_part(note.created)
+        at = clock_part(note.created)
     } else if dated_name(note.source) is .Some(d) {
         estimate = d
-        note.created_us = 0
+        at = 0
+    } else {
+        explicit = false
+        if declared(note.modified) is .Some(d) {
+            let clock = clock_part(note.modified)
+            if d < estimate || (d == estimate && clock < at) { estimate = d; at = clock }
+        }
     }
-    note.created = std.time.format_date(estimate)
+    let instant = storage.Origin { day:std.time.format_date(estimate), micros:at }
+    storage.Creation { instant, declared:explicit }
+}
+
+priv fn set_dates(mut note: rotefabrik.notes.Note, modified: std.time.Timestamp, changed: std.time.Timestamp,
+    saved: Option<storage.Origin> = .None) {
+    let modification = declared(note.modified)
+    let observation = creation(note,modified,changed)
+    let origin = if !observation.declared && saved is .Some(prior) { prior.clone() }
+        else { move observation.instant }
+    note.created = move origin.day
+    note.created_us = origin.micros
+    note.modified_us = if modification.is_some() { clock_part(note.modified) } else { micros(modified) }
     note.modified = std.time.format_date(modification ?? std.time.utc(modified).date)
 }
 
-/// Apply fresh file times to a raw note from the parser.
-pub fn apply(mut note: rotefabrik.notes.Note, file: std.sys.Stat) {
-    set_dates(mut note, file.modified, file.changed)
+pub struct Observations {
+    pub files: Map<str,std.sys.Stat>,
+    pub origins: Map<str,storage.Creation>,
+}
+
+/// Stage file times alongside the raw source scan, including touches whose
+/// content fingerprint did not change. Virtual entries have their own days.
+pub fn capture(root: str, notes: Vec<rotefabrik.notes.Note>) -> Observations
+    needs { std.sys.Fs } fails { std.sys.IoError } {
+    let result = Observations { files:Map.new(), origins:Map.new() }
+    for note in notes {
+        if note.path != note.source { continue }
+        let meta = std.sys.Fs.lstat(std.path.join(root,note.source))?
+        if !(meta.kind is .File) { fail std.sys.io(.WouldBlock,note.source) }
+        let _ = result.origins.insert(note.path.clone(),creation(note,meta.modified,meta.changed))
+        let _ = result.files.insert(note.source.clone(),meta)
+    }
+    result
+}
+
+/// Apply fresh modification times and a published physical creation instant.
+pub fn apply(mut note: rotefabrik.notes.Note, file: std.sys.Stat, saved: Option<storage.Origin> = .None) {
+    set_dates(mut note, file.modified, file.changed, saved)
 }
 
 /// Resolve dates after sync. Always start with raw notes from that snapshot
 /// so a cached parser projection never freezes an estimated timestamp.
 pub fn populate(root: str, mut notes: Vec<rotefabrik.notes.Note>)
-    needs { std.sys.Fs } fails { std.sys.IoError } {
+    needs { std.sys.Fs } fails { std.sys.IoError, bsqlite.Error } {
+    let dir = rotefabrik.sync.managed_dir(root)?
+    let .Some(lease) = std.sys.Fs.try_lock_path("$dir/sync")? else { fail std.sys.io(.WouldBlock,dir) }
+    defer std.sys.Fs.Lock.release(move lease)
+    let store = storage.Store.open(dir)?
+    defer storage.Store.close(move store)
+    let origins = store.origins()?
     let files: Map<str, std.sys.Stat> = Map.new()
     for path in rotefabrik.notes.paths(root)? {
         let meta = std.sys.Fs.lstat(std.path.join(root, path))?
@@ -86,7 +126,8 @@ pub fn populate(root: str, mut notes: Vec<rotefabrik.notes.Note>)
     }
     for note in mut notes {
         let .Some(meta) = files.get_view(note.source) else { fail std.sys.io(.WouldBlock, note.source) }
-        apply(mut note, meta)
+        let saved = origins.lookup(note.path)
+        apply(mut note, meta, saved)
     }
 }
 

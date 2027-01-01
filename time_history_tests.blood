@@ -1,0 +1,136 @@
+namespace rotefabrik.time_notes
+
+priv fn stamp(path: str, seconds: i64, nanos: i64 = 0) needs { std.os.Libc } fails { std.os.Errno } {
+    let t = std.os.Timespec { sec:seconds, nsec:nanos }
+    std.os.utimens(path,std.os.FileTimes { access:t, modified:t },0)?
+}
+
+@tag("native")
+test "physical creation survives a later edit and a touch while modification follows the file" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.os.Libc } {
+        let tmp = std.r#test.TempDir.with_prefix("rf-origin")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        let a = "$root/A.md"
+        let b = "$root/B.md"
+        for path in [a.clone(),b.clone()] {
+            std.sys.write_text(path,"First draft.")?
+            stamp(path,1704067200,123456000)?
+        }
+        let first = rotefabrik.sync.refresh(root)?
+        assert first.notes.len() == 2 && first.notes[0].created.is_empty()
+        populate(root,mut first.notes)?
+        assert first.notes[0].created == "2024-01-01"
+        std.sys.write_text(a,"Revised.")?
+        for path in [a.clone(),b.clone()] { stamp(path,1735689600)? }
+        let edited = rotefabrik.sync.refresh(root)?
+        assert edited.notes == rotefabrik.notes.read(root)?
+        populate(root,mut edited.notes)?
+        for n in edited.notes {
+            assert n.modified == "2025-01-01" && n.modified_us == 0
+            assert n.created == "2024-01-01" && n.created_us == 123456
+        }
+    }
+}
+
+@tag("native")
+test "a corrected date wins, estimates retain it and an earlier edit lowers the bound" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.os.Libc } {
+        let tmp = std.r#test.TempDir.with_prefix("rf-date")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        let path = "$root/Idea.md"
+        std.sys.write_text(path,"---\ncreated: 2019-01-01\n---\nA")?
+        let _ = rotefabrik.sync.refresh(root)?
+        std.sys.write_text(path,"---\ncreated: 2022-05-17T11:00:00Z\nupdated: 2021-01-01\n---\nA")?
+        let correction = rotefabrik.sync.refresh(root)?
+        populate(root,mut correction.notes)?
+        assert correction.notes[0].created == "2022-05-17" && correction.notes[0].created_us == 39600000000
+        assert correction.notes[0].modified == "2021-01-01"
+        std.sys.write_text(path,"No dates")?
+        stamp(path,1735689600)?
+        let stripped = rotefabrik.sync.refresh(root)?
+        populate(root,mut stripped.notes)?
+        assert stripped.notes[0].created == "2022-05-17" && stripped.notes[0].created_us == 39600000000
+        stamp(path,1652781600)?
+        let lower = rotefabrik.sync.refresh(root)?
+        populate(root,mut lower.notes)?
+        assert lower.notes[0].created == "2022-05-17" && lower.notes[0].created_us == 36000000000
+        std.sys.write_text(path,"---\nmodified: 2018-02-03\n---\nB")?
+        let early = rotefabrik.sync.refresh(root)?
+        populate(root,mut early.notes)?
+        assert early.notes[0].created == "2018-02-03" && early.notes[0].modified == "2018-02-03"
+    }
+}
+
+@tag("native")
+test "only committed deletions or conversion to a journal release the old physical origin" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.os.Libc } {
+        let tmp = std.r#test.TempDir.with_prefix("rf-release")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        let file = "$root/Notebook.md"
+        std.sys.write_text(file,"---\ncreated: 2000-01-01\n---\nOld")?
+        let _ = rotefabrik.sync.refresh(root)?
+        std.sys.Fs.remove(file)?
+        std.sys.Fs.write("$root/z.md",[0xffu8])?
+        let failed: Option<rotefabrik.sync.Snapshot> = try rotefabrik.sync.refresh(root)
+        assert failed.is_none()
+        std.sys.Fs.remove("$root/z.md")?
+        std.sys.write_text(file,"Revised")?
+        stamp(file,1704067200)?
+        let resumed = rotefabrik.sync.refresh(root)?
+        populate(root,mut resumed.notes)?
+        assert resumed.notes[0].created == "2000-01-01"
+        std.sys.Fs.remove(file)?
+        let _ = rotefabrik.sync.refresh(root)?
+        std.sys.write_text(file,"New")?
+        stamp(file,1704067200)?
+        let fresh = rotefabrik.sync.refresh(root)?
+        populate(root,mut fresh.notes)?
+        assert fresh.notes[0].created == "2024-01-01"
+        std.sys.write_text(file,"## 2022-08-01\nWater\n## 2022-08-02\nLeaves")?
+        let split = rotefabrik.sync.refresh(root)?
+        populate(root,mut split.notes)?
+        assert split.notes.len() == 2 && split.notes[0].created == "2022-08-01"
+        std.sys.write_text(file,"New physical note")?
+        stamp(file,1735689600)?
+        let flat = rotefabrik.sync.refresh(root)?
+        populate(root,mut flat.notes)?
+        assert flat.notes[0].created == "2025-01-01"
+    }
+}
+
+@tag("native")
+test "late failure saving origins rolls back the note replacement and earlier origins" {
+    provide { std.sys.MemFs } {
+        let store = storage.Store.open("/managed")?
+        defer storage.Store.close(move store)
+        let first: Map<str,storage.Creation> = Map.new()
+        for path in ["A.md","B.md"] {
+            let instant = storage.Origin {day:"2024-01-01",micros:0}
+            let _ = first.insert(path.clone(),storage.Creation { instant, declared:false })
+        }
+        let changes: Vec<storage.Change> = []
+        for path in first.keys_view() {
+            let row = storage.Projection {path:path.clone(),body:"before",metadata:"{}"}
+            changes.push(storage.Change {source:path.clone(),fingerprint:"original",rows:[row]})
+        }
+        store.publish_with_origins(Map.new(),changes.view_of(),[],first)?
+        let second = first.clone()
+        let _ = second.insert("A.md",storage.Creation {
+            instant:storage.Origin {day:"2021-01-01",micros:0},declared:true
+        })
+        let _ = second.insert("B.md",storage.Creation {
+            instant:storage.Origin {day:"2022-01-01",micros:86400000000},declared:true
+        })
+        let before = store.fingerprints()?
+        changes[0].rows[0].body = "after"
+        changes[0].fingerprint = "edited"
+        let failed = try store.publish_with_origins(before,changes.view_of(),[],second)
+        assert failed is .Err(.Constraint)
+        assert store.body("A.md")? == .Some("before")
+        let old = store.origins()?
+        assert old.get("A.md")?.day == "2024-01-01"
+    }
+}

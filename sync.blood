@@ -120,11 +120,18 @@ fn refresh_locked(root: str, dir: str, directory: std.sys.Stat, dates: rotefabri
         if !observed.contains(path) { removed.push(path.clone()) }
     }
 
+    let times = rotefabrik.time_notes.capture(root,notes)?
     // Recheck observed bytes and membership before publishing deletion decisions.
     if sources != rotefabrik.notes.paths(root)? { fail std.sys.io(.WouldBlock, root) }
     for source in sources {
         let path = std.path.join(root, source)
         let raw = std.sys.Fs.read_regular_bounded_nofollow(path, 16777216)?
+        if times.files.get_view(source) is .Some(was) {
+            let now = std.sys.Fs.lstat(path)?
+            if now.file_id() != was.file_id() || now.modified != was.modified || now.changed != was.changed {
+                fail std.sys.io(.WouldBlock, path)
+            }
+        }
         if observed.lookup(source) != .Some(policy_fingerprint(raw, source, dates)) {
             fail std.sys.io(.WouldBlock, path)
         }
@@ -133,7 +140,7 @@ fn refresh_locked(root: str, dir: str, directory: std.sys.Stat, dates: rotefabri
     if !(current.kind is .Dir) || current.file_id() != directory.file_id() {
         fail std.sys.io(.WouldBlock, dir)
     }
-    store.publish(before, changes.view_of(), removed.view_of())?
+    store.publish_with_origins(before, changes.view_of(), removed.view_of(), times.origins)?
     notes.sort_by { a, b => a.path.cmp(b.path) }
     Snapshot { notes, changed: changes.len(), removed: removed.len(),
         unchanged: sources.len() - changes.len() }
