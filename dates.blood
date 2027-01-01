@@ -1,0 +1,53 @@
+namespace rotefabrik.notes
+
+priv fn digit_string(s: str) -> bool {
+    if s.is_empty() { return false }
+    for i in 0..s.len() { if !std.text.is_ascii_digit(s.byte(i)) { return false } }
+    true
+}
+
+priv fn padded(s: str) -> str {
+    if s.len() == 1 { "0$s" } else { s.clone() }
+}
+
+priv fn iso(y: str, m: str, d: str) -> str {
+    if y.len() != 4 || y == "0000" || m.len() != 2 || d.len() != 2 { return "" }
+    let value = "$y-$m-$d"
+    let parsed: Option<std.time.Date> = try std.time.parse_date(value)
+    if parsed.is_some() { value } else { "" }
+}
+
+// Empty means this heading is ordinary prose. Retain the original spelling
+// separately for Obsidian links, even when merging headings with the same date.
+pub fn heading_date(text: str) -> str {
+    let s = std.text.ascii_lower_str(text.trim())
+    if s.len() == 19 && s.byte(10) == 116 && s.byte(13) == 58 && s.byte(16) == 58 {
+        if !s.is_char_boundary(11) || !s.is_char_boundary(17) { return "" }
+        if digit_string(s[11..13]) && digit_string(s[14..16]) && digit_string(s[17..19]) {
+            return heading_date(s[0..10])
+        }
+    }
+    if s.len() == 10 {
+        let a = s.split("-")
+        if a.len() == 3 { return iso(a[0], a[1], a[2]) }
+        let b = s.split("/")
+        if b.len() == 3 { return iso(b[2], b[0], b[1]) }
+        let c = s.split(".")
+        if c.len() == 3 { return iso(c[2], c[1], c[0]) }
+    }
+    let fields = std.text.split_whitespace(s)
+    let months = ["january", "february", "march", "april", "may", "june",
+                  "july", "august", "september", "october", "november", "december"]
+    let days: Vec<str> = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+    let start = if fields.len() == 4 { 1u64 } else { 0u64 }
+    if fields.len() != start + 3 { return "" }
+    if start == 1 && !days.contains(std.text.trim_bytes(fields[0], { c => c == 44 })) { return "" }
+    let reverse = start == 0 && digit_string(fields[0])
+    let year = if reverse { fields[0] } else { fields[start + 2] }
+    let month = if reverse { fields[1] } else { fields[start] }
+    let day = if reverse { fields[2].clone() } else { std.text.trim_bytes(fields[start+1], { c => c == 44 }) }
+    for i in 0..12 {
+        if month == months[i] { return iso(year, padded("${i+1}"), padded(day)) }
+    }
+    ""
+}

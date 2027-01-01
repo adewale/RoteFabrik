@@ -1,0 +1,47 @@
+namespace rotefabrik.notes
+
+test "YAML, body span, aliases, embeds, blocks, code and hashtags" {
+    let raw = "---\r\ntitle: Test\r\ntags: [A, B]\r\ncreated: 2024-01-01\r\n---\r\n# Body\n[[A#x|alias]] ![[B#^part]] #A #c/d #123\n`[[hidden]] #bad`\n~~~\n[[no]]\n~~~\n    #skip"
+    let ns = parse("foo/Paper.md", raw)?
+    assert ns.len() == 1
+    let n = ns[0]
+    assert n.start_line == 6
+    assert n.title == "Test"
+    assert n.created == "2024-01-01"
+    assert n.link_text == "Paper|Test"
+    assert n.links.len() == 2
+    assert n.links[0].target == "A#x"
+    assert n.links[0].display == "alias"
+    assert n.links[1].embed
+    assert n.links[1].block == "part"
+    assert n.links[1].target == "B"
+    let want: Vec<str> = ["A", "B", "c/d"]
+    assert n.tags == want
+}
+
+test "date collection merges duplicates and preserves source formatting" {
+    let rows = parse("d/J.md", "---\ntags:\n - hi\n - 日\n---\n## June 1, 2024\n    code  \n\n## 2024-05-30\nA\n~~~\n## 2024-01-01\n~~~\n## 2024-06-01\nB\n")?
+    assert rows.len() == 2
+    assert rows[0].date == "2024-05-30"
+    assert rows[1].link_text == "d/J#June 1, 2024"
+    assert rows[1].body == "    code  \n\nB"
+    assert rows[1].start_line == 6
+    assert rows[1].tags.len() == 2
+    assert rows[1].path == "d/J.md/2024-06-01"
+}
+
+test "malformed frontmatter is ordinary Markdown" {
+    for raw in ["---\nx: [\n---\nNote", "---\ntags: &a [a]\ny: *a\n---\nbody", ""] {
+        let rows = parse("Blank.md", raw)?
+        assert rows[0].body == raw
+        assert rows[0].title == "Blank"
+    }
+}
+
+test "unclosed fence ignores arbitrary suffix links" (seed: u64, mut t: std.Tape) {
+    let body = "[[visible]]\n```example\n"
+    for _ in 0..t.pick(9) { body.push("[[hidden]] #tag\n") }
+    let rows = parse("x.md", body)?
+    assert rows[0].links.len() == 1
+    assert rows[0].tags.is_empty()
+}

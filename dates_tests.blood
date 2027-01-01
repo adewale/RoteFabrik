@@ -1,0 +1,11 @@
+namespace rotefabrik.notes
+
+test "calendar dates and journal heading formats" {
+    for h in ["2024-02-29", "02/29/2024", "29.02.2024", "Thursday, February 29, 2024",
+              "February 29 2024", "2024 February 29", "2024-02-29T11:05:00"] {
+        assert heading_date(h) == "2024-02-29"
+    }
+    for h in ["", "2023-02-29", "01.13.2025", "February 31 2024", "February 🎈 2024"] {
+        assert heading_date(h) == ""
+    }
+}
