@@ -41,7 +41,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-207 | done | coordinator | RF-120,RF-100 | Replay bridge hunter, method scrambler, pattern finder and creative collision. |
 | RF-208 | done | inference | RF-120 | Verify seasonal patterns, temporal clustering and recent focus geists. |
 | RF-209 | done | plugins | RF-120 | Verify assumption challenger, scale shifter and concept drift. |
-| RF-210 | review | coordinator | RF-170,RF-180,RF-190,RF-200,RF-201,RF-202,RF-203,RF-204,RF-205,RF-206,RF-207,RF-208,RF-209 | Split geists by family and verify per-geist outputs, errors and abstentions across all 42 code geists. |
+| RF-210 | done | coordinator | RF-170,RF-180,RF-190,RF-200,RF-201,RF-202,RF-203,RF-204,RF-205,RF-206,RF-207,RF-208,RF-209 | Split geists by family and verify per-geist outputs, errors and abstentions across all 42 code geists. |
 | RF-221 | done | storage | RF-140 | Import date-keyed suggestions from a copied GeistFabrik history without modifying it. Verify duplicate and conflict handling. |
 | RF-222 | done | plugins | RF-145 | Parse and validate vault settings for selection, count and exclusions. |
 | RF-211 | done | inference | RF-120 | Measure and improve MiniLM throughput. Preserve embedding, threshold, cluster and ranking parity. |
@@ -50,8 +50,8 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-212 | done | inference | RF-120 | Reconcile the Mara HDBSCAN partition and abstention under the current reference release. |
 | RF-225 | done | coordinator | RF-120 | Bound session vector retention and preserve a replayed historical date. |
 | RF-226 | done | coordinator | RF-140 | Confirm history shadowing invariants and unsafe witness using EveryState. |
-| RF-213 | review | coordinator | RF-150 | Replay captured directory enumeration order on tmpfs and workspace filesystems, with fixed outputs. |
-| RF-220 | todo | - | RF-140,RF-210,RF-212,RF-213,RF-221,RF-222,RF-223,RF-224,RF-225,RF-226 | Check full CLI, config, validation, statistics, session diff, journal replay, history import and extension migration. |
+| RF-213 | done | coordinator | RF-150 | Replay captured directory enumeration order on tmpfs and workspace filesystems, with fixed outputs. |
+| RF-220 | active | coordinator | RF-140,RF-210,RF-212,RF-213,RF-221,RF-222,RF-223,RF-224,RF-225,RF-226 | Check full CLI, config, validation, statistics, session diff, journal replay, history import and extension migration. |
 | RF-230 | todo | - | RF-220,RF-211 | Release candidate passes offline install, copy-only migration, audit replay, benchmarks and platform matrix. |
 
 ## First integration goal

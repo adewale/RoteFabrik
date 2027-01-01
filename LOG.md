@@ -216,3 +216,9 @@ RF-221 through RF-225. Six native imports included a populated v15 database, che
 RF-213 claimed by coordinator from 6faf401 on rf/213-discovery. Own tools/stage-sample tools/check-compat fixtures/invocations/*.order and manifest. Check in at first green example or 30 minutes.
 
 RF-213 in review at 20acf97. Preserve the raw reference filesystem input. Two staging checks on tmpfs and overlayfs matched the captured directory listings and every source. Independent replay on the reference filesystem matched all six sessions and three warm repetitions.
+
+RF-213. Both flat file manifests matched the independently captured order on Linux tmpfs and overlayfs, with no output rewriting or ordering relaxation.
+
+RF-210 verification on a56fb01. Combined current release trial passed all 45 IDs, all 66 raw and 15 default suggestions, three warm repeats, summary counts, unchanged source files, compiled peer isolation and copied v15 import. The prior integrated executable and EveryState gates also passed after resuming at the supported seed flag.
+
+RF-220 claimed by coordinator from a56fb01 on rf/220-cli. Own CLI, peers, pipeline, semantic task-pool wiring and operator docs. Integrate the tested detached trial and finalize import and retention switches.. Check in at first green example or 30 minutes.
