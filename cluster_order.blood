@@ -1,10 +1,10 @@
 namespace rotefabrik.clusters
 
-// Bitonic ranking for short feature lists. Keep equal scores in place
-// at each comparator. Reverse ascending indices to pick high scores first.
-priv fn rank_terms(items: Vec<Term>, keep: u64) -> Vec<Term> {
+// Ascending indices with NumPy's short-array bitonic comparator order.
+// Each comparator preserves a tie, but other swaps can reorder equals.
+priv fn bitonic_order(scores: [f64]) -> Vec<u64> {
     let n = 1u64
-    while n < items.len() { n *= 2 }
+    while n < scores.len() { n *= 2 }
     let order: Vec<u64> = []
     for i in 0..n { order.push(i) }
     let size = 2u64
@@ -18,7 +18,7 @@ priv fn rank_terms(items: Vec<Term>, keep: u64) -> Vec<Term> {
                     let j = if span == size { base + span - 1 - offset } else { i + span/2 }
                     let a = order[i]
                     let b = order[j]
-                    if b < items.len() && (a >= items.len() || items[a].score > items[b].score) {
+                    if b < scores.len() && (a >= scores.len() || scores[a] > scores[b]) {
                         order[i] = b
                         order[j] = a
                     }
@@ -29,6 +29,13 @@ priv fn rank_terms(items: Vec<Term>, keep: u64) -> Vec<Term> {
         }
         size *= 2
     }
+    order.truncate(scores.len())
+    order
+}
+
+priv fn rank_terms(items: Vec<Term>, keep: u64) -> Vec<Term> {
+    let scores: Vec<f64> = [item.score for item in items]
+    let order = bitonic_order(scores)
     let result: Vec<Term> = []
     for i in 0..std.num.min(keep, items.len()) { result.push(items[order[items.len()-1-i]].clone()) }
     result

@@ -69,11 +69,11 @@ priv fn linkage(v: Vec<Vec<f32>>, d: u64) -> Vec<Edge> {
         edges.push(Edge { a: current, b: chosen, distance: reach[chosen] })
         current = chosen
     }
-    edges.sort_by { a, b =>
-        if a.distance < b.distance { .Less }
-        else if a.distance > b.distance { .Greater } else { .Equal }
-    }
-    edges
+    // sklearn orders this path by np.argsort(distance). A stable sort
+    // can promote a tied noise row into a minimum-sized cluster.
+    let distances: Vec<f64> = [edge.distance for edge in edges]
+    let sorted: Vec<Edge> = [edges[i] for i in bitonic_order(distances)]
+    sorted
 }
 
 priv fn find(mut parent: [u64], start: u64) -> u64 {
@@ -161,7 +161,7 @@ priv fn condense(nodes: Vec<Node>, minimum: u64) -> Vec<i64> {
     output
 }
 
-/// HDBSCAN on the semantic prefix. Input order breaks equal-distance ties.
+/// HDBSCAN on the semantic prefix. Input order breaks Prim selection ties.
 /// Negative labels denote noise. Population order is unchanged.
 pub fn partition(vectors: Vec<Vec<f32>>, minimum: u64 = 5) -> Vec<i64> fails { Invalid } {
     if minimum < 2 { fail .Size }
