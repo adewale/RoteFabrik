@@ -121,3 +121,5 @@ RF-150 in review at 4b3c1a8. Plugin reviewer confirmed guide and raw path. Relea
 RF-206 may work concurrently with RF-201 using its pinned scanner candidate d662423 as an integration dependency. RF-210 still requires both to pass the combined suite.
 
 RF-206 claimed by plugins from cd6ee4d on rf/206-metadata. Own metadata*.blood, fixtures/metadata, docs/metadata.md and tools/check-metadata. Check in at first green example or 30 minutes.
+
+During the concurrent RF-150 rerun the VM decoded two 64 KiB YAML cases more slowly than the default 30-second test budget. Same assertions and inputs retained with a 120-second VM test budget scoped to that case. Shipped deadlines are unchanged.
