@@ -66,19 +66,22 @@ priv fn project(x: [f32], kernel: [f32], bias: [f32], mut out: [f32]) {
                     d1 = std.simd.f32x8.fma(v, d, d1)
                     d2 = std.simd.f32x8.fma(z, d, d2)
                 }
+                let sum0 = reduce_columns(a0, b0, c0, d0, bias[j])
+                let sum1 = reduce_columns(a1, b1, c1, d1, bias[j+1])
+                let sum2 = reduce_columns(a2, b2, c2, d2, bias[j+2])
                 let dest = i * width + j
-                out[dest] = std.simd.f32x8.reduce_add(a0) + bias[j]
-                out[dest+1] = std.simd.f32x8.reduce_add(a1) + bias[j+1]
-                out[dest+2] = std.simd.f32x8.reduce_add(a2) + bias[j+2]
-                out[dest+width] = std.simd.f32x8.reduce_add(b0) + bias[j]
-                out[dest+width+1] = std.simd.f32x8.reduce_add(b1) + bias[j+1]
-                out[dest+width+2] = std.simd.f32x8.reduce_add(b2) + bias[j+2]
-                out[dest+2*width] = std.simd.f32x8.reduce_add(c0) + bias[j]
-                out[dest+2*width+1] = std.simd.f32x8.reduce_add(c1) + bias[j+1]
-                out[dest+2*width+2] = std.simd.f32x8.reduce_add(c2) + bias[j+2]
-                out[dest+3*width] = std.simd.f32x8.reduce_add(d0) + bias[j]
-                out[dest+3*width+1] = std.simd.f32x8.reduce_add(d1) + bias[j+1]
-                out[dest+3*width+2] = std.simd.f32x8.reduce_add(d2) + bias[j+2]
+                out[dest] = sum0[0]
+                out[dest+1] = sum1[0]
+                out[dest+2] = sum2[0]
+                out[dest+width] = sum0[1]
+                out[dest+width+1] = sum1[1]
+                out[dest+width+2] = sum2[1]
+                out[dest+2*width] = sum0[2]
+                out[dest+2*width+1] = sum1[2]
+                out[dest+2*width+2] = sum2[2]
+                out[dest+3*width] = sum0[3]
+                out[dest+3*width+1] = sum1[3]
+                out[dest+3*width+2] = sum2[3]
                 j += 3
             }
             // Reuse the four-row path for a short tail. The final tile
@@ -92,6 +95,25 @@ priv fn project(x: [f32], kernel: [f32], bias: [f32], mut out: [f32]) {
             project_tail(x, kernel, bias, mut out, row, limit, cols)
         }
     }
+}
+
+// Transpose the four independent token sums into SIMD lanes. The lane
+// order within each dot stays 0 through 7, with bias added only at the end.
+// Fixed indices let the compiler lower this to shuffles and packed adds.
+priv fn reduce_columns(v0: simd<f32, 8>, v1: simd<f32, 8>, v2: simd<f32, 8>, v3: simd<f32, 8>, bias: f32) -> [f32; 4] {
+    let a = std.simd.f32x8.to_array(v0)
+    let b = std.simd.f32x8.to_array(v1)
+    let c = std.simd.f32x8.to_array(v2)
+    let d = std.simd.f32x8.to_array(v3)
+    let sum = std.simd.f32x4.from_array([a[0], b[0], c[0], d[0]])
+    sum = std.simd.f32x4.add(sum, std.simd.f32x4.from_array([a[1], b[1], c[1], d[1]]))
+    sum = std.simd.f32x4.add(sum, std.simd.f32x4.from_array([a[2], b[2], c[2], d[2]]))
+    sum = std.simd.f32x4.add(sum, std.simd.f32x4.from_array([a[3], b[3], c[3], d[3]]))
+    sum = std.simd.f32x4.add(sum, std.simd.f32x4.from_array([a[4], b[4], c[4], d[4]]))
+    sum = std.simd.f32x4.add(sum, std.simd.f32x4.from_array([a[5], b[5], c[5], d[5]]))
+    sum = std.simd.f32x4.add(sum, std.simd.f32x4.from_array([a[6], b[6], c[6], d[6]]))
+    sum = std.simd.f32x4.add(sum, std.simd.f32x4.from_array([a[7], b[7], c[7], d[7]]))
+    std.simd.f32x4.to_array(std.simd.f32x4.add(sum, std.simd.f32x4.splat(bias)))
 }
 
 priv fn project_tail(x: [f32], kernel: [f32], bias: [f32], mut out: [f32], i: u64, first: u64, cols: u64) {
