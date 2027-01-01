@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Exercise one installed CLI in isolation. No second engine is needed.
+set -euo pipefail
+if [[ $# != 1 || ! -x $1 ]]; then
+    echo 'usage: tools/check-nested /path/to/rf-or-gf' >&2
+    exit 2
+fi
+cli=$1
+export TZ=UTC LC_ALL=C.UTF-8
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+vault="$scratch/vault"
+mkdir -p "$vault/.obsidian"
+for side in A B; do
+    mkdir -p "$vault/$side/child/grand"
+    for note in "$side/$side" "$side/child/${side}Child" "$side/child/grand/${side}Grand"; do
+        printf '%s\n' '---' 'created: 2023-02-28' 'modified: 2023-05-01' '---' \
+            "A record of ${note##*/}." > "$vault/$note.md"
+        touch -t 202305011200 "$vault/$note.md"
+    done
+done
+
+# GF ca5ffd26 vault.py discovers *.md via Path.rglob. CPython 3.12.14
+# _RecursiveWildcardSelector yields all siblings before exploring each
+# subtree. Only the sibling order depends on the host filesystem.
+sibling_order() {
+    perl -e 'opendir(my $d, shift) or die $!; print grep { /\A[AB]\z/ } readdir $d' "$vault"
+}
+order=$(sibling_order)
+case $order in
+    AB) first=A; second=B ;;
+    BA) first=B; second=A ;;
+    *) echo "Unexpected sibling listing $order" >&2; exit 2 ;;
+esac
+links="[[$first]], [[$second]], [[${first}Child]], [[${first}Grand]], [[${second}Child]], [[${second}Grand]]"
+cat > "$scratch/expected" <<END
+## creation_burst
+On 2023-02-28, you created 6 notes in one day: $links. What was special about that day?
+_Notes: ${links}_
+END
+
+"$cli" init "$vault" > "$scratch/init"
+"$cli" invoke "$vault" --date 2024-02-29 --geist creation_burst --no-filter > "$scratch/out"
+if [[ $(sibling_order) != "$order" ]]; then
+    echo 'Sibling order changed during the run' >&2
+    exit 2
+fi
+sed -n '/^## /,/^_Notes: /p' "$scratch/out" > "$scratch/actual"
+diff -u "$scratch/expected" "$scratch/actual"
+echo "Nested creation_burst text and all six citations matched ($order)."

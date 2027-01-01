@@ -1,7 +1,7 @@
 namespace rotefabrik.calendar
 
 // Blood's high-level directory listing sorts names. This prompt needs the
-// original inode iteration order for notes created on the same day.
+// original directory iteration order for notes created on the same day.
 fn raw_entries(path: str) -> Vec<str> needs { std.os.Libc } fails { std.os.Errno } {
     let fd = std.os.DirFd.open_dir_nofollow(path)?
     defer std.os.DirFd.close_quiet(move fd)
@@ -35,22 +35,34 @@ pub fn discovery(root: str, notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik
     -> Vec<u64> needs { std.sys.Fs, std.os.Libc } fails { std.sys.IoError } {
     let sources: Map<str,Vec<u64>> = Map.new()
     for i in graph.eligible { sources.push_entry(notes[i].source.clone(), i) }
-    let dirs: Vec<str> = [""]
+    // CPython 3.12 Path.rglob visits all siblings before descending into
+    // each subtree in turn. Keep the stack in sibling groups so a vault
+    // with A, B, A/X, A/X/Y and B/Z visits them in that order.
+    let siblings: Vec<str> = [""]
+    let pending: Vec<Vec<str>> = []
     let result: Vec<u64> = []
-    while !dirs.is_empty() {
-        let .Ok(dir) = try dirs.pop() else { break }
-        let children: Vec<str> = []
-        for entry in ordered(std.path.join(root, dir))? {
-            let path = if dir.is_empty() { entry.name.clone() } else { "$dir/${entry.name}" }
-            if entry.kind is .Dir {
-                if path != "_geistfabrik" && path != "_rotefabrik" && path != ".git" { children.push(path) }
-            } else if entry.kind is .File {
-                if sources.get_view(path) is .Some(indices) {
-                    for i in indices { result.push(i) }
+    while true {
+        let subtrees: Vec<Vec<str>> = []
+        for dir in siblings {
+            let children: Vec<str> = []
+            for entry in ordered(std.path.join(root, dir))? {
+                let path = if dir.is_empty() { entry.name.clone() } else { "$dir/${entry.name}" }
+                if entry.kind is .Dir {
+                    if path != "_geistfabrik" && path != "_rotefabrik" && path != ".git" { children.push(path) }
+                } else if entry.kind is .File {
+                    if sources.get_view(path) is .Some(indices) {
+                        for i in indices { result.push(i) }
+                    }
                 }
             }
+            if !children.is_empty() { subtrees.push(move children) }
         }
-        for i in 0..children.len() { dirs.push(children[children.len()-1-i].clone()) }
+        while !subtrees.is_empty() {
+            let .Ok(group) = try subtrees.pop() else { break }
+            pending.push(move group)
+        }
+        let .Ok(next) = try pending.pop() else { break }
+        siblings = move next
     }
     if result.len() != graph.eligible.len() { fail std.sys.io(.WouldBlock, root) }
     result
