@@ -455,3 +455,7 @@ The merged tree passed frozen check and lint (zero warnings), tools/check (190 V
 RF-306 claimed by coordinator from cd7da47 on `rf/306-macos-arm`. Own `tools/`, `benchmarks/portability/` and `docs/portability.md`. The host is an Apple M2 Ultra on macOS 27.0.1 with Apple Clang 21, Blood 0.0.30 and EveryState 0.4.14. Next check-in after the first native build and `tools/check`. RF-307 holds the full macOS qualification.
 
 RF-306 entered review at aef7a7e. On native macOS ARM tools/check passed (190 VM tests, 249 native tests with one skip for the missing Mara v15 database, and 22 properties with 1,000 seeds each). The platform checks, semantic smoke test and five MiniLM checks also passed, with zero absolute error on the 21 reference embeddings. Only check scripts and the portability notes changed. The edited scripts have not been rerun on Linux. Next is an independent review.
+
+RF-306 rejected at aef7a7e. The reviewer reproduced every recorded pass but found six failing checks that the portability notes omitted. The task is active again. The repair ports the scripts instead of listing them as failures. Next check-in after a native Linux run of the edited scripts.
+
+RF-308 claimed by coordinator on `rf/308-symlink-message`, stacked on `rf/306-macos-arm`. Own `src/config/config.blood`, its tests and `src/cli/cli.blood`. The refusal itself stays. Next check-in after the focused tests.
