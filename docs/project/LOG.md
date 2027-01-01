@@ -443,3 +443,5 @@ RF-304 entered review at 032b9d3. Ran the sampler example and the failed and cor
 RF-304 completed after independent review of 032b9d3 and clarification of the fixture verdict in 0df56fc. The guide covers extracting one operation, preserving caller state and cache behavior, and checking what users receive. Verified the seven sampler tests and the reordered control, the benchmark examples and the 24 versus 25 producing generators across the 15 recorded pairs. The local suite, release rebuild, README checks, AVX-512 layout controls and frozen Blood checks passed. Only documentation changed. No release was published.
 
 RF-305 claimed by coordinator from f088af1 on `rf/305-encoder-stress`. Own `verification/encoder_stress.blood` and `tests/README.md`. The branch audit found the RF-211 stress driver in a scratch checkout only. Next check-in after replaying the repeated batch comparison on the pinned model.
+
+RF-305 entered review at eede4d1. The native driver matched the serial encoder on all 24 rounds of nine inputs with one pool and one model. Peak RSS stayed at 183230464 bytes during this run.
