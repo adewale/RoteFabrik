@@ -107,3 +107,5 @@ RF-150 claimed by coordinator from 21230e3 on rf/150-preview. Own README.md, doc
 RF-160 in review at fd271c7. Reviewed watermark and pause logic, storage transaction, and sparse versus dense checks. Lexical scanner limitations in docs/lexical.md.
 
 RF-200 in review at bb492fe. Reviewed external peer validation, reversed ordering, stock grammars and fresh recorded outputs. Scope is the bundled dialect.
+
+RF-185 in review at f6d8cbf. Independent review of c62dbbd found path normalization and history ordering discrepancies. Corrected and reviewed f6d8cbf including resolved.blood and storage/history_tests.blood. Matched all 25 recorded candidates after quality.
