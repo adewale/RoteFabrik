@@ -112,7 +112,7 @@ We also reran all 32 weeks from the initial files with the new storage reader. T
 
 The historical [32-week large lexical replay](large-legacy.json) agreed on only 9/64 calls. All nine were empty. None of the 165 ordered rows agreed at the same position. The older capture predates the changes to the sampling pool, newly observed files and the comparison window. For example, the January 12 output used the entire earlier window in the archive, whereas the later rule measures the 76 weeks with observations.
 
-To compare those **same** RoteFabrik results to a second reference, we sealed a [row digest inventory](large-capture.json) before the pinned reference run completed. The mismatches supplied all 165 actual rows. The other nine calls had no rows on either side. Each digest covers the UTF-8 JSON array `[geist_id,text,notes]` including the order of citations. To repeat the comparison with a fresh report, follow [the independent reference instructions](../corpora/README.md#comparing-two-reference-revisions), then run the following.
+To compare those **same** RoteFabrik results to a second reference, we sealed a [row digest inventory](large-capture.json) before the pinned reference run completed. The mismatches supplied all 165 actual rows. The other nine calls had no rows on either side. Each digest covers the UTF-8 JSON array `[geist_id,text,notes]` including the order of citations. To repeat the comparison with a fresh report, follow [the independent reference instructions](../corpora/README.md#regenerate-the-large-lexical-reference), then run the following.
 
 ```sh
 node benchmarks/corpora/check-live.cjs /tmp/gf-live/current-large.json "$GF_CHECKOUT/scripts/benchmark_temporal_geists.py"

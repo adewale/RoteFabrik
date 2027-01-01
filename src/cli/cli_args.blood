@@ -18,6 +18,7 @@ fn usage() needs { std.sys.Stdio } {
 Usage
   rf --version
   rf temporal-snapshot VAULT YYYY-MM-DD lexical|semantic
+     Benchmark only. Requires RF_BENCHMARK_VAULT=VAULT. Uses fixed settings and writes history.
   rf init VAULT [--force] [--json]
   rf stats [VAULT] [--history DAYS] [--date YYYY-MM-DD] [--json] [-v]
   rf validate [VAULT] [--geist ID] [--format text|json] [--strict] [-v]

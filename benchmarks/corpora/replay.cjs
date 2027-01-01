@@ -55,7 +55,7 @@ function compare(date,id,want,got){
 }
 function run(args,observed) {
   return new Promise((resolve,reject)=>{
-    const p=spawn(program,args,{env:{...process.env,RF_OBSERVED_DAY:observed},stdio:['ignore','pipe','pipe']})
+    const p=spawn(program,args,{env:{...process.env,RF_OBSERVED_DAY:observed,RF_BENCHMARK_VAULT:root},stdio:['ignore','pipe','pipe']})
     let stdout='',stderr=''
     p.stdout.setEncoding('utf8').on('data',s=>stdout+=s)
     p.stderr.setEncoding('utf8').on('data',s=>stderr+=s)

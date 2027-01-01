@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Run after tools/qualify, whose build/rf is the separate portable control.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ $# == 3 ]] || { echo "usage: tools/check-candidate EXTRACTED_DIR PINNED_GEISTFABRIK NEW_RESULTS" >&2; exit 2; }
+bin=$(realpath -e "$1")
+gf=$(realpath -e "$2")
+: "${RF_MODEL:?Point RF_MODEL at the pinned MiniLM directory}"
+RF_MODEL=$(realpath -e "$RF_MODEL")
+export RF_MODEL
+export TZ=UTC BLOOD_OFFLINE=1
+unset RF_OBSERVED_DAY RF_AUDIT_GEISTS RF_AVX512 GF_LARGE_REPORT
+mkdir "$3"
+out=$(realpath -e "$3")
+rf="$bin/rf"
+(cd "$bin"; sha256sum -c --quiet SHA256SUMS)
+test "$("$rf" --version)" = "RoteFabrik $(awk -F'"' '/^    version:/ {print $2}' package.blood)"
+cp "$bin/BUILD.txt" "$bin/SHA256SUMS" "$out/"
+tools/check-readme "$rf"
+tools/check-features "$rf"
+tools/check-compat "$rf"
+tools/check-session "$rf"
+tools/check-adversarial "$rf"
+benchmarks/portability/check-peer "$rf"
+benchmarks/qualification/check-encoder-builds "$PWD/build/rf" "$rf"
+export RF_AVX512=1
+tools/check-compat "$rf"
+benchmarks/corpora/replay "$gf" "$bin" "$out/corpora"
+(cd "$bin"; cmp SHA256SUMS "$out/SHA256SUMS"; sha256sum -c --quiet SHA256SUMS)
+node benchmarks/corpora/check-candidate.cjs "$out"

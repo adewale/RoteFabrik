@@ -43,4 +43,4 @@ The production temporal probe ran independently of the two CLI histories. Each o
 
 We verified each of the six replay summaries using [check-summary.cjs](../../corpora/check-summary.cjs). A successful empty call contributes one call and no rows. Only two large semantic weeks have independent expected output. No 32-week semantic or full-registry speed claim follows from these 10,000-note tests.
 
-Use [the corpus procedure](../../corpora/README.md#comparing-two-reference-revisions) with the live projection. The older archive still differs for the reasons [recorded separately](../README.md#when-reference-versions-disagree).
+Use [the corpus procedure](../../corpora/README.md#regenerate-the-large-lexical-reference) with the live projection. The older archive still differs for the reasons [recorded separately](../README.md#when-reference-versions-disagree).

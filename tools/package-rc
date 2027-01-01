@@ -11,6 +11,9 @@ version=$(awk -F'"' '/^    version:/ { print $2 }' package.blood)
 [[ $(uname -s -m) == 'Linux x86_64' ]]
 compiler=$(realpath "$(command -v blood)")
 blood_dir=$(dirname "$compiler")
+export BLOOD_TOOLCHAIN=local
+expected=$(awk -F'"' '/toolchain:/ {print $2}' workspace.blood)
+[[ $(blood --version) == "blood $expected "* ]] || { echo "Use Blood $expected directly on PATH." >&2; exit 1; }
 name="RoteFabrik-$version-linux-x86_64-v3"
 umask 022
 mkdir "$1"

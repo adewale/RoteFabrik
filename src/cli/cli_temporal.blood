@@ -12,6 +12,9 @@ fn temporal_snapshot(root: str, date: str, kind: str) -> u8 needs { std.sys.Stdi
             rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding,
             rotefabrik.semantic.InvalidVector, rotefabrik.burst.Error, std.DivByZero, rotefabrik.lexical.Error } {
     if root.is_empty() || root.starts_with("-") || (kind != "lexical" && kind != "semantic") { return 2 }
+    // Benchmark settings ignore vault configuration and write durable history.
+    // Only the explicitly selected disposable vault should be used here.
+    if (std.sys.Env.var_non_empty("RF_BENCHMARK_VAULT") ?? "") != root { return 2 }
     let semantic = kind == "semantic"
     let model = std.sys.Env.var_non_empty("RF_MODEL") ?? ""
     if semantic && model.is_empty() { return 2 }

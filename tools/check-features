@@ -23,10 +23,15 @@ version=$(awk -F'"' '/^    version:/ {print $2}' package.blood)
 test -n "$version"
 test "$("$rf" --version)" = "RoteFabrik $version"
 fail 2 "$rf" --version invalid
+unset RF_BENCHMARK_VAULT
+fail 2 "$rf" temporal-snapshot "$v" 2024-01-31 lexical
+RF_BENCHMARK_VAULT="$d/other" fail 2 "$rf" temporal-snapshot "$v" 2024-01-31 lexical
+export RF_BENCHMARK_VAULT="$v"
 fail 2 "$rf" temporal-snapshot "$v" 2024-02-30 lexical
 fail 2 "$rf" temporal-snapshot "$v" 2024-01-31 unsupported
 fail 2 "$rf" temporal-snapshot "$v" 2024-01-31 semantic
 fail 2 "$rf" temporal-snapshot "$v" 2024-01-31
+unset RF_BENCHMARK_VAULT
 fail 2 "$rf" test unknown "$v"
 fail 2 "$rf" invoke "$v" --quiet --verbose
 fail 2 "$rf" invoke "$v" --timeout 0
@@ -52,6 +57,8 @@ mkdir "$d/broken"
 cp "$rf" "$d/broken/rf"
 cp "$(dirname "$rf")/link_density_analyser" "$d/broken/"
 cp -R "$(dirname "$rf")/grammars" "$d/broken/"
+# The installed package can be read-only. Change the test copies only.
+chmod -R u+w "$d/broken"
 cat >"$d/broken/grammars/what_if.yaml" <<'EOF'
 type: geist-tracery
 id: what_if

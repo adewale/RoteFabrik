@@ -1,12 +1,11 @@
 # Replaying the upstream corpora
 
-Use a clean [GeistFabrik checkout at ca5ffd26](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae), materialized [model files](../../docs/weights.md), the [Blood toolchain](../../README.md#build), Node 24, Bash, Git and xz. Give the runner a new path with several GiB free. The Linux runner writes disposable vaults and diagnostics there. It never executes the reference program or modifies its checkout.
+Use a clean [GeistFabrik checkout at ca5ffd26](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae), materialized [model files](../../docs/weights.md), the [Blood toolchain](../../README.md#build), Node 24, Bash, Git, jq and xz. Give the runner a new path with several GiB free. The Linux runner writes disposable vaults and diagnostics there. It never executes the reference program or modifies its checkout.
 
 ```sh
 export RF_MODEL=/absolute/path/to/all-MiniLM-L6-v2
 export BLOOD_OFFLINE=1 TZ=UTC
 tools/build
-blood build --release --frozen rotefabrik.corpus.main -o build/probe
 benchmarks/corpora/replay /absolute/path/to/geist_fabrik "$PWD/build" /tmp/rf-upstream-run
 ```
 
@@ -21,9 +20,9 @@ benchmarks/corpora/replay /absolute/path/to/geist_fabrik "$PWD/build" /tmp/rf-up
 | dated_cohorts | 24 Mara months | CLI raw, full, selected with write, saved replay | 96 |
 | observed_additions | Same months, independent vault | Same sequence in the second history mode | 96 |
 
-The temporal [probe](../../verification/corpus_probe.blood) calls production routines with one random stream and one observation per date. Mara replays the configuration order from the archive across all 45 geists. The upstream CLI captured the stages together. RoteFabrik exposes them through separate deterministic calls and checks the saved rows against the write response. These tests compare user-visible rows, journal presence and continuity. They do not establish equality of private evidence keys, ranking scores, execution time or individual journal bytes. A row count includes repeated projections of the same suggestion. Keep it separate from a count of independent generator calls.
+All six profiles run the same `rf` from the supplied binary directory. For a release check, pass the extracted candidate directory in place of `$PWD/build`. The weekly histories call [`rf temporal-snapshot`](../../src/cli/cli_temporal.blood) to evaluate both lexical histories and, in semantic mode, twelve additional generators against one observation and one random stream per date. **Use only disposable benchmark vaults.** The runner opts in by setting `RF_BENCHMARK_VAULT` to its newly created vault. This diagnostic uses benchmark settings in place of vault configuration, updates the lexical history and can populate model caches. It does not run an ordinary preview. Mara replays the configuration order from the archive across all 45 geists. The upstream CLI captured the stages together. RoteFabrik exposes them through separate deterministic calls and checks the saved rows against the write response. These tests compare user-visible rows, journal presence and continuity. They do not establish equality of private evidence keys, ranking scores, execution time or individual journal bytes. A row count includes repeated projections of the same suggestion. Keep it separate from a count of independent generator calls.
 
-The archive lives in the pinned checkout. The [lifecycle reports](https://github.com/adewale/geist_fabrik/tree/ca5ffd26/benchmarks/results/word_burst_lifecycle_repairs) identify measured production files at `c624c2e` by hash even though their Git HEAD says `b8e0ddb`. The 32-week large lexical answers come from the separate `word_burst_bidirectional_large.json.xz` archive. It has no manifest digest of its own. We verify the generated files against the lifecycle inventory for that profile and check the dates and settings against the lexical capture. Keep these historical comparisons separate from live measurements of the pinned CLI.
+The archive lives in the pinned checkout. The [lifecycle reports](https://github.com/adewale/geist_fabrik/tree/ca5ffd26/benchmarks/results/word_burst_lifecycle_repairs) identify measured production files at `c624c2e` by hash even though their Git HEAD says `b8e0ddb`. For the 32-week large lexical case, [the compressed reference](large-triples.json.xz) retains the executor responses from the pinned GeistFabrik run at `ca5ffd26`. The runner verifies its uncompressed [SHA-256](../qualification/large-current.json), benchmark script hash and inventory digest. The obsolete upstream `word_burst_bidirectional_large.json.xz` predates the lifecycle repair and has no manifest digest of its own. See [the original disagreement](../qualification/README.md#when-reference-versions-disagree). Keep these historical comparisons separate from live measurements of the pinned CLI.
 
 ## Independent 10,000-file stress input
 
@@ -37,9 +36,9 @@ node benchmarks/corpora/verify.cjs stress "$GF_CHECKOUT/benchmarks/results/word_
 
 Expect 10,000 files, 46,635,807 bytes and inventory SHA-256 `d361aa39ae4c4db4bad9adc96bb22be50db77d21fec36543bf149b6bf6c8235a`. Freeze inputs and run each engine on its own copy. Close the writer before taking a consistent database copy for analysis.
 
-## Comparing two reference revisions
+## Regenerate the large lexical reference
 
-For the 32-week lexical profile, the bidirectional archive was committed at [f3e11cc](https://github.com/adewale/geist_fabrik/commit/f3e11cc), before lifecycle repairs. Keep its failures visible. To compare the **current pinned** behavior independently, run the reference project's own unchanged benchmark in its installed environment. RoteFabrik, its generators and the offline replay do not use that interpreter. This optional step only runs GeistFabrik itself. The reference's output includes elapsed observations, which vary with machine load. Compare rows, not file hashes across fresh runs.
+For the 32-week lexical profile, the bidirectional archive was committed at [f3e11cc](https://github.com/adewale/geist_fabrik/commit/f3e11cc), before lifecycle repairs. Its failures remain in the [historical comparison](../qualification/large-legacy.json). To regenerate the pinned expectation independently, run the reference project's own unchanged benchmark in its installed environment. RoteFabrik, its generators and the offline replay do not use that interpreter. This optional step only runs GeistFabrik itself. The reference's output includes elapsed observations, which vary with machine load. Compare rows, not file hashes across fresh runs.
 
 ```sh
 benchmarks/corpora/current-reference "$GF_CHECKOUT" "$GF_CHECKOUT/.venv/bin/python" /tmp/gf-live
@@ -47,4 +46,4 @@ GF_LARGE_REPORT=/tmp/gf-live/current-large.json \
     benchmarks/corpora/replay "$GF_CHECKOUT" "$PWD/build" /tmp/rf-with-live-reference
 ```
 
-This replaces just the large trigram oracle. The runner checks the harness and input manifest hashes. It leaves the other five reports unchanged. The optional historical run and the run against the pinned version answer different questions. Preserve both results.
+This replaces just the large trigram oracle. The runner checks the harness and input manifest hashes. It leaves the other five reports unchanged. The saved reference is a projection of the pinned run. The default offline test does not launch GeistFabrik. A regenerated report can include different timings even when all suggestions agree.
