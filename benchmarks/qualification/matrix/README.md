@@ -2,7 +2,7 @@
 
 **Every pair matched.** RoteFabrik used less elapsed time, CPU time and peak memory in all 90 paired phase comparisons. Its database was larger in all 15 pairs. At 10,000 notes, initialization plus the first result took 206.41 seconds for GeistFabrik and 118.73 seconds for RoteFabrik, a saving of 87.68 seconds. The closed database grew from 59.57 MiB to 64.07 MiB.
 
-All 180 timed processes took a combined 2,677.76 seconds for GeistFabrik and 827.15 seconds for RoteFabrik. These totals reflect the chosen mix of tasks and sizes. The wrapper took 66 minutes and 28 seconds including setup, audits and comparisons.
+Summing the 90 timed processes per engine gives 2,677.755 seconds for GeistFabrik and 827.148 seconds for RoteFabrik. Total user plus system CPU time was 5,587.65 seconds and 2,560.66 seconds respectively. These totals reflect the chosen mix of tasks and sizes. The wrapper took 66 minutes and 28 seconds including setup, audits and comparisons.
 
 The advantage varied with size. First-invocation speedup fell from 4.04× at 128 notes to 1.41× at 4,096 and reached 1.56× at 10,000. Repeat speedup fell from 148.89× to 8.83× at 4,096 and reached 12.16× at 10,000. The small vault emphasizes process and library startup. Treat those ratios as CLI results on these inputs.
 
