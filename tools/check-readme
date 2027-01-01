@@ -1,36 +1,49 @@
 #!/usr/bin/env bash
-# Run after tools/build, with RF_MODEL set. Only the two Try it examples run.
+# Run only the sample and personal-vault commands from the README, in a scratch HOME.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+git ls-files -z | node tests/docs.cjs
+if [[ ${1:-} == --docs-only ]]; then exit 0; fi
 : "${RF_MODEL:?Point RF_MODEL at the materialized MiniLM files}"
 model=$(realpath -e "$RF_MODEL")
 program=$(realpath -e "${1:-build/rf}")
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-export TZ=UTC TMPDIR="$work" BLOOD_OFFLINE=1
+export HOME="$work/home" TZ=UTC TMPDIR="$work" BLOOD_OFFLINE=1
 unset RF_MODEL RF_AUDIT_GEISTS RF_OBSERVED_DAY
-mkdir "$work/build"
+mkdir "$HOME" "$work/build"
 ln -s "$program" "$work/build/rf"
 ln -s "$PWD/tests" "$work/tests"
+ln -s "$PWD/tools" "$work/tools"
 awk -v dir="$work/" '
-    /^## Try it$/ { active=1; next }
-    /^## / { active=0 }
+    /^## / { active=($0=="## Try it" || $0=="## Use your own notes") }
     active && /^```sh$/ { snippet++; writing=1; next }
     /^```$/ { writing=0 }
     writing { print > (dir snippet ".sh") }
-    END { if (snippet!=2 || writing) exit 1 }
+    END { if (snippet!=3 || writing) exit 1 }
 ' README.md
 (
     cd "$work"
     source 1.sh >demo
+    test ! -e "$vault/geist journal"
     export RF_MODEL="$model"
     source 2.sh >session
-    grep -q '^# RoteFabrik preview' session
-    test "$(grep -c '^## ' session)" = 5
+    test ! -e "$vault/geist journal"
+    tools/stage-sample density "$HOME/Notes"
+    source 3.sh >personal
+    grep -q '^# RoteFabrik preview' personal
+    test ! -e "$vault/geist journal"
+    build/rf invoke "$vault" --write >saved
+    test -s "$vault/geist journal/"????-??-??.md
+    diff -r -x _rotefabrik -x 'geist journal' tests/fixtures/density/input "$vault"
 )
-sed -n -e 's/^> //p' -e 's/^>$//p' README.md >"$work/readme"
-jq -r '.[0].text' tests/fixtures/density/expected.json |cmp - "$work/readme"
-sed -n '/^## link_density_analyser$/,/^_Notes: /p' "$work/demo" |awk '/^## / {if (++n>1) exit; next} /^_Notes:/ {exit} {print}' |cmp - "$work/readme"
+sed -n 's/^> //p' README.md >"$work/quoted"
+jq -r '.[] | select(.geist_id=="claim_harvester") | .text' tests/fixtures/invocations/mara-01-raw.json | grep -Fx -f "$work/quoted" | cmp - "$work/quoted"
+grep -A1 -m1 '^## claim_harvester$' "$work/demo" | tail -1 | cmp - "$work/quoted"
+test "$(grep -c '^## ' "$work/session")" = 5
+jq -r '.[].text' tests/fixtures/invocations/mara-01-default.json >"$work/expected"
+grep -A1 --no-group-separator '^## ' "$work/session" | sed '/^## /d' | cmp - "$work/expected"
+echo 'README question, five suggestions, preview and journal write passed.'
 node <<'JS'
 const fs = require('node:fs'), assert = require('node:assert/strict')
 const readme = fs.readFileSync('README.md', 'utf8')
@@ -69,4 +82,4 @@ for (const [phase,label] of [['cold','First preview after indexing'],['repeat','
     }
 }
 JS
-echo 'README examples, quoted suggestion and published benchmark rows passed.'
+echo 'Published benchmark rows passed.'

@@ -1,11 +1,40 @@
 # MiniLM weights
 
-RF-020 loads the exact [GeistFabrik all-MiniLM-L6-v2 snapshot](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/models/all-MiniLM-L6-v2). The upstream revision is `c9745ed1d9f207416be6d2e6f8de32d1f16199bf`. See the model's [Apache 2.0 notice and checksums](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/models/all-MiniLM-L6-v2/NOTICE). Keep these third-party files outside the RoteFabrik checkout.
+RoteFabrik loads the exact [GeistFabrik all-MiniLM-L6-v2 snapshot](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/models/all-MiniLM-L6-v2). The upstream revision is `c9745ed1d9f207416be6d2e6f8de32d1f16199bf`. See the model's [Apache 2.0 notice and checksums](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/models/all-MiniLM-L6-v2/NOTICE). Keep these third-party files outside the RoteFabrik checkout.
 
-Run the optional smoke test with Blood 0.0.29 and a local, materialized copy of the Git LFS object.
+## Set up the model
+
+The [sample question](../README.md#try-it) works without a model. For semantic suggestions and the default session, set `RF_MODEL` to a directory with **both** `model.safetensors` and `tokenizer.json`. RoteFabrik checks the files and runs the model locally.
+
+If you already have GeistFabrik with its weights installed, reuse its `models/all-MiniLM-L6-v2` directory. Otherwise, install [Git LFS](https://git-lfs.com/) and run these commands from the RoteFabrik checkout. They put the reference files in a new sibling directory. You do not need to install GeistFabrik or Python.
 
 ```sh
-tools/check-weights /path/to/all-MiniLM-L6-v2/model.safetensors
+git lfs version
+GIT_LFS_SKIP_SMUDGE=1 git clone --no-checkout https://github.com/adewale/geist_fabrik.git ../rf-model
+git -C ../rf-model lfs install --local
+GIT_LFS_SKIP_SMUDGE=1 git -C ../rf-model checkout --detach 5466be6e710a17036e8c592317b383c2b4fb9643
+git -C ../rf-model lfs pull --include="models/all-MiniLM-L6-v2/*"
+export RF_MODEL="$(cd ../rf-model/models/all-MiniLM-L6-v2 && pwd)"
+```
+
+Check the files before running a session. A small text file starting with `version https://git-lfs.github.com` is a pointer. If you see one, check Git LFS access and repeat the pull.
+
+```sh
+(cd "$RF_MODEL" && sha256sum --check <<'EOF'
+1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac  model.safetensors
+4084ce5afffa730ba5697e3e81ec5707e14b13ad1bace0cc43bb0bdb411cfdcf  tokenizer.json
+EOF
+)
+```
+
+Keep `RF_MODEL` set in the shell that runs `rf`, or pass `--model DIR`. Once these files and the build are in place, you can disconnect.
+
+## Smoke test
+
+Run the optional smoke test with Blood 0.0.29.
+
+```sh
+tools/check-weights "$RF_MODEL/model.safetensors"
 ```
 
 A successful run reports 103 tensors, 22,713,216 finite F32 values and SHA-256 `1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac`. The native smoke also checks the first and last payload words independently against `0x3e2d9c09` and `0xbc686000`. A short Git LFS pointer fails the length check. No model download occurs.

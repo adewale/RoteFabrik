@@ -1,11 +1,13 @@
 # Running a vault preview
 
-Use a copied vault or the synthetic example in the [README](../README.md). The only executables needed for a raw density preview are `rf` and `link_density_analyser`, built by `tools/build`. The plugin receives a JSON array of labels and counts inside a session request. The file contents stay in the parent process. A separately compiled compatible executable can be selected with `--plugin /absolute/path`. A plugin is trusted local code and inherits OS permissions. Choose it explicitly.
+Use a copy of your vault or [Mara’s sample notebook](../README.md#try-it). The only executables needed for a raw density preview are `rf` and `link_density_analyser`, built by `tools/build`. The plugin receives a JSON array of labels and counts inside a session request. The file contents stay in the parent process. A separately compiled compatible executable can be selected with `--plugin /absolute/path`. A plugin is trusted local code and inherits OS permissions. Choose it explicitly.
 
 ```sh
 build/rf invoke "$vault" --date 2024-01-31 --geist link_density_analyser --no-filter --json
 build/rf invoke "$vault" --date 2024-01-31 --geist link_density_analyser --no-filter --explain
 ```
+
+For a preview with known results, run `vault=$(mktemp -d)/vault` and `tools/stage-sample density "$vault"` before the two commands above. These nine notes produce [three suggestions](../tests/fixtures/density/expected.json).
 
 The JSON output includes suggestion text and ordered references. Treat it as sensitive. Explain mode emits counts only. Raw mode bypasses the final filters and sampling, so plugin output may contain unexpected references. Each invocation updates the managed index and plugin status. A failed invocation may leave a durable failure receipt. After three consecutive failures the host refuses admission. Templates and previous journal entries stay outside the eligible graph. Repeat `--exclude Private/` with other case-sensitive prefixes for additional exclusions. Exclusions affect candidate generation. The managed index can still contain the full source text. Keep it private.
 
