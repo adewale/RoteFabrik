@@ -445,3 +445,5 @@ RF-304 completed after independent review of 032b9d3 and clarification of the fi
 RF-305 claimed by coordinator from f088af1 on `rf/305-encoder-stress`. Own `verification/encoder_stress.blood` and `tests/README.md`. The branch audit found the RF-211 stress driver in a scratch checkout only. Next check-in after replaying the repeated batch comparison on the pinned model.
 
 RF-305 entered review at eede4d1. The native driver matched the serial encoder on all 24 rounds of nine inputs with one pool and one model. Peak RSS stayed at 183230464 bytes during this run.
+
+RF-305 review follow-up at 0802533. Lint identified a redundant error declaration in the recovered driver. Removing it restored the prior 34 advisory messages with no new diagnostics. The frozen check and all 24 rounds passed again.
