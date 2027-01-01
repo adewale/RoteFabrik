@@ -109,3 +109,5 @@ RF-160 in review at fd271c7. Reviewed watermark and pause logic, storage transac
 RF-200 in review at bb492fe. Reviewed external peer validation, reversed ordering, stock grammars and fresh recorded outputs. Scope is the bundled dialect.
 
 RF-185 in review at f6d8cbf. Independent review of c62dbbd found path normalization and history ordering discrepancies. Corrected and reviewed f6d8cbf including resolved.blood and storage/history_tests.blood. Matched all 25 recorded candidates after quality.
+
+RF-203 claimed by coordinator from 57cacc6 on rf/203-graph. Own network*.blood, graph prompt fixtures and checks. Check in at first green example or 30 minutes.
