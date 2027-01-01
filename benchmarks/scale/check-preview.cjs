@@ -4,10 +4,11 @@
 // node --no-warnings benchmarks/scale/check-preview.cjs --self-test SMALL_BLOCK
 const assert = require('node:assert/strict')
 const {createHash} = require('node:crypto')
-const {copyFileSync,existsSync,lstatSync,mkdtempSync,readFileSync,readdirSync,rmSync} = require('node:fs')
+const {copyFileSync,existsSync,lstatSync,mkdtempSync,opendirSync,readFileSync,readdirSync,rmSync} = require('node:fs')
 const {tmpdir} = require('node:os')
 const {join} = require('node:path')
 const {DatabaseSync} = require('node:sqlite')
+const {load} = require('./rows.cjs')
 
 const day = '2026-01-31'
 const sha = text => createHash('sha256').update(text).digest('hex')
@@ -41,6 +42,49 @@ function inventory(dir) {
     return {path,hash,date}
   })
   return {notes,rep:Number(rep),first,input:sha(manifest),sources}
+}
+
+// The unsorted stream from opendir/readdir can differ from both GNU find
+// and fs.readdirSync. Check the files as retained, then require independent
+// evidence from the references each engine emitted during its raw invocation.
+function rawDiscovery(dir,sources) {
+  const dates=new Map(sources.map(s=>[s.path,s.date]))
+  function names(folder) {
+    const handle=opendirSync(join(dir,folder)),paths=[]
+    try {
+      for(let entry;(entry=handle.readSync());) {
+        if(entry.isFile() && entry.name.endsWith('.md')) paths.push(entry.name)
+      }
+    } finally {handle.closeSync()}
+    assert(paths.length===sources.length && paths.every(name=>dates.has(name)))
+    return paths
+  }
+  const paths=names('source')
+  const byDay=new Map()
+  for(const path of paths){
+    const date=dates.get(path)
+    if(!byDay.has(date))byDay.set(date,[])
+    byDay.get(date).push(path.slice(0,-3))
+  }
+  const eligible=[...byDay.values()].some(a=>a.length>=3 && (a.length<=20 || 4*a.length<=paths.length))
+  let burst
+  for(const engine of ['gf','rf']) {
+    assert.deepEqual(names(engine),paths,'Raw Markdown directory order differs')
+    const rows=load(join(dir,engine+'-raw.txt'),'raw',engine).rows
+      .filter(s=>s.startsWith('## creation_burst\n'))
+    assert.equal(rows.length,Number(eligible),'Wrong number of creation bursts')
+    if(eligible){
+      const [,text,refs]=rows[0].split('\n')
+      const [,date,count]=text.match(/^On (\d{4}-\d\d-\d\d), you created (\d+) notes in one day:/)
+      const titles=byDay.get(date)
+      assert.equal(titles.length,+count)
+      assert.equal(refs,'_Notes: '+titles.map(t=>'[['+t+']]').join(', ')+'_','Wrong creation order')
+      const cohort={date,titles}
+      if(burst)assert.deepEqual(cohort,burst)
+      burst=cohort
+    }
+  }
+  return {namesSha256:sha(paths.join('\n')+'\n'),creationBurst:burst??null}
 }
 
 function closed(file) {
@@ -156,7 +200,7 @@ function verify(dir) {
   const postTiming=readPair(dir,timing,sources)
   const postAudit=readPair(dir,audit,sources)
   assert.deepEqual(postAudit,postTiming,'Audit changed the preview projection')
-  return {...block,postTiming,postAudit,equal:true}
+  return {...block,discovery:rawDiscovery(dir,sources),postTiming,postAudit,equal:true}
 }
 
 // Mutate only private copies of a verified small block. Each case preserves

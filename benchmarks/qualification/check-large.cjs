@@ -32,6 +32,19 @@ function verify(read) {
   for(const [i,b] of evidence.entries()){
     const p=preview[i],s=p.postTiming
     assert.deepEqual([p.notes,p.rep,p.first,p.input,p.equal],[b.notes,b.rep,b.first,b.input,true])
+    assert.deepEqual(p.discovery,preview[0].discovery,'Directory order changed between runs')
+    assert.match(p.discovery.namesSha256,/^[a-f0-9]{64}$/)
+    const {date,titles}=p.discovery.creationBurst
+    assert(/^202[345]-\d\d-\d\d$/.test(date))
+    assert.equal(titles.length,10)
+    assert.equal(new Set(titles).size,10)
+    for(const title of titles){
+      const [,number]=title.match(/^Field (\d{5})$/)
+      const i=Number(number)-1
+      assert(i>=0 && i<b.notes)
+      assert.equal(date,[2023+Math.floor(i/336)%3,1+Math.floor(i/28)%12,1+i%28]
+        .map(n=>String(n).padStart(2,'0')).join('-'))
+    }
     assert.deepEqual(s,p.postAudit,'Explanation changed stored state')
     assert.deepEqual(s,preview[0].postTiming,'Preview state changed across repetitions')
     assert.deepEqual([s.notes,s.vectors,s.sessions,s.disabled,s.failures,s.suggestionsSaved],
@@ -119,6 +132,7 @@ function selfTest(read) {
     ['status',s=>s.signal=15],['status',s=>s.elapsed_ms=1],
     ['status',s=>s.argv=['private-path']],
     ['preview',p=>p.pop()],['preview',p=>p[0].postAudit.suggestionsSaved=1],
+    ['preview',p=>p[1].discovery.creationBurst.titles.reverse()],
     ['preview',p=>p.reverse()],['build',b=>b.sha256.weights='0'.repeat(64)]
   ]
   for(const [file,change] of cases){
