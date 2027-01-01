@@ -35,7 +35,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-201 | review | plugins | RF-060,RF-100,RF-105 | Port the text harvesters, uncertainty and sentence variance with deterministic abstention and sampling. |
 | RF-202 | review | coordinator | RF-060,RF-100,RF-105 | Port calendar and structural prompts against dated snapshots. |
 | RF-203 | review | coordinator | RF-120 | Match graph and semantic prompts using canonical scores. |
-| RF-204 | active | storage | RF-120,RF-060 | Derive convergence, divergence, cyclical and vocabulary prompts from session history. |
+| RF-204 | review | storage | RF-120,RF-060 | Derive convergence, divergence, cyclical and vocabulary prompts from session history. |
 | RF-205 | active | inference | RF-120,RF-060 | Match cluster mirror, attention shift and surprisal prompts. |
 | RF-206 | review | plugins | RF-060,RF-100,RF-105 | Match metadata, structural and voice geists with bounded input. |
 | RF-207 | active | coordinator | RF-120,RF-100 | Replay bridge hunter, method scrambler, pattern finder and creative collision. |
