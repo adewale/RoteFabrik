@@ -1,0 +1,97 @@
+{
+  "profile": "standard",
+  "manifest": "198546f534e5d03da68c58e3a32f4637281694c3fd338c68a65ef4f6efaa2d74",
+  "oracle": "0e5c5f400009fb93498a6fb88b679c6042cb107822096d2b1de1e9d7bfb377dc",
+  "binary": "0a5245e7637fc678a43b368c22bd0539a8bfac4a9f96a841ffe42ca96cbdbe2b",
+  "days": 32,
+  "passed": 448,
+  "compared": 448,
+  "comparisons": {
+    "dated_cohorts": {
+      "calls": 32,
+      "matched": 32,
+      "rows": 93,
+      "exact": 93
+    },
+    "observed_additions": {
+      "calls": 32,
+      "matched": 32,
+      "rows": 72,
+      "exact": 72
+    },
+    "concept_drift": {
+      "calls": 32,
+      "matched": 32,
+      "rows": 58,
+      "exact": 58
+    },
+    "attention_shift": {
+      "calls": 32,
+      "matched": 32,
+      "rows": 27,
+      "exact": 27
+    },
+    "temporal_drift": {
+      "calls": 32,
+      "matched": 32,
+      "rows": 96,
+      "exact": 96
+    },
+    "recent_focus": {
+      "calls": 32,
+      "matched": 32,
+      "rows": 63,
+      "exact": 63
+    },
+    "seasonal_patterns": {
+      "calls": 32,
+      "matched": 32,
+      "rows": 8,
+      "exact": 8
+    },
+    "temporal_clustering": {
+      "calls": 32,
+      "matched": 32,
+      "rows": 47,
+      "exact": 47
+    },
+    "this_time_last_year": {
+      "calls": 32,
+      "matched": 32,
+      "rows": 32,
+      "exact": 32
+    },
+    "density_inversion": {
+      "calls": 32,
+      "matched": 32,
+      "rows": 0,
+      "exact": 0
+    },
+    "concept_cluster": {
+      "calls": 32,
+      "matched": 32,
+      "rows": 64,
+      "exact": 64
+    },
+    "bridge_builder": {
+      "calls": 32,
+      "matched": 32,
+      "rows": 96,
+      "exact": 96
+    },
+    "method_scrambler": {
+      "calls": 32,
+      "matched": 32,
+      "rows": 96,
+      "exact": 96
+    },
+    "surprisal": {
+      "calls": 32,
+      "matched": 32,
+      "rows": 28,
+      "exact": 28
+    }
+  },
+  "failures": [],
+  "complete": true
+}
