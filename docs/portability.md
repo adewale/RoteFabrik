@@ -1,0 +1,58 @@
+# What runs outside the primary environment
+
+The [scale study](scale.md) uses the Linux x86-64 glibc release binaries.
+The swarm checked two more Linux targets with the same application source
+at [69c1035](https://github.com/adewale/RoteFabrik/tree/69c10352bbe88e2d2ba1c075a084ee3646d4d891).
+These tests narrow two open questions about portability and plugins.
+
+## Linux targets
+
+| CLI target | How it ran | What passed |
+| --- | --- | --- |
+| x86-64 glibc | Native release | Original release checks, platform checks and the [independent peer test](../benchmarks/portability/README.md) |
+| x86-64 musl | Static development build on the same Linux kernel | Platform checks |
+| AArch64 glibc | Development binary under QEMU user mode on x86-64 | Platform checks |
+
+The [platform checks](../benchmarks/portability/platforms.md) compare the 45
+registry IDs, fresh and incremental indexing, validation, link and tag counts,
+and specific suggestions on three small snapshots. They also check three
+density suggestions on a 1,024-note input. The separate process in the
+single-geist test is the original x86-64 plugin, including when the host CLI
+runs under QEMU. The 1,024-note check exercises linked code.
+
+There is no native ARM latency result here. Neither additional build went
+through the full semantic, journal or crash matrix. Both use the same host
+kernel. macOS and Windows still need their own builds and runs. In particular,
+test directory enumeration, symlinks in temporary paths, executable naming,
+hard links, renames and directory durability on each target filesystem.
+
+## Extension compatibility
+
+A swarm member built a standalone Blood package from the published wire
+contract. It imports no RoteFabrik code. One executable supplied three
+alternative implementations. The test demonstrated a different suggestion,
+an independently chosen hub, metadata-driven inclusion and abstention when
+composing both providers. It also forced bad identities, stale attempts,
+protocol mismatches, invalid counts, duplicate ranks and disabled admission.
+
+| Supported ID | Data provided by the CLI | Boundary |
+| --- | --- | --- |
+| `link_density_analyser` | Labels, counts, orphan status and seed | Only when selected alone. The projection only includes eligible notes of 50 words or more. |
+| `words_1` | Eligible note bodies as a JSON array | One unsigned count per entry. The entire request must fit in a single frame. |
+| `hubs_1` | Word and backlink counts | At most five distinct positions in the supplied array. |
+
+The metadata peer succeeded with 4,194,304 serialized request bytes and
+failed with 4,194,305. The CLI returned a generic Tracery failure. Both
+in-process processing and the counts-only query still worked. A large vault
+can cross this limit with fewer than 4 MiB of unescaped prose. Check the
+serialized payload before dispatch and provide an actionable diagnostic.
+A chunked protocol would have to preserve ordering and atomic admission.
+
+These are replaceable roles. The CLI rejected an unknown geist ID and a
+mixed selection with an external suggestion peer. The [upstream extension
+examples](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/examples)
+use broader code, grammar, metadata and function APIs. No third-party author
+supplied a real-world Blood plugin for this study. Arbitrary plugin support
+would require an explicit discovery and registration design, compatible
+schemas and contract tests for each supported capability. External programs
+must be trusted. [RF/1](plugins.md) does not sandbox them.

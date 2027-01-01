@@ -1,0 +1,9 @@
+## link_density_analyser
+[[Field 00790]] has 7 links in 65 words (10.8 per 100 words; the median among your notes of 50+ words is 10.8). Is it a hub spreading through your vault, or is the density hiding which links matter?
+_Notes: [[Field 00790]]_
+## link_density_analyser
+[[Field 00580]] has 7 links in 65 words (10.8 per 100 words; the median among your notes of 50+ words is 10.8). Is it a hub spreading through your vault, or is the density hiding which links matter?
+_Notes: [[Field 00580]]_
+## link_density_analyser
+[[Field 01000]] has 7 links in 65 words (10.8 per 100 words; the median among your notes of 50+ words is 10.8). Is it a hub spreading through your vault, or is the density hiding which links matter?
+_Notes: [[Field 01000]]_

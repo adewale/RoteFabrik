@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Blood expects its compiler wrapper to be called clang or <triple>-clang.
+set -eu
+: "${ARM_SYSROOT:?Set ARM_SYSROOT to a Debian arm64 cross package extraction root}"
+s="$ARM_SYSROOT/usr"
+g="$s/lib/gcc-cross/aarch64-linux-gnu/${GCC_MAJOR:-14}"
+exec "${HOST_CLANG:-clang-19}" --target=aarch64-unknown-linux-gnu \
+    --sysroot="$ARM_SYSROOT" --gcc-toolchain="$s" -isystem "$s/aarch64-linux-gnu/include" \
+    -B"$g" -L"$g" -L"$s/aarch64-linux-gnu/lib" -fuse-ld=lld -B"$s/lib/llvm-19/bin" "$@"
