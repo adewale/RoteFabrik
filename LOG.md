@@ -105,3 +105,5 @@ RF-180 claimed by inference from 116713f on rf/180-clusters. Own cluster*.blood,
 RF-150 claimed by coordinator from 21230e3 on rf/150-preview. Own README.md, docs/testing.md, tools/check-preview and docs/preview.md. Check in at first green example or 30 minutes.
 
 RF-160 in review at fd271c7. Reviewed watermark and pause logic, storage transaction, and sparse versus dense checks. Lexical scanner limitations in docs/lexical.md.
+
+RF-200 in review at bb492fe. Reviewed external peer validation, reversed ordering, stock grammars and fresh recorded outputs. Scope is the bundled dialect.

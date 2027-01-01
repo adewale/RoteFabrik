@@ -31,7 +31,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-180 | active | inference | RF-120 | Match HDBSCAN partitions, semantic labelling, temporal drift and churn. |
 | RF-185 | active | coordinator | RF-060,RF-100,RF-105 | Check every cited identity, quality limits, repetition and history dates before semantic allocation. |
 | RF-190 | todo | - | RF-120,RF-150,RF-185 | Match boundary, quality, novelty, diversity and selection counts in preview and explain modes. |
-| RF-200 | active | plugins | RF-130,RF-100,RF-060,RF-105 | Run compiled metadata and vault-function plugins through the SDK. Match the three YAML grammars and limits. |
+| RF-200 | review | plugins | RF-130,RF-100,RF-060,RF-105 | Run compiled metadata and vault-function plugins through the SDK. Match the three YAML grammars and limits. |
 | RF-201 | active | plugins | RF-060,RF-100,RF-105 | Port the text harvesters, uncertainty and sentence variance with deterministic abstention and sampling. |
 | RF-202 | active | coordinator | RF-060,RF-100,RF-105 | Port calendar and structural prompts against dated snapshots. |
 | RF-203 | todo | - | RF-120 | Match graph and semantic prompts using canonical scores. |
