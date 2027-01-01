@@ -9,7 +9,7 @@ const median=xs=>{
 const round=(x,n=1)=>Number(x.toFixed(n))
 const pct=(g,r)=>round((r/g-1)*100)
 const runs=JSON.parse(readFileSync(process.argv[2] || __dirname+'/evidence.json','utf8'))
-const samples=Map.groupBy(runs,r=>r.sample)
+const samples=Map.groupBy(runs,r=>r.sample+(r.phases.cold?'':'-graph'))
 assert(samples.size>0)
 console.log('sample,notes,bytes,phase,pairs,equalOutputs,gf_ms,rf_ms,delta_ms,time_pct,speedup,gf_maxrss_KiB,rf_maxrss_KiB,rss_pct,rf_faster')
 for(const blocks of samples.values()) {
@@ -32,7 +32,7 @@ for(const blocks of samples.values()) {
     const mid=k=>median(observations.map(o=>o[k]))
     const [g,r,gm,rm]=['g','r','gm','rm'].map(mid)
     const matches=phase==='init'?'':observations.filter(o=>o.match).length
-    console.log([sample,notes,bytes,phase,observations.length,matches,round(g,3),round(r,3),round(r-g,3),pct(g,r),round(g/r,2),
+    console.log([sample,notes,bytes,phase==='graph'?(blocks[0].phases.cold?'graph-after-full':'graph-after-init'):phase,observations.length,matches,round(g,3),round(r,3),round(r-g,3),pct(g,r),round(g/r,2),
       gm,rm,pct(gm,rm),observations.filter(o=>o.r<o.g).length].join(','))
   }
 }

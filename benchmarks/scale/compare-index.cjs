@@ -138,11 +138,21 @@ function sessionComparison(g, r) {
   return { vectors, groups }
 }
 
-function compare(gf, rf, day) {
+function compare(gf, rf, day, graphOnly=false) {
   const g = readNotes(gf, true), r = readNotes(rf, false)
   const index = noteComparison(g, r)
   if (day === '--index-only') return { index, equal: index.equal }
   assert(/^\d{4}-\d{2}-\d{2}$/.test(day), 'Supply a session date or --index-only')
+  if (graphOnly) {
+    // A skipped encoder leaves no session_vectors table in a new RF database.
+    const left = gf.prepare('SELECT count(*) n FROM session_embeddings JOIN sessions USING(session_id) WHERE date=?').get(day).n
+    const hasVectors = rf.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='session_vectors'").get()
+    const right = hasVectors ? rf.prepare('SELECT count(*) n FROM session_vectors WHERE day=?').get(day).n : 0
+    const vectorRows = { gf:left, rf:right }
+    if (left !== right || left === 0) {
+      return { day,index,vectorRows,equal:index.equal && left===right }
+    }
+  }
   const { vectors, groups } = sessionComparison(readSession(gf, true, day, g), readSession(rf, false, day, r))
   return { day, index, vectors, groups, equal: index.equal && vectors.equal && groups.equal }
 }
@@ -201,6 +211,10 @@ function selfTest() {
   assert.equal(compare(g,r,day).vectors.semantic, 2)
   r.exec("DELETE FROM session_vectors WHERE path='b'")
   assert.throws(() => compare(g,r,day), /incomplete/)
+  const missing = compare(g,r,day,true)
+  assert(!missing.equal && missing.vectorRows.gf===3 && missing.vectorRows.rf===2)
+  r.exec('DROP TABLE session_vectors')
+  assert.equal(compare(g,r,day,true).vectorRows.rf,0)
   g.close()
   r.close()
   console.log('Index, label, vector and missing-session controls passed.')
@@ -214,11 +228,11 @@ function open(root, manager, file) {
   return db
 }
 
-function compareFiles(left, right, day) {
+function compareFiles(left, right, day, graphOnly=false) {
   const gf = open(left, '_geistfabrik', 'vault.db')
   try {
     const rf = open(right, '_rotefabrik', 'rote.db')
-    try { return compare(gf,rf,day) }
+    try { return compare(gf,rf,day,graphOnly) }
     finally { rf.close() }
   } finally { gf.close() }
 }

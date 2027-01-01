@@ -49,7 +49,7 @@ function compare(dir) {
   const engines=first==='gf'?['gf','rf']:['rf','gf']
   assert.deepEqual(records.map(x=>x.split(',')[4]),engines.flatMap(e=>phases.map(()=>e)))
   const day='2026-01-31'
-  const database=compareFiles(path('gf'),path('rf'),phases.includes('cold') ? day : '--index-only')
+  const database=compareFiles(path('gf'),path('rf'),day,!phases.includes('cold'))
   assert(database.index.gf.notes===count && database.index.rf.notes===count)
   const output={sample,notes:count,bytes,rep:Number(rep),first,input:hash(get('input.sha256')),
     discovery:hash(order),database,phases:{}}
