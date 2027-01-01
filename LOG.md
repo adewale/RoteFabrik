@@ -143,3 +143,5 @@ RF-170 in review at 296d827. Reviewed exact-ratio bounds, event evidence, resuma
 RF-180 in review at 04a2389. Reviewed hierarchy, eligibility, cache population guard and deterministic tie policy. Twelve independent synthetic notes matched KeyBERT and TF-IDF labels and representatives.
 
 RF-201 in review at d662423. Inspected shared stream advancement, Markdown scanner and both reference vaults. Compared 14 ordered suggestions across eight geists.
+
+RF-202 in review at 6862c18. Storage reviewer confirmed grouping, ascending day tie-break, year rollover and first-session scope. Six matches on the leap-day fixture. Historical rewrites still require RF-204.
