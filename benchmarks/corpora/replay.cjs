@@ -97,6 +97,9 @@ async function replay(){
       assert.deepEqual(emit,saved)
       assert.equal(fs.existsSync(path.join(root,'geist journal',date+'.md')),expected.journal_written)
     }else{
+      assert.equal(report.execution_path,"GeistExecutor")
+      assert.equal(report.semantic_work_skipped,profile==="large")
+      assert.deepEqual(expected.geists.word_burst,expected.lexical.dated_cohorts.executor)
       const results=await run([root,date,profile==='large'?'lexical':'semantic'],date)
       const want={dated_cohorts:expected.lexical.dated_cohorts.executor,observed_additions:expected.lexical.observed_additions.executor}
       for(const [id,v] of Object.entries(expected.geists))if(id!=='word_burst')want[id]=v

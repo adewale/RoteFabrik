@@ -67,8 +67,8 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-266 | todo | - | RF-251 | Exercise native ARM and additional operating systems with full semantic, peer and recovery cases. Record unsupported targets and exact toolchains. |
 | RF-268 | active | coordinator | RF-250 | Guard failed queries and saved days, isolate generator failures, validate settings and close adversarial regressions. |
 | RF-269 | active | coordinator | RF-250 | Verify the original 10,000-file corpus, temporal matrix and full Mara histories with independent state and output checks. |
-| RF-271 | active | groups | RF-250 | Preserve the earliest estimated physical creation time through edits and reset it after a committed deletion. Check declaration precedence. |
-| RF-272 | active | words | RF-260 | Validate declared and filename cohort dates and distinguish newly observed paths from previously empty documents. |
+| RF-271 | review | groups | RF-250 | Preserve the earliest estimated physical creation time through edits and reset it after a committed deletion. Check declaration precedence. |
+| RF-272 | review | words | RF-260 | Validate declared and filename cohort dates and distinguish newly observed paths from previously empty documents. |
 | RF-270 | todo | - | RF-267,RF-265,RF-266,RF-268,RF-269,RF-271,RF-272 | Qualify release on matched workloads with independent review. |
 | RF-267 | todo | - | RF-260,RF-261,RF-262,RF-263,RF-264 | Repeat scale qualification with matched outputs, histories, multiple runs at 4,096 and a full registry above the 5,000-note clustering threshold. |
 

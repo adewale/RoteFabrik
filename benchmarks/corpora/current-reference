@@ -21,5 +21,6 @@ blood build --dev corpora.main -o "$out/corpora"
 xzcat "$gf/benchmarks/results/word_burst_lifecycle_repairs/temporal-large-after.json.xz" >"$out/inventory.json"
 node manifest.cjs large "$out/large.ndjson" "$out/inventory.json" "$out/corpus"
 cd "$gf"
+export PYTHONPATH="$gf/src"
 "$interpreter" scripts/benchmark_temporal_geists.py "$out/corpus" "$out/vault" \
   --ngram-max 3 --output "$out/current-large.json"
