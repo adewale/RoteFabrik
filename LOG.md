@@ -95,3 +95,5 @@ RF-055 in review at 544c226. Kepano differential test failed at 12 links and 193
 RF-185 claimed by coordinator from 931aba7 on rf/185-boundary. Own boundary*.blood, quality*.blood, storage/history.blood and filter tests. Check in at first green example or 30 minutes.
 
 RF-201 claimed by plugins from f54ea28 on rf/201-text. Own harvest*.blood, fixtures/harvest, tools/check-harvest, docs/harvest.md. Check in at first green example or 30 minutes.
+
+RF-202 claimed by coordinator from 800d885 on rf/202-calendar. Own calendar*.blood, fixtures/calendar and tools/check-calendar. Check in at first green example or 30 minutes.
