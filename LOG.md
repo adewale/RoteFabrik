@@ -131,3 +131,5 @@ RF-205 claimed by inference from 8787547 on rf/205-semantic. Own semantic_geists
 RF-204 claimed by storage from 9110ef9 on rf/204-temporal. Own temporal*.blood, storage/temporal*.blood, docs/temporal.md, tools/check-temporal and fixtures/temporal-geists. Check in at first green example or 30 minutes.
 
 RF-207 claimed by coordinator from 68894b6 on rf/207-paths. Own paths*.blood, matching fixtures and verification scripts. Check in at first green example or 30 minutes.
+
+RF-208 claimed by inference from f48dff6 on rf/208-season. Own season*.blood, matching fixtures and verification scripts. Check in at first green example or 30 minutes.
