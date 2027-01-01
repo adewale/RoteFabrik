@@ -187,3 +187,5 @@ RF-211 in review at 7b9daa0. Reviewed ordered four-task kernel and fallback. 100
 RF-223 in review at f558728. Independent review checked H2 denominators, path matching and lease spanning refresh plus observation. Four VM cases passed, native and generated verification continuing.
 
 RF-224 in review at 8ed9c32. Reviewer verified evidence publication and clearing in journal transaction. Recheck read-side snapshot for imported days in RF-221.
+
+RF-212 in review at 9f6f2f5. Reproduced independently with gf --geist cluster_mirror --explain. Healthy empty on Mara with 21 unlabeled rows. Eight VM and ten native cases including both positive and empty partitions passed.
