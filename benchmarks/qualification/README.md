@@ -2,9 +2,48 @@
 
 This directory records separate experiments. Each result applies to the identified binary and procedure. The original [scale study](../../docs/scale.md) remains a record of the earlier version. Its timings do not belong to these results.
 
-## Current results at 5344ba5
+## Auditing a 10,000-note run
 
-- [Paired timing and state checks](guarded/README.md) cover three fresh pairs each at 4,096 and 5,001 notes. Every block matched the full projected state and ordered output. The database size increased while the elapsed time and peak RSS fell. The report includes the nonzero outer command status and the successful independent recomputation.
+Build the [guarded executable](../../docs/encoder.md#optional-avx-512-projections), prepare the pinned [reference installation](../../docs/comparison.md#measurement-conditions) and follow the [scale prerequisites](../scale/README.md). Use a clean editable checkout of GeistFabrik ca5ffd26. Verify the launcher's installation points to that checkout and check its bundled model and tokenizer against the files in RF_MODEL. The runner checksums those local files, the reference sources, launcher, compiled CLI, density peer and grammars. A launcher's digest alone cannot identify the code it imports.
+
+Before measuring, run the local negative controls. The first two commands simulate process failures without invoking either engine. The remaining commands exercise altered reports and transcripts.
+
+```sh
+benchmarks/qualification/test-status
+benchmarks/qualification/test-paired
+node benchmarks/qualification/test-pairs.cjs
+node benchmarks/scale/rows.cjs --self-test
+node benchmarks/scale/registry.cjs --self-test
+node --no-warnings benchmarks/scale/compare-index.cjs --self-test
+```
+
+The following Linux commands use Bash, Node with built-in SQLite, Perl, jq, Git, GNU time and taskset. Supply a new path on a filesystem with space for all copies. Run on an otherwise idle host. The AVX-512 setting assumes the documented build and a compatible CPU.
+
+```bash
+set -euo pipefail
+export GF_CHECKOUT=/absolute/path/to/geist_fabrik
+export GF="$GF_CHECKOUT/.venv/bin/gf"
+export RF_MODEL="$GF_CHECKOUT/models/all-MiniLM-L6-v2"
+export RF_CPUS=0-3 RF_AVX512=1
+bin="$PWD/build/rf-avx512"
+root=$(mktemp -d)
+# Run the inexpensive end-to-end control before timing the large pairs.
+OUT="$root/small" tools/scale-run "$GF" "$bin" 128 1 rf audited
+node --no-warnings tools/scale-compare "$root/small" >"$root/small.json"
+node --no-warnings benchmarks/scale/check-preview.cjs --self-test "$root/small"
+# Keep the receipt outside the results tree. The child creates that tree.
+(exec benchmarks/qualification/with-status "$root/status.json" \
+    benchmarks/qualification/paired --large "$GF" "$bin" "$root/raw")
+benchmarks/qualification/collect-large "$root/raw" "$root/status.json" "$root/public"
+node benchmarks/qualification/check-large.cjs --self-test "$root/public"
+node benchmarks/qualification/check-pairs.cjs --large "$root/public"
+```
+
+Keep failed runs in place. Inspect the direct-child receipt, each comparison's exit code and the raw diagnostics. A valid comparator report with exit 1 describes a mismatch. An absent report, shell failure or malformed result establishes no compatibility verdict. The collector requires an exited child with status zero. It independently reopens the closed blocks, compares the timer sidecars, source bytes, samples, database lengths and reports, runs the extra [preview checks](../scale/check-preview.cjs) and publishes only after verification. Collect on the original host with timestamps intact. The receipt's time window guards against accidentally mixing runs. It does not authenticate who ran them. The published checks validate consistency without access to the raw vaults. Slower samples are valid evidence and remain visible.
+
+## Results at 5344ba5
+
+- [Paired timing and state checks](guarded/README.md) cover three fresh pairs each at 4,096 and 5,001 notes. Every block matched the full projected state and ordered output. The database size increased while the elapsed time and peak RSS fell. The report explains the [reproduced login-shell failure](guarded/README.md#why-the-original-shell-returned-1) and the successful independent recomputation.
 - [All six upstream histories](minilm-v2/README.md) passed on the integrated revision. These receipts distinguish the CLI from the weekly probe and separate the two large profiles.
 - [The failed global optimization](global-v4/README.md) explains why we tested multiple independently compiled executables.
 - [Linux ABI checks](../../docs/portability.md) cover two additional CPU and library configurations on the same host.

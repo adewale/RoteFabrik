@@ -157,3 +157,17 @@ Test each size against its own reference capture. A larger batch can change padd
 Two databases on the test host contained the same session date. One held zero saved suggestions. The other held the five rows required by our migration test. A run using the first file failed correctly.
 
 Have the coordinator record the digest, schema, session IDs, row counts and generating command in the work assignment. Ask the runner to return those values with the result. When a database can be regenerated with different physical bytes, check the ordered logical rows against the oracle. For an upgrade, create state using a real earlier binary, switch binaries in place and check both the new result and the untouched prior day. See the [cross-build and upgrade test](benchmarks/qualification/check-encoder-builds).
+
+### Give one agent the job of breaking the benchmark
+
+Ask for a failing test on the runner before trusting an improvement. Split the review into three independent assignments.
+
+1. **Process reviewer.** Replace the expensive child with a deterministic command. Make it exit 0, 1 and 7, die by signal, fail to start and return an empty report. Run it through the exact shell used to collect results. Our login shell turned both 0 and 7 into 1 when a logout hook failed. [Capture the child status](benchmarks/qualification/with-status) outside the shell and test [the whole wrapper](benchmarks/qualification/test-paired) as well. We found a separate path that turned an empty failed comparison into aggregate success.
+2. **Coverage reviewer.** List every component, its terminal outcome and the number of rows it produced. Compare the raw stream, each filter's input and output counts, every surviving row before sampling and the final selection. Require a reason for an empty result. A skipped generator and a healthy abstention can produce identical text. Build a separate positive fixture for every unexercised output path. [The registry checker](benchmarks/scale/registry.cjs) uses an extra diagnostic invocation on each side after saving the timed database.
+3. **Evidence reviewer.** Independently recompute paired totals, medians, ratios and the verdict. Delete a digest, duplicate a block, change a count and remove a timer. Keep one deliberately slower but correct control. The [report tests](benchmarks/qualification/test-pairs.cjs) require each damaged report to fail and the slower observation to survive.
+
+A byte-for-byte replay proves that the recorded data reproduce the calculation. It cannot establish whether the original process exited successfully or whether missing stages ran. Publish the direct exit receipt with the phase inventory. When the reference executable is a launcher, identify the code it imports and the model files actually available to it.
+
+### Treat discovery order as an input
+
+The engines can have byte-identical files and different traversal orders. On a flat directory with 10,000 files, adding the managed state directory could change the order after initialization. Compare names and times before each invocation, preserve the unsorted sequence and hash content separately. A sorted file list is useful for detecting edits but conceals this failure. Our [audited workload](tools/scale-run) starts both copies with the same empty Obsidian directory, checks that it stays empty and fails if discovery changes. Apply any such precondition to both sides and document it.
