@@ -127,3 +127,14 @@ test "sparse thresholds require support in rising window and before a decline" {
     let invalid: Option<Report> = try search(pop)
     assert invalid.is_none()
 }
+
+test "equivalent supports reuse the decoded path and preserve both term labels" {
+    let pop = sample()
+    let copy = pop.columns[0].clone()
+    copy.term = "star"
+    pop.columns.push(copy)
+    let result = search(pop, Search { directions:["rising"] })?
+    assert result.findings.len() == 3
+    assert result.findings[2].term == "star"
+    assert result.findings[2].episode == result.findings[0].episode
+}

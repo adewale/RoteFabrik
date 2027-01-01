@@ -51,15 +51,19 @@ fn enough(values: [u64], count: u64, weeks: u64) -> bool {
     n >= count && occupied >= weeks
 }
 
-fn dense(column: rotefabrik.lexical.Column, exposure: [u64]) -> Vec<u64> fails { Error } {
+fn validate_column(column: rotefabrik.lexical.Column, exposure: [u64]) fails { Error } {
     if column.bins.len() != column.counts.len() { fail Error.Count }
-    let counts = Vec.filled<u64>(exposure.len(),0)
     for j in 0..column.bins.len() {
         let k = column.bins[j]
         if k >= exposure.len() || (j > 0 && column.bins[j-1] >= k) ||
             column.counts[j] == 0 || column.counts[j] > exposure[k] { fail Error.Count }
-        counts[k] = column.counts[j]
     }
+}
+
+fn dense(column: rotefabrik.lexical.Column, exposure: [u64]) -> Vec<u64> fails { Error } {
+    validate_column(column, exposure)?
+    let counts = Vec.filled<u64>(exposure.len(),0)
+    for j in 0..column.bins.len() { counts[column.bins[j]] = column.counts[j] }
     counts
 }
 
@@ -77,11 +81,27 @@ fn advance(mut work: Work, pop: rotefabrik.lexical.Population, config: Search, l
         return
     }
     let end = work.offset + std.num.min(limit, pop.columns.len()-work.offset)
+    // Synonyms and nested phrases commonly share identical support. Reuse
+    // their exact episode paths within this population, in candidate order.
+    let memo: Map<str,Vec<Finding>> = Map.new()
     while work.offset < end {
         let col = pop.columns[work.offset]
         work.offset += 1
+        if !enough(col.counts, config.min_support, config.min_support_bins) {
+            validate_column(col, pop.exposure)?
+            continue
+        }
+        let key = "${std.json.encode(col.bins)}/${std.json.encode(col.counts)}"
+        if memo.get_view(key) is .Some(prior) {
+            for f in prior {
+                work.findings.push(Finding {
+                    term: col.term.clone(), direction: f.direction.clone(), episode: f.episode.clone()
+                })
+            }
+            continue
+        }
         let counts = dense(col, pop.exposure)?
-        if !enough(col.counts, config.min_support, config.min_support_bins) { continue }
+        let initial = work.findings.len()
         for direction in config.directions {
             let declining = direction == "declining"
             let path = detect(counts, pop.exposure, Options {
@@ -94,6 +114,9 @@ fn advance(mut work: Work, pop: rotefabrik.lexical.Population, config: Search, l
                 if declining && !enough(pop.exposure[e.start..e.end+1], 1, config.min_support_bins) { continue }
                 work.findings.push(Finding { term: col.term.clone(), direction: direction.clone(), episode: e.clone() })
             }
+        }
+        if memo.len() < 512 {
+            let _ = memo.insert(key, work.findings.slice(initial,work.findings.len()))
         }
     }
     if work.offset == pop.columns.len() {
