@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Local fault injection. Only the disposable HOME contains a logout hook.
+set -euo pipefail
+cd "$(dirname "$0")"
+runner=$PWD/with-status
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+mkdir "$tmp/home"
+printf 'false\n' >"$tmp/home/.bash_logout"
+
+expect() {
+    local expected=$1 actual=0
+    shift
+    "$@" || actual=$?
+    if [[ $actual != "$expected" ]]; then
+        echo "Expected exit $expected, got $actual" >&2
+        return 1
+    fi
+}
+
+# Model the non-console logout failure without reading the host's profile.
+login=(env -u BASH_ENV "HOME=$tmp/home" bash --noprofile --norc --login -c)
+for code in 0 1 2 7 143; do
+    receipt="$tmp/$code with spaces.json"
+    expect 1 "${login[@]}" 'set -e; exit "$1"' _ "$code"
+    expect "$code" "${login[@]}" 'set -e; exec "$@"' _ "$runner" "$receipt" \
+        bash -c 'echo out; echo err >&2; exit "$1"' _ "$code" private-argument \
+        >"$tmp/out" 2>"$tmp/err"
+    grep -qx out "$tmp/out"
+    grep -qx err "$tmp/err"
+    jq -e --argjson code "$code" '
+        .command == "bash" and .state == "exited" and .exit_code == $code
+        and .signal == null and .elapsed_ms >= 0 and .started_at <= .finished_at
+    ' "$receipt" >/dev/null
+    if grep -Fq private-argument "$receipt"; then exit 1; fi
+    test "$(stat -c %a "$receipt")" = 600
+done
+
+expect 143 "$runner" "$tmp/term" bash -c 'kill -TERM "$$"'
+jq -e '.state == "signaled" and .signal == 15 and .exit_code == 143' "$tmp/term" >/dev/null
+for code in 126 127; do
+    if (( code == 126 )); then touch "$tmp/cmd-$code"; fi
+    expect "$code" "$runner" "$tmp/$code" "$tmp/cmd-$code" 2>"$tmp/launch.err"
+    jq -e --argjson rc "$code" '.state == "launch_error" and .exit_code == $rc' "$tmp/$code" >/dev/null
+done
+
+# Refuse a completed receipt, a dangling symlink and a simultaneous writer.
+ln -s "$tmp/absent" "$tmp/dangling"
+for path in "$tmp/term" "$tmp/dangling"; do
+    expect 125 "$runner" "$path" touch "$tmp/unexpected" 2>"$tmp/refused.err"
+done
+expect 0 "$runner" "$tmp/same" bash -c '
+    test ! -e "$2" || exit 1
+    "$1" "$2" touch "$3" 2>/dev/null
+    test "$?" = 125
+' _ "$runner" "$tmp/same" "$tmp/unexpected"
+test ! -e "$tmp/unexpected"
+test ! -e "$tmp/absent"
+
+# A new file at the destination while the child runs must never be overwritten.
+# A publication error must fail a successful run and preserve a failed one.
+for code in 0 7; do
+    path="$tmp/race-$code"
+    expected=$code
+    if (( !code )); then expected=125; fi
+    expect "$expected" "$runner" "$path" bash -c 'echo competitor >"$1"; exit "$2"' \
+        _ "$path" "$code" 2>"$tmp/publication.err"
+    grep -qx competitor "$path"
+done
+echo 'Status checks passed for a failing logout hook, exit codes, signals, launch errors and receipt conflicts.'
