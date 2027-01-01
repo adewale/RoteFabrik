@@ -43,9 +43,8 @@ fn check_dir(path: str) needs { std.sys.Fs } fails { std.sys.IoError, Error } {
     if !(std.sys.Fs.lstat(path)?.kind is .Dir) { fail Error.UnsafePath }
 }
 
-// Inspect every existing component before opening a settings file. Reading
-// configuration must not create the managed directory or a database.
-pub fn load(root: str) -> Config needs { std.sys.Fs } fails { std.sys.IoError, Error } {
+/// Refuse a vault path unless every component is a real directory.
+pub fn check_root(root: str) needs { std.sys.Fs } fails { std.sys.IoError, Error } {
     if root.is_empty() { fail Error.UnsafePath }
     let path = root.clone()
     while !path.is_empty() {
@@ -56,6 +55,12 @@ pub fn load(root: str) -> Config needs { std.sys.Fs } fails { std.sys.IoError, E
         if parent.len() >= path.len() { break }
         path = parent.to_owned()
     }
+}
+
+// Inspect every existing component before opening a settings file. Reading
+// configuration must not create the managed directory or a database.
+pub fn load(root: str) -> Config needs { std.sys.Fs } fails { std.sys.IoError, Error } {
+    check_root(root)?
     for folder in ["_rotefabrik","_geistfabrik"] {
         let dir = std.path.join(root,folder)
         if !std.sys.Fs.exists(dir)? { continue }

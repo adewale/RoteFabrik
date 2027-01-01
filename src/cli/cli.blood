@@ -391,6 +391,19 @@ pub fn main() -> u8
             }
             opts.root = move root
         }
+        let direct = try { rotefabrik.config.check_root(opts.root)?; true } catch {
+            rotefabrik.config.Error.UnsafePath => false
+            _ => ?
+        }
+        if !direct {
+            let real = std.sys.Fs.resolve(opts.root)?
+            if std.sys.Fs.lstat(real)?.kind is .Dir {
+                std.sys.Stdio.eprintln("The vault path goes through a symlink. Use its real path: $real")
+            } else {
+                std.sys.Stdio.eprintln("The vault path is not a folder: ${opts.root}")
+            }
+            return 1
+        }
         execute(opts)?
     }
 }

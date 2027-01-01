@@ -13,6 +13,17 @@ fail() {
     "$@" >"$d/out" 2>"$d/err" || status=$?
     if (( status!=expected )); then echo "Wanted $expected, got $status for $*" >&2; exit 1; fi
 }
+# A symlink in the vault path is refused, with the path to use instead.
+mkdir -p "$d/real/vault"
+ln -s "$d/real" "$d/alias"
+for linked in "$d/alias/vault" "$d/alias/vault/"; do
+    fail 1 "$rf" init "$linked"
+    grep -Fqx "The vault path goes through a symlink. Use its real path: $d/real/vault" "$d/err"
+done
+echo text >"$d/plain"
+fail 1 "$rf" init "$d/plain"
+grep -Fqx "The vault path is not a folder: $d/plain" "$d/err"
+test ! -e "$d/real/vault/_rotefabrik"
 v="$d/with spaces"
 cp -R tests/fixtures/density/input "$v"
 mkdir -p "$v/.obsidian" "$v/nested/path"
