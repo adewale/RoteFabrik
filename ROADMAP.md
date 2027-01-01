@@ -18,7 +18,8 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-080 | active | inference | RF-020,RF-070 | Encode one batch in Blood. Check finite normalised vectors, neighbour IDs, thresholds, memory and latency. |
 | RF-090 | active | storage | RF-040,RF-050 | Sync notes incrementally on scratch vaults. Match clean rebuilds after edits, deletes, rename, pauses and restart. |
 | RF-100 | review | coordinator | RF-002,RF-050 | Resolve ordered links and backlinks. Match orphans, hubs, exclusions and ambiguous paths. |
-| RF-110 | todo | - | RF-060,RF-100 | Match link_density_analyser candidates, text, evidence, groups and sampling on the fixed vault. |
+| RF-105 | active | coordinator | RF-030 | Give compiled geists a bounded typed suggestion contract and reject malformed replies. |
+| RF-110 | todo | - | RF-060,RF-100,RF-105 | Match link_density_analyser candidates, text, evidence, groups and sampling on the fixed vault. |
 | RF-120 | todo | - | RF-080,RF-090 | Check temporal vectors, cache invalidation, exact search, canonical scores and stable ties on historical snapshots. |
 | RF-130 | active | plugins | RF-003,RF-030,RF-040 | Arbitrate reply and timeout, persist once per ID, check disabled admission, retries, late replies and real process traces. |
 | RF-140 | todo | - | RF-003,RF-040 | Verify journal recovery with two real writers, barriers, crash cuts, user edits and a restart trace. |
@@ -27,7 +28,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-170 | todo | - | RF-160 | Match exact burst paths and episodes including ambiguous log bounds, cache resume and invalidation. |
 | RF-180 | todo | - | RF-120 | Match HDBSCAN partitions, semantic labelling, temporal drift and churn. |
 | RF-190 | todo | - | RF-120,RF-150 | Match boundary, quality, novelty, diversity and selection counts in preview and explain modes. |
-| RF-200 | todo | - | RF-130,RF-100,RF-060 | Run compiled metadata and vault-function plugins through the SDK. Match the three YAML grammars and limits. |
+| RF-200 | todo | - | RF-130,RF-100,RF-060,RF-105 | Run compiled metadata and vault-function plugins through the SDK. Match the three YAML grammars and limits. |
 | RF-210 | todo | - | RF-170,RF-180,RF-190,RF-200 | Split geists by family and verify per-geist outputs, errors and abstentions across all 42 code geists. |
 | RF-220 | todo | - | RF-140,RF-210 | Check full CLI, config, validation, statistics, session diff, journal replay, history import and extension migration. |
 | RF-230 | todo | - | RF-220 | Release candidate passes offline install, copy-only migration, audit replay, benchmarks and platform matrix. |

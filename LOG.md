@@ -53,3 +53,5 @@ RF-070 passed tools/check at c8604de (38 VM, 45 native) and 12 live tokenizer ca
 RF-100 review at 3ba4418 assigned to plugins. Local graph checks exercised virtual dates, ambiguous paths and source exclusion.
 
 RF-100 reviewer identified an excluded date alias that bypassed the journal shortcut. Fixed and reviewed at 1de6812. Corrected the expected second empty template backlink row at ece5707, confirmed against the parsed fixture.
+
+RF-105 claimed by coordinator from 0c9a07a on rf/105-sdk. Own sdk*.blood and docs/sdk.md. Check in at first green example or 30 minutes.
