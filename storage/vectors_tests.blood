@@ -47,3 +47,27 @@ test "vector publication checks the base, rolls back and keeps previous days acr
         assert store.vector_cache()?.len() == 1
     }
 }
+
+@tag("native")
+test "retention protects replay and only prunes older noncurrent dates" {
+    provide { std.sys.MemFs } {
+        let store = Store.open("/retention")?
+        defer Store.close(move store)
+        let _ = store.replace_source("a", "1", [Note { path: "a", body: "hello" }])?
+        let expected = store.fingerprints()?
+        let rows = [test_vectors("a", "one", 1)]
+        for day in ["2024-02-01","2024-02-02","2024-02-03"] { store.publish_vectors(expected,day,rows,0)? }
+        assert store.session_vectors("2024-02-01")?.len() == 1
+        store.publish_vectors(expected,"2024-01-31",rows,2)?
+        assert store.session_vectors("2024-01-31")?.len() == 1
+        assert store.session_vectors("2024-02-01")?.is_empty()
+        assert store.session_vectors("2024-02-02")?.len() == 1
+        assert store.session_vectors("2024-02-03")?.len() == 1
+        store.publish_vectors(expected,"2024-02-04",rows,1)?
+        assert store.session_vectors("2024-01-31")?.is_empty()
+        assert store.session_vectors("2024-02-02")?.is_empty()
+        assert store.session_vectors("2024-02-03")?.len() == 1
+        assert store.session_vectors("2024-02-04")?.len() == 1
+        assert store.vector_cache()?.len() == 1
+    }
+}
