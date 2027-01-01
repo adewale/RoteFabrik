@@ -22,7 +22,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-110 | active | coordinator | RF-060,RF-100,RF-105 | Match link_density_analyser candidates, text, evidence, groups and sampling on the fixed vault. |
 | RF-120 | active | inference | RF-080,RF-090 | Check temporal vectors, cache invalidation, exact search, canonical scores and stable ties on historical snapshots. |
 | RF-130 | done | plugins | RF-003,RF-030,RF-040 | Arbitrate reply and timeout, persist once per ID, check disabled admission, retries, late replies and real process traces. |
-| RF-140 | active | storage | RF-003,RF-040 | Verify journal recovery with two real writers, barriers, crash cuts, user edits and a restart trace. |
+| RF-140 | review | storage | RF-003,RF-040 | Verify journal recovery with two real writers, barriers, crash cuts, user edits and a restart trace. |
 | RF-150 | todo | - | RF-110,RF-090,RF-130 | Run the graph-only raw preview from a compiled plugin on a copied sample vault. Verify no source or journal writes. |
 | RF-160 | active | storage | RF-090,RF-100 | Verify lexical privacy, pause, re-baselining and sparse populations across a policy change. |
 | RF-170 | todo | - | RF-160 | Match exact burst paths and episodes including ambiguous log bounds, cache resume and invalidation. |

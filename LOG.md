@@ -77,3 +77,5 @@ RF-120 claimed by inference from a389078 on rf/120-search. Own semantic*.blood, 
 RF-200 claimed by plugins from 00d58cb on rf/200-plugins. Own tracery*, extensions*, grammars, fixtures/tracery, docs/extensions.md and tools/check-extensions. Check in at first green example or 30 minutes.
 
 RF-160 claimed by storage from 03c1384 on rf/160-lexical. Own lexical*.blood, storage/lexical*.blood, fixtures/lexical, docs/lexical.md and tools/check-lexical. Check in at first green example or 30 minutes.
+
+RF-140 in review at a3e1e44. Reviewed generation and digest branches, lease scope, content conflict checks, two-process cuts and limits (docs/journal.md). Independent writer crashes passed with 5, 6 and 7 observations.
