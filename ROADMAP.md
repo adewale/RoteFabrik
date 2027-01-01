@@ -24,7 +24,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-130 | done | plugins | RF-003,RF-030,RF-040 | Arbitrate reply and timeout, persist once per ID, check disabled admission, retries, late replies and real process traces. |
 | RF-140 | active | storage | RF-003,RF-040 | Verify journal recovery with two real writers, barriers, crash cuts, user edits and a restart trace. |
 | RF-150 | todo | - | RF-110,RF-090,RF-130 | Run the graph-only raw preview from a compiled plugin on a copied sample vault. Verify no source or journal writes. |
-| RF-160 | todo | - | RF-090,RF-100 | Verify lexical privacy, pause, re-baselining and sparse populations across a policy change. |
+| RF-160 | active | storage | RF-090,RF-100 | Verify lexical privacy, pause, re-baselining and sparse populations across a policy change. |
 | RF-170 | todo | - | RF-160 | Match exact burst paths and episodes including ambiguous log bounds, cache resume and invalidation. |
 | RF-180 | todo | - | RF-120 | Match HDBSCAN partitions, semantic labelling, temporal drift and churn. |
 | RF-190 | todo | - | RF-120,RF-150 | Match boundary, quality, novelty, diversity and selection counts in preview and explain modes. |
