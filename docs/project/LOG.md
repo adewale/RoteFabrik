@@ -453,3 +453,5 @@ RF-305 completed at 61fa33b after independent review of eede4d1 and 0802533. All
 The merged tree passed frozen check and lint (zero warnings), tools/check (190 VM tests, 250 native tests and 22 properties with 1,000 seeds each) and the README checks. The release rebuild preserved the CLI checksum. The 21 reference embeddings had zero absolute error and all 82,944 component comparisons across 24 parallel batches passed. The release CLI matched 96 ordered fixture suggestions and 31 across two full sessions. The adversarial checks passed.
 
 RF-306 claimed by coordinator from cd7da47 on `rf/306-readme`. Own `README.md`. Next check-in after checking both examples against the recorded and installed CLI output.
+
+RF-306 entered review at ed2c828. Ran the README examples against the licensed preview from 8ea8f85. The targeted question, default five suggestions, user preview and journal write all matched.
