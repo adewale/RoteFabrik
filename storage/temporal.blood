@@ -1,0 +1,21 @@
+namespace storage
+
+pub struct TemporalVector { pub day: str, pub path: str, pub combined: Vec<u8> }
+
+/// The complete ordered trajectory in one read, restricted to the replay cutoff.
+pub fn Store.trajectory(mut store: Store, cutoff: str)
+    -> Vec<TemporalVector> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let out: Vec<TemporalVector> = []
+    if !vectors_exist(mut store.db)? { return out }
+    let rows = store.db.query_params("""
+        SELECT day,path,combined FROM session_vectors
+        WHERE day<=? ORDER BY day,path
+    """, [bsqlite.OwnedVal.text(cutoff)])?
+    for row in rows.rows {
+        out.push(TemporalVector {
+            day:field(row.vals[0])?, path:field(row.vals[1])?,
+            combined:vector_blob(row.vals[2],1548)?
+        })
+    }
+    out
+}

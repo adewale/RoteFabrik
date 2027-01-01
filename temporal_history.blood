@@ -1,0 +1,108 @@
+namespace rotefabrik.temporal
+
+pub struct Point { pub day: str, pub index: u64 }
+struct Spread { day: str, mean: f64 }
+struct Edge { id: u64, distance: f64 }
+pub struct Record { pub day: str, pub id: u64, pub vector: Vec<f32> }
+
+pub struct History {
+    pub index: rotefabrik.semantic.Index, pub series: Vec<Vec<Point>>, pub vectors: Vec<Vec<f32>>,
+    priv coverage: Vec<Spread>, priv edges: Vec<Edge>, priv sessions: u64
+}
+
+// Subtract an actual vector before centering, so identical vectors have
+// exactly zero spread and a large common component cannot swamp the offsets.
+fn distances(records: [Record]) -> Vec<f64> {
+    if records.is_empty() { return [] }
+    let width = records[0].vector.len()
+    let mean = Vec.filled<f64>(width,0.0)
+    let count = records.len().to_f64()
+    for row in records {
+        for i in 0..width { mean[i] += row.vector[i].to_f64() - records[0].vector[i].to_f64() }
+    }
+    for i in 0..width { mean[i] /= count }
+    let result: Vec<f64> = []
+    for row in records {
+        let norm = 0.0f64
+        for i in 0..width {
+            let x = (row.vector[i].to_f64() - records[0].vector[i].to_f64()) - mean[i]
+            norm += x*x
+        }
+        result.push(std.f64.sqrt(norm))
+    }
+    result
+}
+
+fn average(values: [f64]) -> f64 {
+    let sum = 0.0f64
+    for v in values { sum += v }
+    sum / values.len().to_f64()
+}
+
+pub fn build(size: u64, records: Vec<Record>, current: Vec<Record>)
+    -> History fails { rotefabrik.semantic.InvalidVector } {
+    let width = if current.is_empty() { 0u64 } else { current[0].vector.len() }
+    for r in current { if r.vector.len() != width || r.id >= size { fail .Dimension } }
+    let historical = if records.is_empty() { 0u64 } else { records[0].vector.len() }
+    for r in records { if r.vector.len() != historical || r.id >= size { fail .Dimension } }
+    let series: Vec<Vec<Point>> = Vec.filled(size, [])
+    let vectors: Vec<Vec<f32>> = []
+    let starts: Vec<u64> = []
+    for i in 0..records.len() {
+        let r = records[i]
+        if i == 0 || r.day != records[i-1].day { starts.push(i) }
+        series[r.id].push(Point { day:r.day.clone(), index:i })
+        vectors.push(r.vector.clone())
+    }
+    let index = rotefabrik.semantic.prepare(vectors)?
+    let coverage: Vec<Spread> = []
+    let start = std.num.max(5u64,starts.len())-5
+    for i in start..starts.len() {
+        let end = if i+1 == starts.len() { records.len() } else { starts[i+1] }
+        let first = starts[i]
+        if end-first < 10 { continue }
+        let mean = average(distances(records[first..end]))
+        coverage.push(Spread { day: records[first].day.clone(), mean })
+    }
+    let edges: Vec<Edge> = []
+    let scores = distances(current)
+    for i in 0..current.len() { edges.push(Edge { id:current[i].id, distance:scores[i] }) }
+    edges.sort_by { a,b =>
+        if a.distance == b.distance { a.id.cmp(b.id) }
+        else if a.distance < b.distance { .Less } else { .Greater }
+    }
+    History { index, series, vectors, coverage, edges, sessions:starts.len() }
+}
+
+pub fn load(directory: str, notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
+    day: std.time.Date) -> History needs { std.sys.Fs } fails { std.sys.IoError, bsqlite.Error } {
+    let cutoff = std.time.format_date(day)
+    let .Some(lease) = std.sys.Fs.try_lock_path("$directory/sync")? else {
+        fail std.sys.io(.WouldBlock,directory)
+    }
+    defer std.sys.Fs.Lock.release(move lease)
+    let store = storage.Store.open(directory)?
+    defer storage.Store.close(move store)
+    let ids: Map<str,u64> = Map.new()
+    for i in graph.eligible { let _ = ids.insert(notes[i].path.clone(), i) }
+    let records: Vec<Record> = []
+    let current: Vec<Record> = []
+    let cache = store.vector_cache()?
+    for r in store.trajectory(cutoff)? {
+        let .Some(id) = ids.lookup(r.path) else { continue }
+        let .Ok(date) = try std.time.parse_date(r.day) else { fail bsqlite.Error.Corrupt }
+        if r.day != std.time.format_date(date) { fail bsqlite.Error.Corrupt }
+        let .Ok(v) = try rotefabrik.semantic.unpack(r.combined) else { fail bsqlite.Error.Corrupt }
+        let vector = v.slice(0,384)
+        if r.day == cutoff && cache.get_view(r.path) is .Some(hit) {
+            let .Ok(raw) = try rotefabrik.semantic.unpack(hit.semantic) else { fail bsqlite.Error.Corrupt }
+            // A different day's cache entry cannot supply a replay's current vectors.
+            let same = true
+            for k in 0..384u64 { if raw[k]*0.9f32 != vector[k] { same = false; break } }
+            if same { current.push(Record { id, day:r.day.clone(), vector:raw }) }
+        }
+        records.push(Record { day:r.day.clone(), id, vector })
+    }
+    let .Ok(history) = try build(notes.len(), records, current) else { fail bsqlite.Error.Corrupt }
+    history
+}
