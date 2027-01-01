@@ -1,0 +1,103 @@
+namespace rotefabrik.semantic
+
+@derive(Copy, Eq, Show)
+pub enum InvalidVector { Dimension, NonFinite, Missing, BadInput }
+
+pub struct Index {
+    priv rows: Vec<Vec<f64>>
+    priv width: u64
+}
+
+@derive(Copy, Eq, Show)
+pub struct Hit { pub index: u64, pub score: f64 }
+
+// Keep exactly the adjacent-pair reduction tree of vector_math._row_dots.
+// Multiplication and addition round separately. Carry odd elements unchanged.
+priv fn dot(a: [f64], b: [f64], mut work: [f64]) -> f64 {
+    let n = a.len()
+    if n == 0 { return 0.0 }
+    for i in 0..n { work[i] = a[i] * b[i] }
+    while n > 1 {
+        for j in 0..n / 2 { work[j] = work[2 * j] + work[2 * j + 1] }
+        if n % 2 == 1 { work[n / 2] = work[n - 1] }
+        n = (n + 1) / 2
+    }
+    work[0]
+}
+
+priv fn width_of(row: [f32]) -> u64 {
+    if row.len() == 387 { 384 } else { row.len() }
+}
+
+priv fn direction(raw: [f32], mut work: [f64]) -> Vec<f64> fails { InvalidVector } {
+    if width_of(raw) != work.len() { fail .Dimension }
+    let row: Vec<f64> = Vec.with_capacity(work.len())
+    let scale = 0.0f64
+    for i in 0..work.len() {
+        let value = raw[i].to_f64()
+        if !std.f64.is_finite(value) { fail .NonFinite }
+        scale = std.num.max(scale, std.f64.abs(value))
+        row.push(value)
+    }
+    // An empty prepared direction is the zero sentinel.
+    if scale == 0.0 { return [] }
+    for i in 0..row.len() { row[i] /= scale }
+    let norm = std.f64.sqrt(dot(row, row, mut work))
+    for i in 0..row.len() { row[i] /= norm }
+    row
+}
+
+pub fn prepare(vectors: Vec<Vec<f32>>) -> Index fails { InvalidVector } {
+    let width = if vectors.is_empty() { 0u64 } else { width_of(vectors[0]) }
+    let work = Vec.filled<f64>(width, 0.0)
+    let rows: Vec<Vec<f64>> = Vec.with_capacity(vectors.len())
+    for v in vectors { rows.push(direction(v, mut work.view_of_mut())?) }
+    Index { rows: move rows, width }
+}
+
+priv fn canonical(a: Vec<f64>, b: Vec<f64>, mut work: [f64]) -> f64 {
+    if a.is_empty() || b.is_empty() { return 0.0 }
+    if a == b { return 1.0 }
+    std.num.clamp(dot(a, b, mut work), -1.0f64, 1.0f64)
+}
+
+pub fn Index.score(index: Index, left: u64, right: u64) -> f64 fails { InvalidVector } {
+    if left >= index.rows.len() || right >= index.rows.len() { fail .Missing }
+    let work = Vec.filled<f64>(index.width, 0.0)
+    canonical(index.rows[left], index.rows[right], mut work.view_of_mut())
+}
+
+pub fn Index.matches(index: Index, left: u64, right: u64, threshold: f64, inclusive: bool)
+    -> bool fails { InvalidVector } {
+    if !std.f64.is_finite(threshold) { fail .NonFinite }
+    let value = index.score(left, right)?
+    if inclusive { value >= threshold } else { value > threshold }
+}
+
+priv fn rank(index: Index, query: Vec<f64>, count: u64, excluded: Option<u64>) -> Vec<Hit> {
+    let hits: Vec<Hit> = Vec.with_capacity(std.num.min(count, index.rows.len()))
+    if count == 0 { return hits }
+    let work = Vec.filled<f64>(index.width, 0.0)
+    for i in 0..index.rows.len() {
+        if excluded == .Some(i) { continue }
+        let score = canonical(query, index.rows[i], mut work.view_of_mut())
+        hits.insert_top_k(Hit { index: i, score }, count) { a, b =>
+            a.score > b.score || (a.score == b.score && a.index < b.index)
+        }
+    }
+    hits
+}
+
+/// Search an external query. Ties keep input order, including duplicates.
+pub fn Index.search(index: Index, raw: [f32], count: u64) -> Vec<Hit> fails { InvalidVector } {
+    if index.rows.is_empty() || count == 0 { return [] }
+    let work = Vec.filled<f64>(index.width, 0.0)
+    let query = direction(raw, mut work.view_of_mut())?
+    rank(index, query, count, .None)
+}
+
+/// Exclude only the query's own row. A duplicate direction is a valid neighbour.
+pub fn Index.nearest(index: Index, row: u64, count: u64) -> Vec<Hit> fails { InvalidVector } {
+    if row >= index.rows.len() { fail .Missing }
+    rank(index, index.rows[row], count, .Some(row))
+}

@@ -1,0 +1,64 @@
+namespace rotefabrik.time_notes
+
+priv fn iso(value: str) -> Option<std.time.Date> {
+    if value.len() < 10 || !value.is_char_boundary(10) { return .None }
+    let parsed: Option<std.time.Date> = try std.time.parse_date(value[..10])
+    if parsed is .Some(d) && d.year > 0 { return .Some(d) }
+    .None
+}
+
+// Frontmatter dates use the reference's tighter range. File names and
+// virtual headings can name any valid four-digit year.
+priv fn declared(value: str) -> Option<std.time.Date> {
+    let s = value.trim()
+    let .Some(prefix) = iso(s) else { return .None }
+    if prefix.year < 1900 || prefix.year > 2200 { return .None }
+    if s.len() == 10 { return .Some(prefix) }
+    if s.len() < 16 || (s.byte(10) != 84 && s.byte(10) != 32) { return .None }
+    let naive = s.replace(" ", "T")
+    let candidate = if naive.len() == 16 { "${naive}:00" } else { naive }
+    let parsed: Option<std.time.Timestamp> = try std.time.parse_rfc3339(candidate)
+    if parsed is .Some(time) { return .Some(std.time.utc(time).date) }
+    let local: Option<std.time.Timestamp> = try std.time.parse_rfc3339("${candidate}Z")
+    if local is .Some(time) { return .Some(std.time.utc(time).date) }
+    .None
+}
+
+priv fn dated_name(path: str) -> Option<std.time.Date> {
+    let name: Option<str> = try std.path.file_name(path)
+    let .Some(s) = name else { return .None }
+    if s.len() > 10 && std.text.is_ascii_digit(s.byte(10)) { return .None }
+    iso(s)
+}
+
+priv fn set_dates(mut note: rotefabrik.notes.Note, modified: std.time.Timestamp, changed: std.time.Timestamp) {
+    let mtime = std.time.utc(modified).date
+    let modification = declared(note.modified)
+    let fallback = if changed.ns != 0 && changed.ns < modified.ns { std.time.utc(changed).date }
+        else { mtime }
+    let estimate = if modification is .Some(d) && d < fallback { d } else { fallback }
+    let created = iso(note.date) ?? declared(note.created) ?? dated_name(note.source) ?? estimate
+    note.created = std.time.format_date(created)
+    note.modified = std.time.format_date(modification ?? mtime)
+}
+
+/// Apply fresh file times to a raw note from the parser.
+pub fn apply(mut note: rotefabrik.notes.Note, file: std.sys.Stat) {
+    set_dates(mut note, file.modified, file.changed)
+}
+
+/// Resolve dates after sync. Always start with raw notes from that snapshot
+/// so a cached parser projection never freezes an estimated timestamp.
+pub fn populate(root: str, mut notes: Vec<rotefabrik.notes.Note>)
+    needs { std.sys.Fs } fails { std.sys.IoError } {
+    let files: Map<str, std.sys.Stat> = Map.new()
+    for path in rotefabrik.notes.paths(root)? {
+        let meta = std.sys.Fs.lstat(std.path.join(root, path))?
+        if !(meta.kind is .File) { fail std.sys.io(.WouldBlock, path) }
+        files.insert(path.clone(), meta)
+    }
+    for note in mut notes {
+        let .Some(meta) = files.get_view(note.source) else { fail std.sys.io(.WouldBlock, note.source) }
+        apply(mut note, meta)
+    }
+}
