@@ -185,3 +185,5 @@ RF-212 scope update at cc584fd. Include cluster_order.blood and the policy revis
 RF-211 in review at 7b9daa0. Reviewed ordered four-task kernel and fallback. 1000 properties, 21 rows, 210 pairs, no changed comparisons. Reuse tested over 24 batches of nine rows.
 
 RF-223 in review at f558728. Independent review checked H2 denominators, path matching and lease spanning refresh plus observation. Four VM cases passed, native and generated verification continuing.
+
+RF-224 in review at 8ed9c32. Reviewer verified evidence publication and clearing in journal transaction. Recheck read-side snapshot for imported days in RF-221.
