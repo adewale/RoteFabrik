@@ -1,0 +1,91 @@
+namespace rotefabrik.paths
+
+fn plain(raw: str) -> str {
+    let trimmed = std.text.trim_bytes(raw, { b => b == 39 || b == 95 || b == 126 || b == 96 })
+    if trimmed.is_empty() || !std.text.is_ascii_alpha(trimmed.byte(0)) ||
+        !std.text.is_ascii_alpha(trimmed.byte(trimmed.len()-1)) { return "" }
+    for i in 0..trimmed.len() {
+        let b = trimmed.byte(i)
+        if !std.text.is_ascii_alpha(b) && b != 39 && b != 45 { return "" }
+    }
+    trimmed
+}
+
+fn phrases(body: str, stop: Set<str>) -> Vec<str> {
+    let lines = body.split("\n")
+    let found: Set<str> = Set.new()
+    for i in rotefabrik.notes.prose_lines(lines) {
+        let line = lines[i].trim()
+        if line.starts_with("#") || line.starts_with("|") { continue }
+        let sep = ".!?;:,()[]{}|<>\"=+*/\\"
+        let cleaned = std.text.ascii_lower_str(rotefabrik.notes.strip_inline(line)).replace("’","'")
+        let previous = ""
+        let last = ""
+        for token in std.text.split_whitespace(cleaned) {
+            if token.contains("://") { previous = ""; last = ""; continue }
+            let start = 0u64
+            for j in 0..token.len()+1 {
+                if j != token.len() {
+                    let delimiter = false
+                    for k in 0..sep.len() { if token.byte(j) == sep.byte(k) { delimiter = true; break } }
+                    if !delimiter { continue }
+                }
+                let word = plain(token[start..j])
+                if word.is_empty() { previous = ""; last = "" }
+                else {
+                    if !previous.is_empty() && !stop.contains(previous) && !stop.contains(word) {
+                        let phrase = "$previous $last $word"
+                        if phrase.len() > 15 { let _ = found.insert(phrase) }
+                    }
+                    previous = last.clone()
+                    last = word.clone()
+                }
+                if j != token.len() { previous = ""; last = ""; start = j+1 }
+            }
+        }
+    }
+    found.items()
+}
+
+fn patterns(ns: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, mut rng: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> {
+    if g.eligible.len() < 15 { return [] }
+    let stop: Set<str> = Set.new()
+    let words = "a an the and or but nor so yet for of to in on at by with from into onto over under about as than then that this these those there here it its is are was were be been being am do does did done have has had having i me my we our us you your he she they them their his her him not no if when while which who whom whose what where why how all any each every some such can could will would shall should may might must also just only very more most other another"
+    for word in words.split(" ") { let _ = stop.insert(word.clone()) }
+    let matches: Map<str,Vec<u64>> = Map.new()
+    for i in g.eligible {
+        for phrase in phrases(ns[i].body,stop) { matches.push_entry(phrase.clone(),i) }
+    }
+    let out: Vec<rotefabrik.sdk.Suggestion> = []
+    for phrase in matches.keys_view() {
+        let .Some(group) = matches.get_view(phrase) else { continue }
+        if group.len() < 3 { continue }
+        let members: Set<u64> = Set.new()
+        for i in group { let _ = members.insert(i) }
+        let single: Vec<u64> = []
+        for i in group {
+            let connected = false
+            for j in rotefabrik.network.adjacent(g,i) {
+                if members.contains(j) { connected = true; break }
+            }
+            if !connected { single.push(i) }
+        }
+        if single.len() >= 3 {
+            let names = rotefabrik.network.labels(ns,rotefabrik.network.sample(single,3,mut rng))
+            let text = "The phrase \"$phrase\" appears in multiple unconnected notes: ${rotefabrik.network.links(names,0,", ")}. Recurring theme you haven't explicitly connected?"
+            out.push(rotefabrik.network.emit("pattern_finder",text,names))
+        }
+    }
+    rotefabrik.network.pick(out,2,mut rng)
+}
+
+pub fn one(id: str, notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
+    index: rotefabrik.semantic.Index, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> fails { rotefabrik.semantic.InvalidVector } {
+    if id == "bridge_hunter" { return hunter(notes,graph,index,mut stream)? }
+    if id == "creative_collision" { return collide(notes,graph,index,mut stream)? }
+    if id == "method_scrambler" { return methods(notes,graph,index,mut stream)? }
+    if id == "pattern_finder" { return patterns(notes,graph,mut stream) }
+    []
+}
