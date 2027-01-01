@@ -33,6 +33,6 @@ Code geists are linked Blood functions. The three Tracery files use a [bounded d
 
 ## Verify the comparison
 
-The [live feature test](../tools/check-feature-pair) uses separate copies of the nine-note density vault. It checks statuses, ordered prompts and references, filter counts before and after writing, journal blocks, diff classifications, validation and shared statistics. The verifier deliberately swaps two zero-output generators and must reject that result. See [the rerun instructions](testing.md#live-command-comparison).
+[The measured results](../benchmarks/qualification/features/README.md) cover 29 live command pairs and 451 replayed output positions across five vault sizes. The [live feature test](../tools/check-feature-pair) uses separate copies of the nine-note density vault. It checks statuses, ordered prompts and references, filter counts before and after writing, journal blocks, diff classifications, validation and shared statistics. The verifier deliberately swaps two zero-output generators and must reject that result. See [the rerun instructions](testing.md#live-command-comparison).
 
 The [recorded sessions](../fixtures/invocations/README.md), [upstream histories](../benchmarks/qualification/minilm-v3/README.md) and [five-size study](../benchmarks/qualification/matrix/README.md) answer different questions. Each report gives its own inputs and revisions. Matching a session on one fixture cannot establish arbitrary plugin support, numerical identity on other hardware or identical terminal output.

@@ -1,0 +1,16 @@
+{
+  "rejected": [
+    "wrong missing-ID exit",
+    "successful abstentions reordered",
+    "failed ID with unchanged total",
+    "reordered references",
+    "wrong post-write survivor",
+    "wrong reference text",
+    "wrong diff label",
+    "wrong post-write hub count",
+    "changed journal date",
+    "changed journal mode",
+    "extra byte order mark"
+  ],
+  "restored": true
+}

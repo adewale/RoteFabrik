@@ -1,0 +1,390 @@
+[
+  {
+    "notes": 128,
+    "geists": 45,
+    "producing": 17,
+    "matched": {
+      "cold": 5,
+      "repeat": 5,
+      "raw": 38,
+      "full": 26,
+      "graph": 3
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 128,
+          "links": 213,
+          "tags": 128
+        },
+        "rf": {
+          "notes": 128,
+          "links": 213,
+          "tags": 128
+        },
+        "sharedPaths": 128,
+        "fields": 128,
+        "orderedLinks": 128,
+        "orderedTags": 128,
+        "equal": true
+      },
+      "vectors": {
+        "gf": 128,
+        "rf": 128,
+        "shared": 128,
+        "semantic": 128,
+        "calendar": 128,
+        "minCosine": 1,
+        "maxAbsError": 0,
+        "equal": true
+      },
+      "groups": {
+        "gf": 11,
+        "rf": 11,
+        "gfAssigned": 103,
+        "rfAssigned": 103,
+        "sameMembers": 11,
+        "sameMembersAndLabel": 11,
+        "equal": true
+      },
+      "equal": true
+    },
+    "preview": {
+      "notes": 128,
+      "terms": 353,
+      "termDocuments": 3611,
+      "occurrences": 4000,
+      "sessions": 1,
+      "vectors": 128,
+      "exactSemantic": 128,
+      "rfLayout": {
+        "groups": 11,
+        "labels": 11,
+        "collisions": [],
+        "partition": "4ff3c66269375dce623116dfd62ba872f9bad49521aa15749d835778b534362c"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "445758303920b61dfe06e8aee488686e9a66c521d92c29d70249afc4cf8e75c2"
+    }
+  },
+  {
+    "notes": 1024,
+    "geists": 45,
+    "producing": 23,
+    "matched": {
+      "cold": 5,
+      "repeat": 5,
+      "raw": 46,
+      "full": 29,
+      "graph": 3
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 1024,
+          "links": 1889,
+          "tags": 1024
+        },
+        "rf": {
+          "notes": 1024,
+          "links": 1889,
+          "tags": 1024
+        },
+        "sharedPaths": 1024,
+        "fields": 1024,
+        "orderedLinks": 1024,
+        "orderedTags": 1024,
+        "equal": true
+      },
+      "vectors": {
+        "gf": 1024,
+        "rf": 1024,
+        "shared": 1024,
+        "semantic": 1024,
+        "calendar": 1024,
+        "minCosine": 1,
+        "maxAbsError": 0,
+        "equal": true
+      },
+      "groups": {
+        "gf": 27,
+        "rf": 27,
+        "gfAssigned": 832,
+        "rfAssigned": 832,
+        "sameMembers": 27,
+        "sameMembersAndLabel": 27,
+        "equal": true
+      },
+      "equal": true
+    },
+    "preview": {
+      "notes": 1024,
+      "terms": 428,
+      "termDocuments": 29319,
+      "occurrences": 32701,
+      "sessions": 1,
+      "vectors": 1024,
+      "exactSemantic": 1024,
+      "rfLayout": {
+        "groups": 27,
+        "labels": 27,
+        "collisions": [],
+        "partition": "58d9525cc50b54e7bcbdbc0f41ea3fa539efa626240f808d66879ec0f9a8e921"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "72babef6f8bc713b1d9f781ccd3bb24447c43f3fc31ffe99204ae30351605d34"
+    }
+  },
+  {
+    "notes": 4096,
+    "geists": 45,
+    "producing": 24,
+    "matched": {
+      "cold": 5,
+      "repeat": 5,
+      "raw": 50,
+      "full": 33,
+      "graph": 3
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 4096,
+          "links": 7625,
+          "tags": 4096
+        },
+        "rf": {
+          "notes": 4096,
+          "links": 7625,
+          "tags": 4096
+        },
+        "sharedPaths": 4096,
+        "fields": 4096,
+        "orderedLinks": 4096,
+        "orderedTags": 4096,
+        "equal": true
+      },
+      "vectors": {
+        "gf": 4096,
+        "rf": 4096,
+        "shared": 4096,
+        "semantic": 4096,
+        "calendar": 4096,
+        "minCosine": 1,
+        "maxAbsError": 0,
+        "equal": true
+      },
+      "groups": {
+        "gf": 99,
+        "rf": 99,
+        "gfAssigned": 3190,
+        "rfAssigned": 3190,
+        "sameMembers": 99,
+        "sameMembersAndLabel": 99,
+        "equal": true
+      },
+      "equal": true
+    },
+    "preview": {
+      "notes": 4096,
+      "terms": 428,
+      "termDocuments": 117370,
+      "occurrences": 130989,
+      "sessions": 1,
+      "vectors": 4096,
+      "exactSemantic": 4096,
+      "rfLayout": {
+        "groups": 99,
+        "labels": 99,
+        "collisions": [],
+        "partition": "d7704851d691ce98bfbf2c950066b98ef9e593bf4e6fe5575ed8e0999b01d53d"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "4dbe5f09e495081cfd17255f6712f2f79f608f0dd81dd492f30b54994927bafb"
+    }
+  },
+  {
+    "notes": 5001,
+    "geists": 45,
+    "producing": 24,
+    "matched": {
+      "cold": 5,
+      "repeat": 5,
+      "raw": 50,
+      "full": 32,
+      "graph": 3
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 5001,
+          "links": 9318,
+          "tags": 5001
+        },
+        "rf": {
+          "notes": 5001,
+          "links": 9318,
+          "tags": 5001
+        },
+        "sharedPaths": 5001,
+        "fields": 5001,
+        "orderedLinks": 5001,
+        "orderedTags": 5001,
+        "equal": true
+      },
+      "vectors": {
+        "gf": 5001,
+        "rf": 5001,
+        "shared": 5001,
+        "semantic": 5001,
+        "calendar": 5001,
+        "minCosine": 1,
+        "maxAbsError": 0,
+        "equal": true
+      },
+      "groups": {
+        "gf": 98,
+        "rf": 98,
+        "gfAssigned": 4072,
+        "rfAssigned": 4072,
+        "sameMembers": 98,
+        "sameMembersAndLabel": 98,
+        "equal": true
+      },
+      "equal": true
+    },
+    "preview": {
+      "notes": 5001,
+      "terms": 428,
+      "termDocuments": 143332,
+      "occurrences": 159973,
+      "sessions": 1,
+      "vectors": 5001,
+      "exactSemantic": 5001,
+      "rfLayout": {
+        "groups": 98,
+        "labels": 98,
+        "collisions": [],
+        "partition": "db39fc67c67479e7e09fc93519b7068bf832a48acb5d52061406abd53f25a0ef"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "067367eb50dfabf63fec9f840ed4f09b7de6e637ef8bed8151b1ad9bf3b2ce54"
+    }
+  },
+  {
+    "notes": 10000,
+    "geists": 45,
+    "producing": 24,
+    "matched": {
+      "cold": 5,
+      "repeat": 5,
+      "raw": 50,
+      "full": 32,
+      "graph": 3
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 10000,
+          "links": 18654,
+          "tags": 10000
+        },
+        "rf": {
+          "notes": 10000,
+          "links": 18654,
+          "tags": 10000
+        },
+        "sharedPaths": 10000,
+        "fields": 10000,
+        "orderedLinks": 10000,
+        "orderedTags": 10000,
+        "equal": true
+      },
+      "vectors": {
+        "gf": 10000,
+        "rf": 10000,
+        "shared": 10000,
+        "semantic": 10000,
+        "calendar": 10000,
+        "minCosine": 1,
+        "maxAbsError": 0,
+        "equal": true
+      },
+      "groups": {
+        "gf": 290,
+        "rf": 290,
+        "gfAssigned": 7599,
+        "rfAssigned": 7599,
+        "sameMembers": 290,
+        "sameMembersAndLabel": 290,
+        "equal": true
+      },
+      "equal": true
+    },
+    "preview": {
+      "notes": 10000,
+      "terms": 428,
+      "termDocuments": 286646,
+      "occurrences": 319954,
+      "sessions": 1,
+      "vectors": 10000,
+      "exactSemantic": 10000,
+      "rfLayout": {
+        "groups": 291,
+        "labels": 290,
+        "collisions": [
+          {
+            "label": "museum log, records, group, field",
+            "sizes": [
+              6,
+              72
+            ],
+            "smaller": [
+              [
+                159,
+                1011,
+                3147,
+                8139,
+                8535,
+                8835
+              ]
+            ]
+          }
+        ],
+        "partition": "d6ddc8e1b2db511a3189277eabb5c6251c1ccd96409af3170819de3155272819"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "f7e31f4b6c708534636e1c2323a7923a04c5927960cbbbe239c3245122b082a1"
+    }
+  }
+]

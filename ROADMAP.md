@@ -88,10 +88,10 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-287 | done | calendar | RF-286 | Stop recording lexical history when word_burst is disabled and test resumption. |
 | RF-288 | done | host | RF-286 | Restore disabled compiled peers only after a verified diagnostic succeeds. |
 | RF-289 | done | reporting | RF-286 | Report session history and coverage from native and imported records. |
-| RF-290 | review | coordinator | RF-286 | Compare public commands and implement missing CLI paths and option checks. |
-| RF-292 | review | host | RF-286 | Verify the statistics graph against upstream hub and orphan definitions. |
-| RF-293 | review | calendar | RF-286 | Compare fresh upstream CLI runs on identical copies and test the comparison itself. |
-| RF-291 | todo | - | RF-287,RF-288,RF-289,RF-290,RF-292,RF-293 | Run active feature tests and update the README and lessons. |
+| RF-290 | done | coordinator | RF-286 | Compare public commands and implement missing CLI paths and option checks. |
+| RF-292 | done | host | RF-286 | Verify the statistics graph against upstream hub and orphan definitions. |
+| RF-293 | done | calendar | RF-286 | Compare fresh upstream CLI runs on identical copies and test the comparison itself. |
+| RF-291 | active | coordinator | RF-287,RF-288,RF-289,RF-290,RF-292,RF-293 | Run active feature tests and update the README and lessons. |
 
 ## Release evidence
 

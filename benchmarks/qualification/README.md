@@ -4,6 +4,8 @@ This directory records separate experiments. Each result applies to the identifi
 
 ## Current comparison
 
+[Feature and command checks](features/README.md) cover the current application, including the CLI verifier's negative controls and the large-vault replay.
+
 [Five sizes on the corrected implementations](matrix/README.md) covers three fresh pairs at 128, 1,024, 4,096, 5,001 and 10,000 notes. All 15 pairs matched. The [phase tables](matrix/metrics.md) include elapsed time, CPU, peak RSS, storage and ranges for the same builds. Follow the [matrix procedure](matrix/README.md#reproduce-and-verify) to reproduce this comparison with GeistFabrik 5466be6.
 
 ## Results at dbde446

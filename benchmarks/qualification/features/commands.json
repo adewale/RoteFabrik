@@ -1,0 +1,91 @@
+{
+  "commandPairs": 29,
+  "testAll": 45,
+  "validated": 45,
+  "testAllSuggestions": 21,
+  "negativeOrderControl": true,
+  "orderedPositions": 107,
+  "rows": {
+    "quiet": 3,
+    "test": 3,
+    "count": 2,
+    "raw": 21,
+    "diff": 21,
+    "latest": 3,
+    "stale": 3,
+    "link_density_analyser,contradictor": 4,
+    "contradictor,link_density_analyser": 4,
+    "what_if,contradictor": 4,
+    "contradictor,what_if": 4,
+    "what_if,contradictor,what_if": 4,
+    "full": 21,
+    "survivors": 10
+  },
+  "classifications": {
+    "2024-02-01": {
+      "Similar to recent": 13,
+      "Somewhat similar": 7,
+      "New": 1
+    },
+    "2024-03-31": {
+      "Similar to recent": 2,
+      "Somewhat similar": 1,
+      "New": 0
+    }
+  },
+  "counts": {
+    "fresh": {
+      "raw": 21,
+      "boundary": 21,
+      "quality": 21,
+      "novelty": 21,
+      "diversity": 21,
+      "selected": 21
+    },
+    "afterWrite": {
+      "raw": 21,
+      "boundary": 21,
+      "quality": 21,
+      "novelty": 10,
+      "diversity": 10,
+      "selected": 10
+    }
+  },
+  "journalBlocks": 21,
+  "journalMode": {
+    "gf": "full",
+    "rf": "raw"
+  },
+  "index": {
+    "before": {
+      "notes": 9,
+      "links": 16,
+      "graph": {
+        "orphans": 1,
+        "orphan_pct": 11.1,
+        "hubs": 0,
+        "density": 0.2222,
+        "largest_component_size": 4,
+        "largest_component_pct": 44.4
+      },
+      "sessions": 1,
+      "saved": 0,
+      "enabled": 45
+    },
+    "stats": {
+      "notes": 10,
+      "links": 74,
+      "graph": {
+        "orphans": 0,
+        "orphan_pct": 0,
+        "hubs": 5,
+        "density": 0.8222,
+        "largest_component_size": 10,
+        "largest_component_pct": 100
+      },
+      "sessions": 2,
+      "saved": 21,
+      "enabled": 45
+    }
+  }
+}
