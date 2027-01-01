@@ -65,3 +65,5 @@ RF-105 in review at aa3aa38. Validated UTF-8 byte and scalar limits, typed rejec
 RF-080 in review at 2cd86dc. Compared binary vector sizes, source content and pairwise scoring loop. Native runs agreed on every ranked neighbour and 630 threshold decisions.
 
 RF-090 in review at 6de4fa4. Review of cec42c4 found a potential ABA window between source snapshot and projection reads. The revised candidate takes a cooperating-writer lease through close and tests contention.
+
+RF-130 in review at 3c3cc47. Independent review of b19847c and integrated review of trace checks. Status is durable once per attempt, response delivery is not replayable after a crash.
