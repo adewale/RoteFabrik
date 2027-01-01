@@ -23,6 +23,7 @@ check_model() {
 }
 check_model Journal RecoveredAgreement
 check_model Attempt OneOutcome
+check_model Shadow OneVersion
 
 blood run rotefabrik.trace.main >"$dir/attempt.jsonl"
 # Never accept a truncated prefix as evidence that both attempts completed.
