@@ -47,7 +47,7 @@ RF_AVX512=1 tools/check-feature-pair "$GF" "$bin/rf" "$out/pair" >"$out/commands
 node tools/check-feature-controls.cjs "$out/pair" >"$out/controls.json"
 ```
 
-`tools/qualify` rebuilds the ordinary CLI in `build/` as a separate control. Keep using the extracted `"$bin/rf"` for the [performance study](../benchmarks/qualification/matrix-0bc1fe3/README.md#reproduce). Repeat the checks on the final package after any change. If a measured executable, grammar or model differs, rerun its comparisons and timings.
+`tools/qualify` rebuilds the ordinary CLI in `build/` as a separate control. A standalone `tools/check` leaves development binaries in that directory. Run `tools/build` again before comparing release builds. Keep using the extracted `"$bin/rf"` for the [performance study](../benchmarks/qualification/matrix-0bc1fe3/README.md#reproduce). Repeat the checks on the final package after any change. If a measured executable, grammar or model differs, rerun its comparisons and timings.
 
 ## Before publication
 

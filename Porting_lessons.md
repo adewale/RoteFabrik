@@ -188,6 +188,8 @@ Our weekly tests now use the CLI’s opt-in temporal snapshot command, which sha
 
 Adding the MIT license changed our archive digest. The two packages had the same name. Their four executables, three grammars and third-party notices matched byte for byte. We kept the timing results attached to the [measured source](benchmarks/qualification/matrix-0bc1fe3/README.md), rebuilt from the licensed revision and repeated all six profiles on a fresh extraction. Verify the outer archive hash before extracting and check the source commit against an independent pin. A valid manifest from the wrong build will pass its own checks.
 
+Recheck the working directory after testing. Our [preview check](tools/check-preview) builds with `--dev` when called without a binary. A successful `tools/check` left all four ordinary executable hashes different. Rebuilding with `tools/build` restored them. The extracted candidate stayed unchanged. Pass the absolute executable path to checks that accept one and keep timing inputs outside the build directory.
+
 Inventory installed files by their destination. Our first script counted five executables because two compiler branches both wrote `build/rf`. [Count distinct paths](benchmarks/qualification/footprint.cjs) and verify the staged tree. A build log alone cannot tell you which file won.
 
 ### Test the second process on the biggest data
