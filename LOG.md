@@ -137,3 +137,5 @@ RF-208 claimed by inference from f48dff6 on rf/208-season. Own season*.blood, ma
 RF-209 claimed by plugins from bb19118 on rf/209-thinking. Own thinking*.blood, matching fixtures and verification scripts. Check in at first green example or 30 minutes.
 
 The VM retry passed 79/79. The concurrently running native suite reached its 30-second test harness timeout in the bsqlite simulated crash sweep, with 101 other passes. Allow up to 180 seconds for a native case or 1,000-case seeded test on shared CPUs. This does not alter configured plugin deadlines, shrink the cut set, change assertions or skip tests. Run the complete suite again with the next integrated tree.
+
+RF-170 in review at 296d827. Reviewed exact-ratio bounds, event evidence, resumable progress keyed to one immutable population and conservative refusal. Synthetic positive and negative cases. Coverage gaps documented in docs/burst.md.
