@@ -1,0 +1,16 @@
+namespace storage
+
+/// A half-open window prevents current-day retries and future entries from
+/// participating in replay. Callers deserialize the application payload.
+pub fn Store.recent(mut store: Store, cutoff: str, day: str) -> Vec<str>
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    let out: Vec<str> = []
+    let schema = store.db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='journals'")?
+    if schema.is_empty() { return out }
+    let rows = store.db.query_params("""
+        SELECT suggestions_json FROM journals
+        WHERE day>=? AND day<? ORDER BY day
+    """, [bsqlite.OwnedVal.text(cutoff), bsqlite.OwnedVal.text(day)])?
+    for row in rows.rows { out.push(field(row.vals[0])?) }
+    out
+}

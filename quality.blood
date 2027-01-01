@@ -1,0 +1,15 @@
+namespace rotefabrik.filter
+
+pub fn quality(items: Vec<rotefabrik.sdk.Suggestion>, minimum: u64 = 10,
+    maximum: u64 = 2000) -> Vec<rotefabrik.sdk.Suggestion> {
+    let seen: Set<str> = Set.new()
+    let out: Vec<rotefabrik.sdk.Suggestion> = []
+    for row in items {
+        let text = row.text.trim()
+        let n = std.text.char_count(text)
+        if n < minimum || n > maximum || !seen.insert(text) { continue }
+        if row.geist_id.is_empty() || row.notes.is_empty() { continue }
+        out.push(row.clone())
+    }
+    out
+}
