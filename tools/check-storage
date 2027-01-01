@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$0")/../storage"
+cd "$(dirname "$0")/.."
 export BLOOD_OFFLINE=1
 blood check --frozen
-blood test --frozen --engine native
+blood test --frozen --engine native storage/

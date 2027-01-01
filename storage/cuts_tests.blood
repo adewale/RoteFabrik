@@ -34,6 +34,7 @@ priv layer AttemptCuts(): std.sim.CutSweepTarget needs { std.sys.Fs } {
     }
 }
 
+@tag("native")
 test "the attempt and failure count survive simulated cuts as a unit" {
     let sweep = provide { std.sim.SimDisk, std.sys.SimFs, AttemptCuts } {
         std.sim.sim_fs_cut_sweep()?

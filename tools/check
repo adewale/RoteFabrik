@@ -5,8 +5,9 @@ tools/test-ready
 tools/check-fixtures
 tools/ready
 blood check
-blood test --engine vm
+blood test --engine vm --skip-tag native
 blood test --engine native
-blood test --seeds 0:1000
+blood test --skip-tag native --seeds 0:1000
 tools/check-models
 tools/check-plugins
+tools/check-notes

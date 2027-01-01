@@ -2,13 +2,14 @@ namespace storage
 
 // Pin the exact failure on the full schema. A future engine accepting this
 // trigger should prompt a compatibility review, not silently skip the probe.
+@tag("native")
 test "stock v15 DDL stops at lexical_note_insert and rolls back completely" {
     provide { std.sys.SystemEnv, std.sys.SystemFs } {
         let tmp = std.r#test.TempDir.with_prefix("rf-v15")?
         defer std.r#test.TempDir.close_quiet(move tmp)
         let db = bsqlite.Database.open_rw(tmp.join("v15.db")?)?
         defer bsqlite.Database.close(move db)
-        let sql = std.sys.Fs.read_text("v15.sql")?
+        let sql = std.sys.Fs.read_text("storage/v15.sql")?
         let _ = db.exec("PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; BEGIN IMMEDIATE")?
         let result = try db.exec(sql)
         assert result is .Err(.Sql { .. })
@@ -24,12 +25,13 @@ test "stock v15 DDL stops at lexical_note_insert and rolls back completely" {
     }
 }
 
+@tag("native")
 test "v15 table subset retains committed trigger effects and rolls back later edits" {
     provide { std.sys.SystemEnv, std.sys.SystemFs } {
         let tmp = std.r#test.TempDir.with_prefix("rf-reopen")?
         defer std.r#test.TempDir.close_quiet(move tmp)
         let path = tmp.join("subset.db")?
-        let sql = std.sys.Fs.read_text("v15.sql")?
+        let sql = std.sys.Fs.read_text("storage/v15.sql")?
         let stop = sql.find("CREATE TRIGGER IF NOT EXISTS lexical_note_insert ")?
         {
             let db = bsqlite.Database.open_rw(path)?

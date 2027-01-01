@@ -1,5 +1,6 @@
 namespace storage
 
+@tag("native")
 test "one physical edit replaces its virtual rows atomically, unchanged sync skips the edit" {
     provide { std.sys.MemFs } {
         let store = Store.open("/managed")?
@@ -30,6 +31,7 @@ test "one physical edit replaces its virtual rows atomically, unchanged sync ski
     }
 }
 
+@tag("native")
 test "terminal status effects commit once per geist and attempt, including late events after restart" {
     provide { std.sys.SystemEnv, std.sys.SystemFs } {
         let tmp = std.r#test.TempDir.with_prefix("rf-status")?
@@ -58,6 +60,7 @@ test "terminal status effects commit once per geist and attempt, including late 
     }
 }
 
+@tag("native")
 test "a foreign database is rejected without upgrading its data" {
     provide { std.sys.MemFs } {
         {
@@ -81,6 +84,7 @@ test "a foreign database is rejected without upgrading its data" {
     }
 }
 
+@tag("native")
 test "only first terminal effects count across arbitrary duplicates" (seed: u64, mut tape: std.Tape) {
     provide { std.sys.MemFs } {
         let store = Store.open("/managed")?

@@ -1,5 +1,6 @@
 Package {
     name: "storage"
-    toolchain: "0.0.29"
+    caps: [.Clock, .Fs, .Random, .Stdio]
+    test_caps: [.Env]
     deps: [Dep { name: "bsqlite", source: .Blood, caps: [.Clock, .Fs, .Random, .Stdio] }]
 }
