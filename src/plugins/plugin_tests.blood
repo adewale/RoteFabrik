@@ -1,32 +1,25 @@
 namespace rotefabrik.plugin
 
-fn invalid(data: [u8]) -> bool {
-    try {
-        let _ = decode(data)?
-        false
-    } catch { _ => true }
-}
-
 test "big endian attempt, byte count and exact UTF-8 payload" {
     let data: Vec<u8> = [0,0,0,0,0,0,0,7, 0,0,0,2, 195,169]
     let frame = decode(data)?
     assert frame.attempt == 7
     assert frame.payload == "é"
     assert encode(7, "é")? == data
-    assert invalid(data[..13])
-    assert invalid(data[..11])
-    assert invalid([0,0,0,0,0,0,0,0, 0,0,0,0])
-    assert invalid([0,0,0,0,0,0,0,5, 0,0,0,1, 255])
-    assert invalid([0,0,0,0,0,0,0,5, 0,64,0,1])
-    assert invalid([0,0,0,0,0,0,0,5, 0,0,0,0, 0])
+    assert (try decode(data[..13])) is .Err(.Size)
+    assert (try decode(data[..11])) is .Err(.Size)
+    assert (try decode([0,0,0,0,0,0,0,0, 0,0,0,0])) is .Err(.WrongAttempt)
+    assert (try decode([0,0,0,0,0,0,0,5, 0,0,0,1, 255])) is .Err(.Malformed)
+    assert (try decode([0,0,0,0,0,0,0,5, 0,64,0,1])) is .Err(.Size)
+    assert (try decode([0,0,0,0,0,0,0,5, 0,0,0,0, 0])) is .Err(.Size)
 }
 
 test "handshake binds protocol and plugin before dispatch" {
     assert hello("graph_1")? == "RF/1 HELLO graph_1\n"
     assert ready("graph_1")? == "RF/1 READY graph_1\n"
-    assert (hello("") ?? "") == ""
-    assert (hello("x\n") ?? "") == ""
-    assert (hello("a b") ?? "") == ""
+    assert (try hello("")) is .Err(.InvalidId)
+    assert (try hello("x\n")) is .Err(.InvalidId)
+    assert (try hello("a b")) is .Err(.InvalidId)
 }
 
 test "a frame never accepts a prefix or appended bytes" (seed: u64, mut t: std.Tape) {
@@ -37,7 +30,7 @@ test "a frame never accepts a prefix or appended bytes" (seed: u64, mut t: std.T
     let data = encode(id, payload)?
     let decoded = decode(data)?
     assert decoded.attempt == id && decoded.payload == payload
-    assert invalid(data[..t.pick(data.len())])
+    assert (try decode(data[..t.pick(data.len())])) is .Err(.Size)
     data.push(0)
-    assert invalid(data)
+    assert (try decode(data)) is .Err(.Size)
 }

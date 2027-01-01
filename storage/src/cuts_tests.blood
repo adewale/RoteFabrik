@@ -7,16 +7,16 @@ priv layer AttemptCuts(): std.sim.CutSweepTarget needs { std.sys.Fs } {
         try {
             let store = Store.open("/managed")?
             defer Store.close(move store)
-            let _ = store.record("test", "1", .Increment, 2)?
-        } catch { _ => fail std.sys.io(.Invalid, "/managed") }
+            assert store.record("test", "1", .Increment, 2)? == .Applied
+        } catch { err => fail std.sys.io(.Invalid, "/managed setup: $err") }
     }
 
     fn run() fails { std.sys.IoError } {
         try {
             let store = Store.open("/managed")?
             defer Store.close(move store)
-            let _ = store.record("test", "2", .Increment, 2)?
-        } catch { _ => fail std.sys.io(.Invalid, "/managed") }
+            assert store.record("test", "2", .Increment, 2)? == .Applied
+        } catch { err => fail std.sys.io(.Invalid, "/managed run: $err") }
     }
 
     fn verify() -> bool fails { std.sys.IoError } {
@@ -30,7 +30,7 @@ priv layer AttemptCuts(): std.sim.CutSweepTarget needs { std.sys.Fs } {
             let two = Status { failures: 2, disabled: true }
             ((before == one && receipt == .Applied) || (before == two && receipt == .Duplicate))
                 && after == two
-        } catch { _ => false }
+        } catch { err => fail std.sys.io(.Invalid, "/managed verify: $err") }
     }
 }
 
