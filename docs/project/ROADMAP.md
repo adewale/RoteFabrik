@@ -96,6 +96,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-295 | review | coordinator | RF-291 | Organize sources, tests and project records by purpose and preserve all build and verification entry points. |
 | RF-296 | review | coordinator | RF-291 | Show a real note and its result, guide new users and document the 0.0.1 release gates. |
 | RF-297 | review | reporting | RF-291 | Keep footprint accounting accurate across historical and reorganized sources. |
+| RF-298 | active | coordinator | RF-291 | Upgrade the workspace and locked packages to Blood 0.0.30 and verify a complete new matrix. |
 
 ## Release evidence
 
