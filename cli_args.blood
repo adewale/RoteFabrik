@@ -31,6 +31,12 @@ fn registry() -> Vec<str> {
     for id in rotefabrik.network.ids() { ids.push(id.clone()) }
     for id in rotefabrik.harvest.ids() { ids.push(id.clone()) }
     for id in rotefabrik.metadata.ids() { ids.push(id.clone()) }
+    for id in rotefabrik.paths.ids() { ids.push(id.clone()) }
+    for id in rotefabrik.season.ids() { ids.push(id.clone()) }
+    for id in rotefabrik.thinking.ids() { ids.push(id.clone()) }
+    for id in rotefabrik.temporal.ids() { ids.push(id.clone()) }
+    for id in rotefabrik.semantic_geists.ids() { ids.push(id.clone()) }
+    ids.push("word_burst")
     ids.sort()
     for id in rotefabrik.tracery.ids() { ids.push(id.clone()) }
     ids

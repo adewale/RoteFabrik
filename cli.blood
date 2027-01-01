@@ -36,7 +36,11 @@ fn show(items: Vec<rotefabrik.sdk.Suggestion>, date: str, json: bool, explain: b
 
 
 fn semantic_required(ids: Vec<str>) -> bool {
-    for id in ids { if rotefabrik.network.ids().contains(id) { return true } }
+    for id in ids {
+        if rotefabrik.network.ids().contains(id) || (id != "pattern_finder" && rotefabrik.paths.ids().contains(id)) ||
+            rotefabrik.temporal.ids().contains(id) || rotefabrik.season.ids().contains(id) ||
+            rotefabrik.semantic_geists.ids().contains(id) || rotefabrik.thinking.ids().contains(id) { return true }
+    }
     false
 }
 
@@ -78,9 +82,10 @@ fn density(directory: str, bin: str, plugin: str, attempt: u64, notes: Vec<rotef
 }
 
 fn generate(opts: Options, directory: str, ns: Vec<rotefabrik.notes.Note>,
-    graph: rotefabrik.resolved.Graph, day: std.time.Date, index: rotefabrik.semantic.Index)
+    graph: rotefabrik.resolved.Graph, day: std.time.Date, index: rotefabrik.semantic.Index,
+    vectors: Vec<Vec<f32>>, model: str, docs: Vec<rotefabrik.lexical.Document>, excluded: Vec<str>)
     -> Vec<rotefabrik.sdk.Suggestion> needs { std.os.Libc, std.sys.Process, std.sys.Clock, std.sys.Fs, std.sys.Stdio }
-    fails { std.sys.IoError, Invalid, std.json.Bad, bsqlite.Error, rotefabrik.semantic.InvalidVector, rotefabrik.tracery.Error, std.Malformed } {
+    fails { std.sys.IoError, Invalid, std.json.Bad, bsqlite.Error, rotefabrik.semantic.InvalidVector, rotefabrik.burst.Error, std.DivByZero, rotefabrik.lexical.Error, rotefabrik.clusters.Invalid, rotefabrik.tracery.Error, std.Malformed, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding } {
     let binary = std.sys.Process.self_path()?
     let .Some(bin) = std.path.parent_view(binary) else { fail Invalid.Plugin }
     let folder = std.path.join(bin, "grammars")
@@ -90,6 +95,7 @@ fn generate(opts: Options, directory: str, ns: Vec<rotefabrik.notes.Note>,
     let attempt = std.sys.Clock.wall().ns.to_u64()
     let groups: Map<str, Vec<rotefabrik.sdk.Suggestion>> = Map.new()
     let grammar_ids = rotefabrik.tracery.ids()
+    let prior = rotefabrik.temporal.load(directory,ns,graph,day)?
     let pools = rotefabrik.extensions.external_pools(directory, opts.metadata, opts.query, attempt, ns, graph)?
     let total = 0u64
     for id in opts.ids {
@@ -101,13 +107,34 @@ fn generate(opts: Options, directory: str, ns: Vec<rotefabrik.notes.Note>,
             }
         } else if rotefabrik.calendar.ids().contains(id) {
             let order: Vec<u64> = if id == "creation_burst" { rotefabrik.calendar.discovery(opts.root, ns, graph)? } else { [] }
-            rotefabrik.calendar.one(id,ns,graph,day,mut stream,order)
+            let items = rotefabrik.calendar.one(id,ns,graph,day,mut stream,order)
+            if id == "creation_burst" && !items.is_empty() {
+                let extra = rotefabrik.temporal.rewrites(prior,ns,items[0].notes)
+                items[0].text.push(extra)
+            }
+            items
         } else if rotefabrik.network.ids().contains(id) {
             rotefabrik.network.one(id,ns,graph,index,mut stream)?
         } else if rotefabrik.metadata.ids().contains(id) {
             rotefabrik.metadata.one(id,ns,graph,day,mut stream)
         } else if rotefabrik.harvest.ids().contains(id) {
             rotefabrik.harvest.one(id,ns,graph,day,mut stream)
+        } else if rotefabrik.paths.ids().contains(id) {
+            rotefabrik.paths.one(id,ns,graph,index,mut stream)?
+        } else if rotefabrik.season.ids().contains(id) {
+            rotefabrik.season.one(id,ns,graph,day,index,mut stream)?
+        } else if rotefabrik.semantic_geists.ids().contains(id) {
+            rotefabrik.semantic_geists.one(id,ns,graph,day,mut stream,directory,model,vectors,excluded)?
+        } else if id == "concept_drift" {
+            rotefabrik.thinking.drift(ns,graph,index,prior,mut stream)?
+        } else if rotefabrik.thinking.ids().contains(id) {
+            rotefabrik.thinking.one(id,ns,graph,day,index,mut stream)?
+        } else if rotefabrik.temporal.ids().contains(id) {
+            rotefabrik.temporal.one(id,ns,graph,prior,mut stream)
+        } else if id == "word_burst" {
+            let settings = rotefabrik.burst.Presentation { end_day: std.time.format_date(day), excluded: excluded.clone() }
+            let questions = rotefabrik.burst.suggest(ns,docs.view_of(),settings,rotefabrik.burst.Search{},mut stream)?
+            move questions.items
         } else if grammar_ids.contains(id) {
             rotefabrik.tracery.bundled(folder,id,pools,seed,mut stream)?
         } else { fail Invalid.Unsupported }
@@ -123,7 +150,7 @@ fn generate(opts: Options, directory: str, ns: Vec<rotefabrik.notes.Note>,
 }
 fn execute(opts: Options) -> u8
     needs { std.os.Libc, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio, std.sys.Env }
-    fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid, rotefabrik.journal.Error, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector, rotefabrik.tracery.Error } {
+    fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid, rotefabrik.journal.Error, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector, rotefabrik.burst.Error, std.DivByZero, rotefabrik.lexical.Error, rotefabrik.clusters.Invalid, rotefabrik.tracery.Error } {
     if opts.command == "session" || opts.command == "diff" {
         if opts.command == "diff" {
             rotefabrik.journal.recover(opts.root, opts.from_day)?
@@ -149,6 +176,12 @@ fn execute(opts: Options) -> u8
     let snapshot = rotefabrik.sync.refresh(opts.root)?
     if opts.command == "validate" && snapshot.notes != rotefabrik.notes.read(opts.root)? {
         fail Invalid.InvalidIndex
+    }
+    let excluded: Vec<str> = ["Templates/"]
+    for prefix in opts.excluded { excluded.push(prefix.clone()) }
+    let docs: Vec<rotefabrik.lexical.Document> = []
+    if opts.ids.contains("word_burst") {
+        docs = rotefabrik.burst.documents(snapshot.notes,rotefabrik.lexical.Policy { excluded: excluded.clone() })?
     }
     rotefabrik.time_notes.populate(opts.root, mut snapshot.notes)?
     let graph = rotefabrik.resolved.build(snapshot.notes, opts.excluded)
@@ -176,7 +209,7 @@ fn execute(opts: Options) -> u8
         std.sys.Stdio.write_out("${std.json.encode(results)}\n")?
         return 0
     }
-    let raw = generate(opts, dir, snapshot.notes, graph, date, index)?
+    let raw = generate(opts, dir, snapshot.notes, graph, date, index, vectors, model, docs, excluded)?
     let items = if opts.raw {
         if opts.explain {
             std.sys.Stdio.write_out("Raw preview for ${std.time.format_date(date)}\nGeists run: ${opts.ids.len()}\nRaw: ${raw.len()}\nFiltering: disabled\nSampling: disabled\nSelected: ${raw.len()}\n")?
@@ -199,7 +232,7 @@ fn execute(opts: Options) -> u8
 }
 
 pub fn main() -> u8
-    fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid, rotefabrik.journal.Error, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector, rotefabrik.tracery.Error } {
+    fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid, rotefabrik.journal.Error, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector, rotefabrik.burst.Error, std.DivByZero, rotefabrik.lexical.Error, rotefabrik.clusters.Invalid, rotefabrik.tracery.Error } {
     provide { std.sys.Host, std.os.Libc } {
         let args = std.os.args()
         if args.len() == 1 && args[0] == "list" {
