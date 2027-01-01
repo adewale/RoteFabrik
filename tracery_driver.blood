@@ -1,0 +1,15 @@
+namespace rotefabrik.tracery
+
+pub fn main() fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit, Error } {
+    provide { std.sys.Host } {
+        let notes = rotefabrik.notes.read("fixtures/mara-01/input")?
+        // The recorded source files all carry this fixed observation time.
+        for note in mut notes {
+            if note.modified.is_empty() { note.modified = "2024-01-31T12:00:00" }
+        }
+        let graph = rotefabrik.resolved.build(notes, [])
+        let stream = rotefabrik.rng.seeded(20240131)
+        let rows = run("grammars", notes, graph, 20240131, mut stream)?
+        std.sys.Stdio.write_out(std.json.encode(rows))?
+    }
+}

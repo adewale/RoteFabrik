@@ -1,0 +1,57 @@
+namespace rotefabrik.tracery
+
+priv fn top(notes: Vec<rotefabrik.notes.Note>, eligible: Vec<u64>, recent: bool) -> Vec<str> {
+    let ids = eligible.clone()
+    ids.sort_by { a,b =>
+        let order = if recent { notes[b].modified.cmp(notes[a].modified) }
+            else { notes[a].modified.cmp(notes[b].modified) }
+        if order == .Equal { notes[a].path.cmp(notes[b].path) } else { order }
+    }
+    let links: Vec<str> = []
+    for i in ids {
+        if links.len() == 5 { break }
+        links.push("[[${notes[i].link_text}]]")
+    }
+    links
+}
+
+pub fn native_pools(notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph) -> Pools {
+    let all: Vec<str> = []
+    for i in graph.eligible { all.push("[[${notes[i].link_text}]]") }
+    let hubs: Vec<str> = []
+    for i in graph.hubs {
+        if graph.incoming[i].len() < 3 || hubs.len() == 5 { break }
+        if notes[i].words >= 100 { hubs.push("[[${notes[i].link_text}]]") }
+    }
+    Pools { all, hubs, old: top(notes, graph.eligible, false), recent: top(notes, graph.eligible, true) }
+}
+
+pub fn ids() -> Vec<str> { ["contradictor", "hub_explorer", "what_if"] }
+
+pub fn bundled(grammar_dir: str, id: str, pools: Pools, seed: u64, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, Error } {
+    if id != "contradictor" && id != "hub_explorer" && id != "what_if" { fail .Unknown }
+    let data = std.sys.Fs.read_regular_bounded_nofollow("$grammar_dir/$id.yaml", 1048576)?
+    let source = data.to_str()?
+    let compiled = load(source, pools, mut stream)?
+    if compiled.id != id { fail .Contract }
+    generate(compiled, seed)?
+}
+
+pub fn one(grammar_dir: str, id: str, notes: Vec<rotefabrik.notes.Note>,
+    graph: rotefabrik.resolved.Graph, seed: u64, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, Error } {
+    bundled(grammar_dir, id, native_pools(notes,graph), seed, mut stream)?
+}
+
+pub fn run(grammar_dir: str, notes: Vec<rotefabrik.notes.Note>,
+    graph: rotefabrik.resolved.Graph, seed: u64, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, Error } {
+    let pools = native_pools(notes, graph)
+    let all: Vec<rotefabrik.sdk.Suggestion> = []
+    for id in ids() {
+        let items = bundled(grammar_dir, id, pools, seed, mut stream)?
+        for row in move items { all.push(move row) }
+    }
+    all
+}

@@ -1,0 +1,195 @@
+namespace rotefabrik.tracery
+
+// The bundled grammar dialect allows one $vault call per full rule.
+// Values returned by the vault are literal, including any # characters.
+pub enum Error { Grammar, Limit, Unknown, Contract }
+priv struct Rule { text: str, literal: bool }
+priv struct Grammar {
+    id: str, count: u64, symbols: Map<str,Vec<Rule>>, empty: bool = false
+}
+pub struct Pools {
+    all: Vec<str>, old: Vec<str>, recent: Vec<str>, hubs: Vec<str>
+}
+
+priv fn lookup(doc: yaml.Doc, obj: yaml.NodeId, key: str) -> str fails { Error } {
+    let .Some(node) = doc.get(obj, key) else { fail .Grammar }
+    let .Some(name) = doc.as_str(node) else { fail .Grammar }
+    name
+}
+
+priv fn pool(name: str, pools: Pools, mut stream: rotefabrik.rng.Rng) -> Vec<str> fails { Error } {
+    if name == "$$vault.hubs(5, 3, 100)" { return pools.hubs.clone() }
+    if name == "$$vault.old_notes(5)" { return pools.old.clone() }
+    if name == "$$vault.recent_notes(5)" { return pools.recent.clone() }
+    let k = if name == "$$vault.sample_notes(9)" { 9u64 }
+        else if name == "$$vault.random_note_title()" { 1u64 }
+        else { fail Error.Unknown }
+    let ids = rotefabrik.rng.sample(mut stream, pools.all.len(), k)
+    let items: Vec<str> = []
+    for i in ids { items.push(pools.all[i].clone()) }
+    items
+}
+
+priv fn load(source: str, pools: Pools, mut stream: rotefabrik.rng.Rng) -> Grammar fails { Error } {
+    let parsed: Option<yaml.Doc> = try yaml.Doc.parse(source, yaml.Options {
+        max_depth: 100, max_nodes: 20000, max_input_bytes: 1048576,
+        max_alias_expansions: 0, allow_duplicate_keys: false, validate_aliases: true
+    })
+    let .Some(doc) = parsed else { fail .Grammar }
+    let .Some(root) = doc.root_id() else { fail .Grammar }
+    if lookup(doc,root,"type")? != "geist-tracery" { fail .Grammar }
+    let id = lookup(doc,root,"id")?
+    rotefabrik.plugin.validate_id(id) catch { _ => fail Error.Grammar }
+    let .Ok(count) = try std.json.decode<u64>(lookup(doc,root,"count")?) else { fail .Grammar }
+    if count == 0 || count > 100 { fail .Limit }
+    let .Some(map) = doc.get(root,"tracery") else { fail .Grammar }
+    if doc.pair_count(map) > 256 { fail .Limit }
+    let g = Grammar { id, count, symbols: Map.new() }
+    let total = 0u64
+    let calls = 0u64
+    let items = 0u64
+    let bytes = 0u64
+    for i in 0..doc.pair_count(map) {
+        let .Some(key) = doc.at(map, 2*i) else { fail .Grammar }
+        let .Some(name) = doc.as_str(key) else { fail .Grammar }
+        let .Some(list) = doc.at(map, 2*i+1) else { fail .Grammar }
+        if name.is_empty() || !(doc.kind(list) is .Seq) || doc.child_count(list) == 0 { fail .Grammar }
+        total += doc.child_count(list)
+        if doc.child_count(list) > 256 || total > 1024 { fail .Limit }
+        let rules: Vec<Rule> = []
+        for j in 0..doc.child_count(list) {
+            let .Some(child) = doc.at(list, j) else { fail .Grammar }
+            let .Some(text) = doc.as_str(child) else { fail .Grammar }
+            if text.len() > 65536 { fail .Limit }
+            if text.trim().starts_with("$$vault.") {
+                calls += 1
+                if calls > 256 { fail .Limit }
+                let values = pool(text.trim(), pools, mut stream)?
+                if values.is_empty() { g.empty = true }
+                items += values.len()
+                if items > 10000 { fail .Limit }
+                for value in values {
+                    if value.len() > 65536 { fail .Limit }
+                    bytes += value.len()
+                    if bytes > 4194304 { fail .Limit }
+                    rules.push(Rule { text: value.clone(), literal: true })
+                }
+            } else {
+                bytes += text.len()
+                if bytes > 4194304 { fail .Limit }
+                rules.push(Rule { text, literal: false })
+            }
+        }
+        let _ = g.symbols.insert(name, rules)
+    }
+    if !g.symbols.contains("origin") { fail .Grammar }
+    g
+}
+
+
+priv fn modify(s: str, op: str) -> str fails { Error } {
+    if s.is_empty() { return "" }
+    if op == "capitalize" {
+        // Bundled English grammar symbols start with ASCII.
+        if s.byte(0) >= 128 { fail .Unknown }
+        let out = std.text.ascii_upper_str(s[..1].clone())
+        out.push(s[1..s.len()])
+        return out
+    }
+    if op == "s" {
+        for suffix in ["s","x","z","ch","sh"] {
+            if s.ends_with(suffix) { return "${s}es" }
+        }
+        return "${s}s"
+    }
+    if op == "a" {
+        let lower = std.text.ascii_lower_str(s)
+        if lower.starts_with("uni") { return "a $s" }
+        for vowel in ["a","e","i","o","u","honest","hour","honour","heir"] {
+            if lower.starts_with(vowel) { return "an $s" }
+        }
+        return "a $s"
+    }
+    fail .Unknown
+}
+
+priv fn append(mut out: str, piece: str) fails { Error } {
+    if out.len() + piece.len() > 65536 { fail .Limit }
+    out.push(piece)
+}
+
+priv fn expand(g: Grammar, text: str, depth: u64, mut stream: rotefabrik.rng.Rng,
+    mut remaining: u64) -> str fails { Error } {
+    if remaining == 0 || depth > 50 { fail .Limit }
+    remaining -= 1
+    let out = ""
+    let pos = 0u64
+    while pos < text.len() {
+        let a = text.find_from("#", pos) ?? text.len()
+        append(mut out, text[pos..a])?
+        if a == text.len() { break }
+        let b = text.find_from("#", a+1) ?? text.len()
+        if b == text.len() { fail .Grammar }
+        let parts = std.text.splitn(text[a+1..b].clone(), ".", 3)
+        if parts.len() == 0 || parts.len() > 2 { fail .Grammar }
+        let .Some(options) = g.symbols.get_view(parts[0]) else { fail .Unknown }
+        if options.is_empty() { fail .Grammar }
+        // One draw consumes exactly the same bits as choice, including
+        // single-rule symbols. The grammar and vault streams are independent.
+        let picked = rotefabrik.rng.sample(mut stream, options.len(), 1)
+        let rule = options[picked[0]]
+        let value = if rule.literal { rule.text.clone() }
+            else { expand(g, rule.text, depth+1, mut stream, mut remaining)? }
+        if parts.len() == 2 { value = modify(value, parts[1])? }
+        append(mut out, value)?
+        pos = b + 1
+    }
+    out
+}
+
+priv fn refs(text: str) -> Vec<str> {
+    let found: Vec<str> = []
+    let pos = 0u64
+    while pos < text.len() {
+        let .Ok(a) = try text.find_from("[[", pos) else { break }
+        let .Ok(b) = try text.find_from("]]", a+2) else { break }
+        if b > a+2 { found.push(text[a+2..b].clone()) }
+        pos = b + 2
+    }
+    found
+}
+
+pub fn suggest(source: str, pools: Pools, seed: u64, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> fails { Error } {
+    generate(load(source, pools, mut stream)?, seed)?
+}
+
+priv fn generate(g: Grammar, seed: u64) -> Vec<rotefabrik.sdk.Suggestion> fails { Error } {
+    let results: Vec<rotefabrik.sdk.Suggestion> = []
+    if g.empty { return results }
+    let key = std.crypto.sha256("$seed:${g.id}")
+    let input = std.bytes.Reader.new(key)
+    let random = rotefabrik.rng.seeded(input.u64_be() ?? 0)
+    let remaining = 10000u64
+    let cost = 0u64
+    let seen: Set<str> = Set.new()
+    for attempt in 0..(g.count * 25) {
+        if results.len() == g.count || (attempt >= g.count && remaining < 2*cost) { break }
+        let before = remaining
+        let text = expand(g, "#origin#", 0, mut random, mut remaining)?
+        if before - remaining > cost { cost = before - remaining }
+        if text != text.trim() || text.contains("  ") || text.contains(" .") ||
+            text.contains(" ,") || text.contains(" !") || text.contains(" ?") { continue }
+        let notes = refs(text)
+        if !notes.is_empty() {
+            let unique: Set<str> = Set.new()
+            for name in notes { let _ = unique.insert(name.clone()) }
+            let names = unique.items()
+            names.sort()
+            if !seen.insert(std.json.encode(names)) { continue }
+        }
+        results.push(rotefabrik.sdk.Suggestion { geist_id: g.id.clone(), text, notes })
+    }
+    if !rotefabrik.sdk.valid(std.json.encode(results), g.id) { fail .Contract }
+    results
+}

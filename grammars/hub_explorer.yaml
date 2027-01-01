@@ -1,0 +1,77 @@
+type: geist-tracery
+id: hub_explorer
+description: Highlights hub notes with many connections for review and refinement
+
+tracery:
+  origin:
+    - "#hub# #verb.s# many #element.s#—what's the #unifying_theme#?"
+    - "#possessive.capitalize# hub note #hub# has many links—time to #action#?"
+    - "#hub# is central to your vault. #question.capitalize#?"
+    - "Many #path.s# lead through #hub#. #prompt.capitalize#?"
+
+  # Up to five hubs, each with at least three backlinks, so "central" is
+  # true (in a sparse vault the top-ranked note may have one backlink), and
+  # at least 100 words, so a stub is never told to "split into subtopics"
+  # (stub_expander asks to expand any note under 100 words that five notes
+  # link to; the two geists never name the same note). Each suggestion
+  # picks among them; a vault with no such note gets no suggestion. Repeats
+  # of a note within one session are skipped.
+  hub:
+    - "$vault.hubs(5, 3, 100)"
+
+  verb:
+    - "connect"
+    - "link"
+    - "bridge"
+    - "unite"
+
+  element:
+    - "idea"
+    - "concept"
+    - "theme"
+    - "thought"
+
+  possessive:
+    - "your"
+    - "this"
+
+  question:
+    - "what makes it #hub_type.a#"
+    - "what holds it all together"
+    - "why does everything connect here"
+
+  path:
+    - "path"
+    - "thread"
+    - "connection"
+
+  prompt:
+    - "is it still #coherent#"
+    - "does it still make sense"
+    - "is the structure still clear"
+
+  unifying_theme:
+    - "common thread"
+    - "hidden pattern"
+    - "underlying principle"
+    - "core question"
+
+  action:
+    - "review and refine"
+    - "split into subtopics"
+    - "trace the connections"
+    - "find what's missing"
+
+  hub_type:
+    - "junction"
+    - "anchor"
+    - "convergence point"
+    - "knowledge hub"
+
+  coherent:
+    - "coherent"
+    - "well-organised"
+    - "clearly defined"
+    - "still relevant"
+
+count: 2
