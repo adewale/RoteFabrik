@@ -1,0 +1,38 @@
+namespace rotefabrik.sync
+
+@tag("native")
+test "policy transitions preserve sources and refresh projections only when needed" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/v")?
+        let text = "## 2024-01-01\nFirst\n## 2024-01-02\nSecond"
+        std.sys.write_text("/v/A.md",text)?
+        std.sys.write_text("/v/B.md",text)?
+        let before = refresh("/v")?
+        assert before.notes.len() == 4
+        let dates = rotefabrik.notes.DatePolicy { exclude_files: ["[A].md"] }
+        let middle = refresh("/v",dates)?
+        assert middle.notes == rotefabrik.notes.read("/v",dates)?
+        assert middle.notes.len() == 3 && middle.unchanged == 1 && middle.changed == 1
+        assert refresh("/v",dates)?.unchanged == 2
+        dates.min_sections = 3
+        let last = refresh("/v",dates)?
+        assert last.notes.len() == 2 && last.changed == 1 && last.unchanged == 1
+        let report = rotefabrik.lexical.observe("/v","2024-01-03",rotefabrik.lexical.Policy {},dates)?
+        assert report.current.len() == 2 && report.additions.is_empty()
+        dates.min_sections = 2
+        let more = rotefabrik.lexical.observe("/v","2024-01-04",rotefabrik.lexical.Policy {},dates)?
+        assert more.current.len() == 3 && more.additions.is_empty()
+        assert refresh("/v",dates)?.unchanged == 2
+        assert refresh("/v")?.notes == before.notes
+        assert std.sys.Fs.read_text("/v/A.md")? == text
+    }
+}
+
+test "effective date policy changes source identity without changing semantic content keys" {
+    let text = "body"
+    let dates = rotefabrik.notes.DatePolicy { date_threshold: 0.67, exclude_files: ["Flat.md"] }
+    assert policy_fingerprint(text,"Flat.md",dates) == fingerprint(text,false)
+    assert policy_fingerprint(text,"Split.md",dates) != fingerprint(text,true)
+    assert policy_fingerprint(text,"Split.md",dates) != fingerprint(text,true,2,0.68)
+    assert rotefabrik.semantic.signature(text) != rotefabrik.semantic.signature("other")
+}

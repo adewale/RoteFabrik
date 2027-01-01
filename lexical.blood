@@ -50,36 +50,7 @@ fn canonical(policy: Policy) -> Policy fails { Error } {
     Policy { excluded, include_quotes: policy.include_quotes, ngram_max: policy.ngram_max }
 }
 
-// Like fnmatchcase, * can consume separators. A ? consumes one scalar.
-fn wildcard(name: str, pattern: str) -> bool {
-    let i = 0u64
-    let j = 0u64
-    let star = 0u64
-    let retry = 0u64
-    while i < name.len() {
-        if j < pattern.len() && pattern.byte(j) == 42 {
-            j += 1
-            star = j
-            retry = i
-            continue
-        }
-        if j < pattern.len() {
-            let n = std.text.decode_char(name, i)
-            let p = std.text.decode_char(pattern, j)
-            if p.c == 63 || p.c == n.c {
-                i += n.len
-                j += p.len
-                continue
-            }
-        }
-        if star == 0 || retry >= name.len() { return false }
-        retry += std.text.decode_char(name, retry).len
-        i = retry
-        j = star
-    }
-    while j < pattern.len() && pattern.byte(j) == 42 { j += 1 }
-    j == pattern.len()
-}
+fn wildcard(name: str, pattern: str) -> bool { rotefabrik.notes.glob(name,pattern) }
 
 fn hidden(path: str, policy: Policy) -> bool {
     let name = std.path.normalize(path.replace("\\", "/"))
@@ -130,19 +101,24 @@ fn record(mut entry: Entry, now: i64, lower: i64, counts: Vec<Count>) {
     else { entry.logs[index] = event }
 }
 
-pub fn observe(root: str, day: str, policy: Policy) -> Report needs { std.sys.Fs }
+pub fn observe(root: str, day: str, policy: Policy,
+    dates: rotefabrik.notes.DatePolicy = rotefabrik.notes.DatePolicy {}) -> Report needs { std.sys.Fs }
     fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit, bsqlite.Error, std.json.Bad, Error } {
     let now = calendar(day)?
     let normalized = canonical(policy)?
     let key = digest("terms-v1/${std.json.encode(normalized)}")
-    let _ = rotefabrik.sync.refresh(root)?
+    if !dates.enabled || dates.min_sections != 2 || dates.date_threshold != 0.5 || !dates.exclude_files.is_empty() {
+        key = digest("$key/${std.json.encode(dates)}")
+    }
     let dir = rotefabrik.sync.managed_dir(root)?
+    let directory = std.sys.Fs.lstat(dir)?
     let .Some(lease) = std.sys.Fs.try_lock_path("$dir/sync")? else {
         fail std.sys.io(.WouldBlock, dir)
     }
     defer std.sys.Fs.Lock.release(move lease)
     let store = storage.Store.open(dir)?
     defer storage.Store.close(move store)
+    let _ = rotefabrik.sync.refresh_locked(root,dir,directory,dates,mut store)?
     let raw = store.lexical_state()?
     let control = if raw.is_empty() { Control {} } else { std.json.decode<Control>(raw)? }
     let report = Report {}

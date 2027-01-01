@@ -1,0 +1,74 @@
+namespace rotefabrik.notes
+
+@derive(std.Json)
+pub struct DatePolicy {
+    pub enabled: bool = true,
+    pub min_sections: u64 = 2,
+    pub date_threshold: f64 = 0.5,
+    pub exclude_files: Vec<str> = []
+}
+
+// A closed class consumes one Unicode scalar. A leading ] is literal,
+// as is an unmatched [. ! negates only in the first position.
+fn class_match(pattern: str, start: u64, c: std.text.Char) -> Option<u64> {
+    let i = start+1
+    let negate = i < pattern.len() && pattern.byte(i) == 33
+    if negate { i += 1 }
+    let first = i
+    let found = false
+    while i < pattern.len() {
+        if pattern.byte(i) == 93 && i > first {
+            return .Some(if found != negate { i+1 } else { 0u64 })
+        }
+        let left = std.text.decode_char(pattern,i)
+        i += left.len
+        if i+1 < pattern.len() && pattern.byte(i) == 45 && pattern.byte(i+1) != 93 {
+            let right = std.text.decode_char(pattern,i+1)
+            if c >= left.c && c <= right.c { found = true }
+            i += 1 + right.len
+        } else if c == left.c { found = true }
+    }
+    .None
+}
+
+// fnmatch on POSIX, with * matching across directory separators.
+// Keep only the last star and its next candidate instead of recursion.
+fn glob(name: str, pattern: str) -> bool {
+    let i = 0u64
+    let j = 0u64
+    let star = 0u64
+    let retry = 0u64
+    while i < name.len() {
+        if j < pattern.len() && pattern.byte(j) == 42 {
+            j += 1
+            star = j
+            retry = i
+            continue
+        }
+        if j < pattern.len() {
+            let n = std.text.decode_char(name,i)
+            let p = std.text.decode_char(pattern,j)
+            let next = if p.c == 63 || p.c == n.c { j+p.len } else { 0u64 }
+            if p.c == 91 { next = class_match(pattern,j,n.c) ?? next }
+            if next != 0 {
+                i += n.len
+                j = next
+                continue
+            }
+        }
+        if star == 0 || retry >= name.len() { return false }
+        retry += std.text.decode_char(name,retry).len
+        i = retry
+        j = star
+    }
+    while j < pattern.len() && pattern.byte(j) == 42 { j += 1 }
+    j == pattern.len()
+}
+
+pub fn splits(policy: DatePolicy, source: str) -> bool {
+    if !policy.enabled { return false }
+    for pattern in policy.exclude_files {
+        if glob(source,pattern) { return false }
+    }
+    true
+}

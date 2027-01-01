@@ -197,14 +197,15 @@ fn make_note(source: str, body: str, meta: Meta, date: str, heading: str, start:
 
 struct Section { heading: str, date: str, start: u64 }
 
-pub fn parse(path: str, raw: str, split_dates: bool = true) -> Vec<Note> fails { Limit } {
+pub fn parse(path: str, raw: str, split_dates: bool = true, dates: DatePolicy = DatePolicy {}) -> Vec<Note> fails { Limit } {
     if raw.len() > 16777216 { fail .Bytes }
     let lines = raw.replace("\r\n","\n").replace("\r","\n").split("\n")
     let meta = metadata(lines)
     let body = lines.slice(meta.skip, lines.len())
     let heads = 0u64
     let starts: Vec<Section> = []
-    if split_dates {
+    let enabled = split_dates && splits(dates,path)
+    if enabled {
         for i in prose_lines(body) {
             let h = body[i].trim()
             if !h.starts_with("## ") { continue }
@@ -219,7 +220,7 @@ pub fn parse(path: str, raw: str, split_dates: bool = true) -> Vec<Note> fails {
         }
     }
     let result: Vec<Note> = []
-    if heads < 2 || starts.len()*2 < heads {
+    if !enabled || heads < dates.min_sections || starts.len().to_f64() < heads.to_f64()*dates.date_threshold {
         let header = ""
         if meta.skip > 0 {
             let front = lines.slice(0, meta.skip)
