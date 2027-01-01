@@ -1,0 +1,59 @@
+namespace rotefabrik.lexical
+
+@tag("native")
+test "lexical history is partitioned by policy and a pause cannot invent additions" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/v")?
+        std.sys.Fs.create_dir("/v/Private")?
+        std.sys.Fs.create_dir("/v/Templates")?
+        std.sys.write_text("/v/Private/x.md", "## 2025-01-01\nsecret\n## 2025-01-02\nhidden")?
+        std.sys.write_text("/v/Templates/x.md", "template")?
+        let a = "/v/a.md"
+        std.sys.write_text(a, "---\ncreated: 2025-01-01\n---\nrain rain")?
+        let p = Policy { excluded: ["Private/"], ngram_max: 1 }
+        let start = observe("/v", "2025-01-01", p)?
+        assert start.current.len() == 1 && start.additions.is_empty()
+        std.sys.write_text(a, "rain rain rain sun")?
+        let edited = observe("/v", "2025-01-02", p)?
+        assert edited.additions.len() == 1
+        let words: Vec<str> = ["rain", "sun"]
+        assert edited.additions[0].terms == words
+        p.enabled = false
+        std.sys.write_text(a, "offline")?
+        let paused = observe("/v", "2025-01-03", p)?
+        assert paused.current.is_empty() && paused.additions.is_empty()
+        std.sys.write_text(a, "offline weather")?
+        p.enabled = true
+        let resumed = observe("/v", "2025-01-08", p)?
+        assert resumed.additions == edited.additions
+        p.ngram_max = 2
+        let other = observe("/v", "2025-01-09", p)?
+        assert other.additions.is_empty()
+        assert other.current[0].terms.contains("offline weather")
+        p.ngram_max = 1
+        let restored = observe("/v", "2025-01-10", p)?
+        assert restored.additions == edited.additions
+        std.sys.write_text("/v/b.md", "sun")?
+        let added = observe("/v", "2025-01-11", p)?
+        assert added.additions.len() == 2
+        std.sys.Fs.remove(a)?
+        let removed = observe("/v", "2025-01-12", p)?
+        assert removed.additions.len() == 1 && removed.additions[0].path == "b.md"
+    }
+}
+
+test "sparse weekly counts deduplicate identical evidence per week and keep empty bins" {
+    let a = Document { path: "a", day: 0, terms: ["alpha", "beta"], evidence: "x" }
+    let b = Document { path: "b", day: 2, terms: ["alpha", "beta"], evidence: "x" }
+    let c = Document { path: "c", day: 3, terms: ["alpha"], evidence: "y" }
+    let d = Document { path: "d", day: 18, terms: ["alpha", "beta"], evidence: "x" }
+    let sample = population([a, b, c, d], "1970-01-19", 4)?
+    let exposure: Vec<u64> = [2, 0, 0, 1]
+    let bins: Vec<u64> = [0, 3]
+    let counts: Vec<u64> = [2, 1]
+    assert sample.exposure == exposure
+    assert sample.columns.len() == 2
+    assert sample.columns[0].term == "alpha"
+    assert sample.columns[0].bins == bins && sample.columns[0].counts == counts
+    assert sample.columns[1].counts[0] == 1
+}
