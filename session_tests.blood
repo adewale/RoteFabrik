@@ -1,0 +1,19 @@
+namespace rotefabrik
+
+test "session seeds match the vault fixture and calendar boundaries" {
+    assert session_seed(std.time.parse_date("2025-01-15")?) == 20250115
+    assert session_seed(std.time.parse_date("0001-01-01")?) == 10101
+    assert session_seed(std.time.parse_date("2000-02-29")?) == 20000229
+    assert session_seed(std.time.parse_date("9999-12-31")?) == 99991231
+}
+
+test "a session seed recovers the original calendar fields" (seed: u64, mut t: std.Tape) {
+    let first = std.time.parse_date("0001-01-01")?
+    let last = std.time.parse_date("9999-12-31")?
+    let days = std.time.days_from_civil(last) - std.time.days_from_civil(first) + 1
+    let date = std.time.add_days(first, t.pick(days.to_u64()).to_i64())
+    let value = session_seed(date)
+    assert value / 10000 == date.year.to_u64()
+    assert (value / 100) % 100 == date.month.to_u64()
+    assert value % 100 == date.day.to_u64()
+}

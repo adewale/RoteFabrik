@@ -1,0 +1,32 @@
+namespace rotefabrik
+
+test "GeistFabrik fixture with reciprocal A and B, C linking to A, and orphan D" {
+    // Resolved links from tests/unit/test_vault_context_helpers.py in GeistFabrik.
+    let a = 1u64
+    let b = 2u64
+    let c = 3u64
+    let neighbours_a: Vec<u64> = [b, c]
+    let only_a: Vec<u64> = [a]
+    let empty: Vec<u64> = []
+    assert graph_neighbours([b], [b, c]) == neighbours_a
+    assert graph_neighbours([a], [a]) == only_a
+    assert graph_neighbours([a], []) == only_a
+    assert graph_neighbours([], []) == empty
+}
+
+test "neighbours retain outgoing order before new backlinks" {
+    let expected: Vec<u64> = [4, 2, 3, 1]
+    assert graph_neighbours([4, 2, 4], [3, 2, 1, 3]) == expected
+}
+
+test "neighbours match a first-occurrence scan" (seed: u64, mut t: std.Tape) {
+    // Draw from a small ID space so both lists regularly contain repeated IDs.
+    let n = t.pick(17)
+    let m = t.pick(17)
+    let outgoing: Vec<u64> = [t.pick(8) for _ in 0..n]
+    let backlinks: Vec<u64> = [t.pick(8) for _ in 0..m]
+    let expected: Vec<u64> = []
+    for id in outgoing { if !expected.contains(id) { expected.push(id) } }
+    for id in backlinks { if !expected.contains(id) { expected.push(id) } }
+    assert graph_neighbours(outgoing, backlinks) == expected
+}

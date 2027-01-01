@@ -1,0 +1,10 @@
+namespace rotefabrik
+
+/// Combine resolved note IDs in the order used for seeded sampling.
+/// Blood's Set keeps the position of the first insertion, even for reciprocal links.
+pub fn graph_neighbours(outgoing: Vec<u64>, backlinks: Vec<u64>) -> Vec<u64> {
+    let seen: Set<u64> = Set.new()
+    for id in outgoing { let _ = seen.insert(id) }
+    for id in backlinks { let _ = seen.insert(id) }
+    seen.items()
+}

@@ -1,0 +1,8 @@
+namespace rotefabrik
+
+/// GeistFabrik uses the session's local calendar date as its YYYYMMDD seed.
+/// The caller supplies the displayed date before any time zone conversion.
+pub fn session_seed(date: std.time.Date) -> u64
+    requires date.year >= 1 && date.year <= 9999 {
+    date.year.to_u64() * 10000 + date.month.to_u64() * 100 + date.day.to_u64()
+}

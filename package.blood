@@ -1,0 +1,4 @@
+Package {
+    name: "rotefabrik"
+    toolchain: "0.0.29"
+}
