@@ -15,7 +15,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-050 | done | coordinator | RF-010 | Port Markdown, frontmatter and date collection parsing. Compare links, tags, body spans and virtual paths. |
 | RF-060 | done | plugins | RF-010 | Match reference RNG draws, shuffle, sample and ties including zero and full-sized samples. |
 | RF-070 | done | inference | RF-010,RF-020 | Match WordPiece IDs, special tokens, truncation and padding on Unicode and boundary fixtures. |
-| RF-080 | active | inference | RF-020,RF-070 | Encode one batch in Blood. Check finite normalised vectors, neighbour IDs, thresholds, memory and latency. |
+| RF-080 | review | inference | RF-020,RF-070 | Encode one batch in Blood. Check finite normalised vectors, neighbour IDs, thresholds, memory and latency. |
 | RF-090 | active | storage | RF-040,RF-050 | Sync notes incrementally on scratch vaults. Match clean rebuilds after edits, deletes, rename, pauses and restart. |
 | RF-100 | done | coordinator | RF-002,RF-050 | Resolve ordered links and backlinks. Match orphans, hubs, exclusions and ambiguous paths. |
 | RF-105 | review | coordinator | RF-030 | Give compiled geists a bounded typed suggestion contract and reject malformed replies. |

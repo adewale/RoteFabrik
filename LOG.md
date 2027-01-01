@@ -61,3 +61,5 @@ RF-140 claimed by storage from 583c6a7 on rf/140-journal. Own journal*.blood, st
 Combined RF-100 at 0c9a07a passed 43 VM, 50 native, all seeded sweeps, model controls and the graph fixture.
 
 RF-105 in review at aa3aa38. Validated UTF-8 byte and scalar limits, typed rejection and plugin identity.
+
+RF-080 in review at 2cd86dc. Compared binary vector sizes, source content and pairwise scoring loop. Native runs agreed on every ranked neighbour and 630 threshold decisions.
