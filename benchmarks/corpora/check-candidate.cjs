@@ -9,6 +9,32 @@ const manifest = fs.readFileSync(path.join(dir, 'SHA256SUMS'), 'utf8')
 const ids = [...manifest.matchAll(/^([0-9a-f]{64})  \.\/rf$/gm)]
 assert.equal(ids.length, 1)
 const binary = ids[0][1]
+const crypto = require('node:crypto')
+const build = fs.readFileSync(path.join(dir,'BUILD.txt'),'utf8')
+const digest = crypto.createHash('sha256').update(build).digest('hex')
+assert(manifest.split('\n').includes(digest+'  ./BUILD.txt'),'BUILD.txt digest')
+const sources = [...build.matchAll(/^source ([0-9a-f]{40})$/gm)]
+assert.equal(sources.length,1,'expected one candidate commit')
+const source = sources[0][1]
+// A published matrix and a standalone replay have different inputs.
+if (process.argv[3] === '--matrix') {
+    const read = name => fs.readFileSync(path.join(dir,name),'utf8')
+    const index = JSON.parse(read('footprint.json'))
+    assert.equal(source,index.rotefabrik.commit,'measured source')
+    const measured = JSON.parse(read('build.json')).sha256
+    assert.equal(binary,measured.cli,'timed executable')
+    for (const name of ['rf','link_density_analyser','hubs_1','words_1',
+        'grammars/contradictor.yaml','grammars/hub_explorer.yaml','grammars/what_if.yaml']) {
+        const entries = read('binaries.sha256').trimEnd().split('\n').filter(line=>line.endsWith('  '+name))
+        assert.equal(entries.length,1,name)
+        const hash = entries[0].slice(0,64)
+        assert(manifest.split('\n').includes(hash+'  ./'+name),name+' in package')
+        if (name==='link_density_analyser') assert.equal(hash,measured.density)
+        if (name.startsWith('grammars/')) assert.equal(hash,measured[path.basename(name)])
+    }
+} else {
+    assert.equal(process.argv[3],undefined,'unexpected argument')
+}
 let days=0, compared=0, positions=0
 for (const profile of ['smoke','standard','large','large-prefix','dated_cohorts','observed_additions']) {
     const file = path.join(dir,'corpora',profile,'summary.json')
@@ -26,4 +52,4 @@ for (const profile of ['smoke','standard','large','large-prefix','dated_cohorts'
     compared += actual.compared
     positions += Object.values(actual.comparisons).reduce((n,s)=>n+s.exact,0)
 }
-console.log({binary,days,compared,positions})
+console.log({source,binary,days,compared,positions})

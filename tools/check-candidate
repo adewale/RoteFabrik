@@ -14,6 +14,11 @@ mkdir "$3"
 out=$(realpath -e "$3")
 rf="$bin/rf"
 (cd "$bin"; sha256sum -c --quiet SHA256SUMS)
+# A self-consistent archive from another commit is still the wrong build.
+test "$(awk '/^source / {print $2}' "$bin/BUILD.txt")" = "$(git rev-parse HEAD)" || {
+    echo 'Run from the exact source commit recorded in BUILD.txt.' >&2
+    exit 1
+}
 test "$("$rf" --version)" = "RoteFabrik $(awk -F'"' '/^    version:/ {print $2}' package.blood)"
 cp "$bin/BUILD.txt" "$bin/SHA256SUMS" "$out/"
 tools/check-readme "$rf"
