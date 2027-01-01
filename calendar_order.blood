@@ -1,0 +1,28 @@
+namespace rotefabrik.calendar
+
+// Preserve pathlib-style first discovery order for GROUP_CONCAT while still
+// streaming only eligible source IDs. Individual samplers use sorted notes.
+pub fn discovery(root: str, notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph)
+    -> Vec<u64> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let sources: Map<str,Vec<u64>> = Map.new()
+    for i in graph.eligible { sources.push_entry(notes[i].source.clone(), i) }
+    let dirs: Vec<str> = [""]
+    let result: Vec<u64> = []
+    while !dirs.is_empty() {
+        let .Ok(dir) = try dirs.pop() else { break }
+        let children: Vec<str> = []
+        for entry in std.sys.Fs.list(std.path.join(root, dir))? {
+            let path = if dir.is_empty() { entry.name.clone() } else { "$dir/${entry.name}" }
+            if entry.kind is .Dir {
+                if path != "_geistfabrik" && path != "_rotefabrik" && path != ".git" { children.push(path) }
+            } else if entry.kind is .File {
+                if sources.get_view(path) is .Some(indices) {
+                    for i in indices { result.push(i) }
+                }
+            }
+        }
+        for i in 0..children.len() { dirs.push(children[children.len()-1-i].clone()) }
+    }
+    if result.len() != graph.eligible.len() { fail std.sys.io(.WouldBlock, root) }
+    result
+}

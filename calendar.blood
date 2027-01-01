@@ -1,0 +1,163 @@
+namespace rotefabrik.calendar
+
+// Built-in geists ported from GeistFabrik (fixtures/GEISTFABRIK-LICENSE).
+pub fn ids() -> Vec<str> {
+    ["creation_burst","task_archaeology","temporal_drift","this_time_last_year"]
+}
+
+fn item(id: str, text: str, refs: Vec<str>) -> rotefabrik.sdk.Suggestion {
+    rotefabrik.sdk.Suggestion { geist_id: id.clone(), text: text.clone(), notes: refs.clone() }
+}
+
+fn burst(notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
+    today: std.time.Date, mut stream: rotefabrik.rng.Rng, discovery: Vec<u64>) -> Vec<rotefabrik.sdk.Suggestion> {
+    let by_day: Map<str,Vec<str>> = Map.new()
+    let limit = std.time.format_date(today)
+    let order = if discovery.is_empty() { graph.eligible.clone() } else { discovery.clone() }
+    for i in order {
+        let n = notes[i]
+        if n.created != "" && n.created <= limit { by_day.push_entry(n.created.clone(), n.link_text.clone()) }
+    }
+    let days: Vec<str> = []
+    for day in by_day.keys_view() {
+        let .Some(group) = by_day.get_view(day) else { continue }
+        if group.len() >= 3 && (group.len() <= 20 || group.len() * 4 <= graph.eligible.len()) {
+            days.push(day.clone())
+        }
+    }
+    if days.is_empty() { return [] }
+    days.sort_by { a,b =>
+        let x = if by_day.get_view(a) is .Some(u) { u.len() } else { 0u64 }
+        let y = if by_day.get_view(b) is .Some(v) { v.len() } else { 0u64 }
+        if x == y { a.cmp(b) } else { y.cmp(x) }
+    }
+    let day = days[rotefabrik.rng.sample(mut stream, days.len(), 1)[0]]
+    let .Some(links) = by_day.get_view(day) else { return [] }
+    let n = links.len()
+    let list: Vec<str> = []
+    for i in 0..std.num.min(n, 8u64) { list.push("[[${links[i]}]]") }
+    let names = std.text.join(list, ", ")
+    if n > 8 { names.push(", and ${n-8} more") }
+    let question = if n >= 6 { "What was special about that day?" } else { "What were you circling around that day?" }
+    [item("creation_burst", "On $day, you created $n notes in one day: $names. $question", links)]
+}
+
+fn age(today: std.time.Date, value: str) -> i64 {
+    let .Ok(d) = try std.time.parse_date(value) else { return 0 }
+    std.num.max(0i64, std.time.days_from_civil(today) - std.time.days_from_civil(d))
+}
+
+fn drift(notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
+    today: std.time.Date, mut stream: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> {
+    let candidates: Vec<rotefabrik.sdk.Suggestion> = []
+    for i in graph.eligible {
+        let days = age(today, notes[i].modified)
+        let count = graph.incoming[i].len()
+        // 1 - 1/(1+days/30) rounded to three decimals first exceeds .7 at 71 days.
+        if days <= 70 || count < 2 { continue }
+        let title = notes[i].link_text
+        let text = "What if [[$title]] needs updating? It's been $days days since you modified it, but $count notes link to it - might your thinking have evolved?"
+        candidates.push(item("temporal_drift", text, [title.clone()]))
+    }
+    let out: Vec<rotefabrik.sdk.Suggestion> = []
+    for i in rotefabrik.rng.sample(mut stream, candidates.len(), 3) { out.push(candidates[i].clone()) }
+    out
+}
+
+fn tasks(notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
+    today: std.time.Date, mut stream: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> {
+    let stale: Vec<u64> = []
+    let counts: Vec<str> = []
+    for i in graph.eligible {
+        if age(today, notes[i].modified) <= 30 { continue }
+        let count = 0u64
+        for raw in notes[i].body.split("\n") {
+            let s = raw.trim()
+            if s.len() < 5 || !(s.starts_with("-") || s.starts_with("+") || s.starts_with("*")) { continue }
+            if std.text.is_whitespace(std.text.decode_char(s, 1).c) && s[1..].trim().starts_with("[ ]") { count += 1 }
+        }
+        if count == 0 { continue }
+        stale.push(i)
+        counts.push(if count == 1 { "1 incomplete task" } else { "$count incomplete tasks" })
+    }
+    let pick = rotefabrik.rng.sample(mut stream, stale.len(), 4)
+    let out: Vec<rotefabrik.sdk.Suggestion> = []
+    let first = 0u64
+    if pick.len() >= 2 {
+        let text = "These notes have incomplete tasks but haven't been updated recently:"
+        let refs: Vec<str> = []
+        for i in 0..2 {
+            let note = notes[stale[pick[i]]]
+            refs.push(note.link_text.clone())
+            let days = age(today, note.modified)
+            text.push("\n- [[${note.link_text}]] (${counts[pick[i]]}, untouched for $days days)")
+        }
+        text.push("\n\nTime to revive them, or archive them?")
+        out.push(item("task_archaeology", text, refs))
+        first = 2
+    }
+    for i in first..pick.len() {
+        let note = notes[stale[pick[i]]]
+        let days = age(today, note.modified)
+        let text = "What if you revisited the tasks in [[${note.link_text}]]? It has ${counts[pick[i]]} and hasn't been touched in $days days. Are they still relevant?"
+        out.push(item("task_archaeology", text, [note.link_text.clone()]))
+    }
+    out
+}
+
+struct Candidate { i: u64, years: i32 }
+
+fn season(day: std.time.Date) -> u64 { (day.month.to_u64() % 12) / 3 }
+fn winter(day: std.time.Date) -> i32 { if day.month.to_u64() == 12 { 1 } else { 0 } }
+
+fn anniversary(notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
+    today: std.time.Date, mut stream: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> {
+    let exact: Vec<Candidate> = []
+    let close: Vec<Candidate> = []
+    let same: Vec<Candidate> = []
+    for i in graph.eligible {
+        let .Ok(d) = try std.time.parse_date(notes[i].created) else { continue }
+        let years = today.year - d.year
+        if years > 0 && today.month == d.month && today.day == d.day {
+            exact.push(Candidate { i, years })
+        }
+        // An anniversary within one week can straddle a year boundary.
+        for y in [d.year, d.year-1, d.year+1] {
+            if y < 1 || y >= today.year { continue }
+            let anniversary: Option<std.time.Date> = try std.time.date(y, today.month, today.day)
+            let fallback: Option<std.time.Date> = try std.time.date(y, today.month, 28)
+            let .Some(target) = if anniversary.is_some() { anniversary } else { fallback } else { continue }
+            let delta = std.time.days_from_civil(target) - std.time.days_from_civil(d)
+            if delta >= -7 && delta <= 7 { close.push(Candidate { i, years: today.year-y }) }
+        }
+        let previous = years + winter(today) - winter(d)
+        if season(today) == season(d) && previous > 0 { same.push(Candidate { i, years: previous }) }
+    }
+    let choice = Candidate { i: 0, years: 0 }
+    let opening = ""
+    if !exact.is_empty() {
+        choice = exact[rotefabrik.rng.sample(mut stream, exact.len(), 1)[0]]
+        opening = if choice.years == 1 { "One year ago today" } else { "${choice.years} years ago today" }
+    } else if !close.is_empty() {
+        close.sort_by { a,b => a.years.cmp(b.years) }
+        choice = close[rotefabrik.rng.sample(mut stream, close.len(), 1)[0]]
+        let duration = if choice.years == 1 { "a year" } else { "${choice.years} years" }
+        opening = "Around this time $duration ago"
+    } else if !same.is_empty() {
+        choice = same[rotefabrik.rng.sample(mut stream, same.len(), 1)[0]]
+        let names = ["winter","spring","summer","autumn"]
+        let name = names[season(today)]
+        opening = if choice.years == 1 { "Last $name" } else { "${choice.years} ${name}s ago" }
+    } else { return [] }
+    let label = notes[choice.i].link_text
+    [item("this_time_last_year", "$opening, you wrote [[$label]]. What's different now? What's the same?", [label.clone()])]
+}
+
+pub fn one(id: str, notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
+    day: std.time.Date, mut stream: rotefabrik.rng.Rng, discovery: Vec<u64> = []) -> Vec<rotefabrik.sdk.Suggestion> {
+    if id == "creation_burst" { return burst(notes, graph, day, mut stream, discovery) }
+    if id == "task_archaeology" { return tasks(notes, graph, day, mut stream) }
+    if id == "temporal_drift" { return drift(notes, graph, day, mut stream) }
+    if id == "this_time_last_year" { return anniversary(notes, graph, day, mut stream) }
+    []
+}
