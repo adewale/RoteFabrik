@@ -1,0 +1,35 @@
+namespace rotefabrik.thinking
+
+pub fn main() fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit, rotefabrik.semantic.InvalidVector } {
+    provide { std.sys.Host } {
+        let notes = rotefabrik.notes.read("fixtures/thinking/input")?
+        let g = rotefabrik.resolved.build(notes,[])
+        let n = notes.len()
+        let source: [u8] = std.sys.Fs.read_regular_bounded("fixtures/thinking/current.f32",n*1536)?
+        let recorded: [u8] = std.sys.Fs.read_regular_bounded("fixtures/thinking/history.f32",4*n*1536)?
+        if source.len() != n*1536 || recorded.len() != n*1536*4 { fail rotefabrik.semantic.InvalidVector.Dimension }
+        let vectors: Vec<Vec<f32>> = []
+        for i in 0..n { vectors.push(rotefabrik.semantic.unpack(source[i*1536..(i+1)*1536])?) }
+        let records: Vec<rotefabrik.temporal.Record> = []
+        let offset = 0u64
+        for date in ["2024-01-01","2024-01-02","2024-01-03","2024-01-31"] {
+            for i in 0..n {
+                let vector = rotefabrik.semantic.unpack(recorded[offset..offset+1536])?
+                records.push(rotefabrik.temporal.Record { day: date.clone(), id: i, vector })
+                offset += 1536
+            }
+        }
+        let day = std.time.parse_date("2024-01-31")?
+        let index = rotefabrik.semantic.prepare(vectors)?
+        let history = rotefabrik.temporal.build(n,records,[])?
+        let stream = rotefabrik.rng.seeded(rotefabrik.session_seed(day))
+        let result: Vec<rotefabrik.sdk.Suggestion> = []
+        for id in ids() {
+            let items = if id == "concept_drift" { drift(notes,g,index,history,mut stream)? }
+                else { one(id,notes,g,day,index,mut stream)? }
+            if !rotefabrik.sdk.valid(std.json.encode(items),id) { fail std.Malformed { at: 0 } }
+            for item in move items { result.push(move item) }
+        }
+        std.sys.Stdio.write_out(std.json.encode(result))?
+    }
+}

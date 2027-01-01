@@ -1,0 +1,81 @@
+namespace rotefabrik.thinking
+
+// Rewrites are inferred from ordered, dated records only. A current
+// similarity matrix cannot recover a note's trajectory.
+fn size(v: Vec<f32>) -> f64 {
+    let n = 0.0f64
+    for x in v { n += x.to_f64()*x.to_f64() }
+    std.f64.sqrt(n)
+}
+
+fn rewritten(h: rotefabrik.temporal.History, points: Vec<rotefabrik.temporal.Point>) -> str
+    fails { rotefabrik.semantic.InvalidVector } {
+    let i = points.len()-1
+    let newest = points[i].index
+    let norm = size(h.vectors[newest])
+    while i > 0 {
+        i -= 1
+        let prev = points[i].index
+        if norm * size(h.vectors[prev]) < 1e-10 { continue }
+        if 1.0 - h.index.score(prev,newest)? > 0.15 { return points[i].day.clone() }
+    }
+    ""
+}
+
+fn accelerating(h: rotefabrik.temporal.History, points: Vec<rotefabrik.temporal.Point>) -> bool
+    fails { rotefabrik.semantic.InvalidVector } {
+    let end = points.len()
+    if end < 4 { return false }
+    let early = 1.0 - h.index.score(points[0].index,points[2].index)?
+    let late = 1.0 - h.index.score(points[end-3].index,points[end-1].index)?
+    late - early > 0.1
+}
+
+fn towards(i: u64, h: rotefabrik.temporal.History, idx: rotefabrik.semantic.Index, g: rotefabrik.resolved.Graph)
+    -> Option<u64> fails { rotefabrik.semantic.InvalidVector } {
+    let series = h.series[i]
+    let first = h.vectors[series[0].index]
+    let last = h.vectors[series[series.len()-1].index]
+    let change: Vec<f32> = []
+    for j in 0..last.len() { change.push(last[j]-first[j]) }
+    let norm = size(change)
+    if norm < 1e-10 { return .None }
+    let best = 0.0f64
+    let result: Option<u64> = .None
+    for hit in rotefabrik.network.neighbours(idx,g,i,5)? {
+        let other = h.series[hit.index]
+        if other.is_empty() { continue }
+        let vector = h.vectors[other[other.len()-1].index]
+        let length = size(vector)
+        if length < 1e-10 { continue }
+        let dot = 0.0f64
+        for j in 0..change.len() { dot += change[j].to_f64()*vector[j].to_f64() }
+        let alignment = dot / (norm*length)
+        if alignment > best { best = alignment; result = .Some(hit.index) }
+    }
+    result
+}
+
+pub fn drift(notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
+    index: rotefabrik.semantic.Index, history: rotefabrik.temporal.History, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> fails { rotefabrik.semantic.InvalidVector } {
+    if history.series.len() != notes.len() { fail .Dimension }
+    let moving: Vec<u64> = []
+    for i in graph.eligible {
+        let series = history.series[i]
+        if series.len() < 3 { continue }
+        if 1.0 - history.index.score(series[0].index,series[series.len()-1].index)? >= 0.2 { moving.push(i) }
+    }
+    let result: Vec<rotefabrik.sdk.Suggestion> = []
+    for i in rotefabrik.network.sample(moving,30,mut stream) {
+        let .Some(j) = towards(i,history,index,graph)? else { continue }
+        let since = rewritten(history,history.series[i])?
+        if since.is_empty() { continue }
+        let lately = if accelerating(history,history.series[i])? { ", and it has been changing more lately" } else { "" }
+        let a = notes[i].link_text
+        let b = notes[j].link_text
+        let text = "You've rewritten [[$a]] since your session on $since$lately. Of its current neighbours, the edits moved it most toward [[$b]]. What were you reaching for?"
+        result.push(rotefabrik.network.emit("concept_drift",text,[a.clone(),b.clone()]))
+    }
+    rotefabrik.network.pick(result,2,mut stream)
+}

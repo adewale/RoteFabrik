@@ -1,0 +1,50 @@
+namespace rotefabrik.thinking
+
+test "assumption markers use word boundaries and count distinct phrases" {
+    let seen: Set<str> = Set.new()
+    let _ = mark("unclearly clearly clearly of course everyone knows",assumptions(),mut seen)
+    assert seen.len() == 3 && seen.contains("of course")
+    let keywords = terms("Clearly maybe river levels matter.")
+    assert keywords.contains("river") && !keywords.contains("clearly") && !keywords.contains("maybe")
+    let prose = sentences("# Clearly\n- Naturally the river floods. Perhaps not.\n```\nClearly.\n```")
+    assert prose.len() == 2 && quote(prose[0]) == "\"Naturally the river floods\""
+}
+
+test "scale indicators score unique singular forms only" {
+    let words = glossary()
+    assert measure("categories category theories theory classes because really", words) == Scale { broad: 3, specific: 0 }
+    assert measure("examples details concrete",words) == Scale { broad: 0, specific: 3 }
+    assert edge(3,5) == edge(5,3)
+}
+
+fn pair() -> Vec<rotefabrik.notes.Note> fails { rotefabrik.notes.Limit } {
+    let a = rotefabrik.notes.parse("A.md","A note")?
+    let b = rotefabrik.notes.parse("B.md","Another note")?
+    [a[0].clone(), b[0].clone()]
+}
+
+test "drift needs three sessions, chooses positive alignment and notices acceleration" {
+    let notes = pair()?
+    let g = rotefabrik.resolved.build(notes,[])
+    let index = rotefabrik.semantic.prepare([[0.0,1.0],[0.0,1.0]])?
+    let stream = rotefabrik.rng.seeded(42)
+    let records: Vec<rotefabrik.temporal.Record> = []
+    for day in ["2024-01-01","2024-01-02","2024-01-03","2024-01-04"] {
+        let vector: Vec<f32> = if day == "2024-01-04" { [0.0,1.0] } else { [1.0,0.0] }
+        records.push(rotefabrik.temporal.Record { day: day.clone(), id: 0, vector })
+        records.push(rotefabrik.temporal.Record { day: day.clone(), id: 1, vector: [0.0,1.0] })
+        let history = rotefabrik.temporal.build(2,records,[])?
+        let rows = drift(notes,g,index,history,mut stream)?
+        if day != "2024-01-04" { assert rows.is_empty() }
+        else {
+            assert rows.len() == 1
+            assert rows[0].text.contains("2024-01-03, and it has been changing more lately")
+            assert rows[0].notes[1] == "B"
+        }
+    }
+    records[7].vector = [1.0,0.0]
+    let away = rotefabrik.temporal.build(2,records,[])?
+    assert drift(notes,g,index,away,mut stream)?.is_empty()
+    let no_b = rotefabrik.resolved.build(notes,["B.md"])
+    assert drift(notes,no_b,index,away,mut stream)?.is_empty()
+}

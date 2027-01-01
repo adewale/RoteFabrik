@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+(cd fixtures/thinking && sha256sum -c SHA256SUMS >/dev/null)
+blood run --dev --frozen rotefabrik.thinking.main >"$dir/out.json"
+jq -S . "$dir/out.json" >"$dir/got"
+jq -S . fixtures/thinking/expected.json >"$dir/want"
+diff -u "$dir/want" "$dir/got"
+echo "Checked assumption, drift and scale prompts on four recorded sessions."
