@@ -1,0 +1,14 @@
+namespace rotefabrik.density_probe
+
+pub fn main() fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit, rotefabrik.plugin.Error } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() != 2 { fail std.Malformed { at: 0 } }
+        let notes = rotefabrik.notes.read(args[1])?
+        let graph = rotefabrik.resolved.build(notes, [])
+        let input = rotefabrik.density.request(notes, graph, 20240131)
+        let result = rotefabrik.plugin.invoke(args[0], rotefabrik.density.ID, 1, std.json.encode(input), 30000000000)?
+        if !rotefabrik.sdk.valid(result, rotefabrik.density.ID) { fail std.Malformed { at: 0 } }
+        std.sys.Stdio.write_out(result)?
+    }
+}

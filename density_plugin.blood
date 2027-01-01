@@ -1,0 +1,10 @@
+namespace rotefabrik.density_plugin
+
+pub fn main() fails { std.sys.IoError, rotefabrik.plugin.Error, std.json.Bad } {
+    provide { std.sys.Host } {
+        let request = rotefabrik.plugin.receive(rotefabrik.density.ID)?
+        let input = std.json.decode<rotefabrik.density.Input>(request.payload)?
+        let suggestions = rotefabrik.density.suggest(input)
+        rotefabrik.plugin.reply(request.attempt, std.json.encode(suggestions))?
+    }
+}
