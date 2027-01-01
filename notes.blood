@@ -260,7 +260,7 @@ pub fn parse(path: str, raw: str, split_dates: bool = true) -> Vec<Note> fails {
 
 /// Count runs like str.split() on the body only. U+001C..1F are also
 /// whitespace to the reference even though Unicode White_Space omits them.
-fn word_count(body: str) -> u64 {
+pub fn word_count(body: str) -> u64 {
     let words = 0u64
     let inside = false
     let i = 0u64
