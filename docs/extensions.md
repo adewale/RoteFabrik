@@ -38,8 +38,11 @@ permissions. In particular, opting into the metadata provider sends it all
 eligible note bodies.
 
 Both contracts use [RF/1](plugins.md), one JSON request and reply per
-process, with a 4 MiB payload cap in each direction. There is a five-second
-timeout per peer and the host disables it after three consecutive failures.
+process, with a 4 MiB payload cap in each direction. The lower-level helper defaults
+to five seconds. The CLI uses `geist_execution.timeout` (30 seconds by
+default) and `max_failures` (three consecutive failures by default). The
+[external peer test](../benchmarks/portability/README.md) exercises the
+metadata frame limit, including a one-byte overflow.
 Each peer has a separate status and receipt key, so they can share an attempt
 ID. Run with a fresh nonzero ID for each new invocation. A successful first
 peer still has a receipt if the second fails. A rejected peer result stops
