@@ -23,8 +23,10 @@ Its SHA-256 is `8b2cb3adae3ff851dcf66560e401e20fda9a38fca964de75adab2c03eb45b6b7
 
 `default_geists` maps ID strings to booleans. Setting one to false disables
 the bundled geist. `select(cfg, registry)` returns the enabled, available IDs
-in configuration order followed by unlisted registry members sorted by ID.
-An empty mapping retains registry order. Settings for unavailable IDs stay
+in configuration order followed by unlisted members in registry order.
+The CLI lists the code geists alphabetically, then the Tracery grammars
+alphabetically. This also applies when the mapping is empty. RoteFabrik leaves
+the YAML file unchanged. Settings for unavailable IDs stay
 in the configuration and do not cause executable discovery. Leaving a geist
 out of the mapping keeps it enabled. The upstream default template lists 42
 code geists and three grammars.
@@ -68,6 +70,14 @@ templates and negative controls. The seeded count and timeout property also
 runs with `blood test --engine vm --seeds 0:1000 config_tests.blood`.
 
 ## CLI application
+
+Setting `default_geists.word_burst` or `lexical_analysis.enabled` to `false`
+pauses lexical indexing on every refresh. Existing observations for live notes
+survive. The first refresh after re-enabling both settings establishes a baseline
+without recording edits made during the pause. Selecting another geist with
+`--geist` for one run keeps indexing active. To keep counts up to date while
+pausing only edit capture, set `lexical_analysis.capture_observed` to `false`.
+The parsed `Config.lexical_enabled` reports the effective index setting.
 
 The CLI applies the selected order, disabled IDs, default count, date collection,
 exclusion prefixes, quality limits, novelty and diversity thresholds, lexical and

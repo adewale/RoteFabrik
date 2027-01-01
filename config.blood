@@ -26,9 +26,8 @@ pub struct Config {
     pub burst: Burst = Burst {}
 }
 
-/// Select only available, enabled IDs. Explicit configuration order comes
-/// first, followed by unlisted available IDs in lexical order. Without a
-/// configured order the registry already has the default discovery order.
+/// Keep configured IDs first, then append unlisted IDs in discovery order.
+/// The CLI registry lists sorted code geists followed by sorted grammars.
 pub fn select(cfg: Config, registry: Vec<str>) -> Vec<str> {
     let out: Vec<str> = []
     let seen: Set<str> = Set.new()
@@ -36,9 +35,7 @@ pub fn select(cfg: Config, registry: Vec<str>) -> Vec<str> {
     for id in cfg.geists {
         if registry.contains(id) && seen.insert(id.clone()) { out.push(id.clone()) }
     }
-    let rest = registry.clone()
-    if !cfg.geists.is_empty() { rest.sort() }
-    for id in rest { if seen.insert(id.clone()) { out.push(id.clone()) } }
+    for id in registry { if seen.insert(id.clone()) { out.push(id.clone()) } }
     out
 }
 

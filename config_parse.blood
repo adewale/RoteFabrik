@@ -96,6 +96,9 @@ pub fn parse(source: str) -> Config fails { Error } {
     }
     let cfg = Config {}
     visit(doc,root,"",mut cfg)?
+    // Resolve the effective index switch after both sections have been read.
+    // Selecting a different geist for one invocation does not pause indexing.
+    cfg.lexical_enabled = cfg.lexical_enabled && !cfg.disabled.contains("word_burst")
     let policy = rotefabrik.lexical.Policy { excluded: cfg.lexical_excluded.clone() }
     let .Ok(_) = try rotefabrik.lexical.canonical(policy) else { fail .UnsafePath }
     if cfg.min_length > cfg.max_length { fail .Range("filtering.quality.min_length") }
