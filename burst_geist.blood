@@ -24,7 +24,6 @@ pub fn documents(notes: Vec<rotefabrik.notes.Note>, policy: rotefabrik.lexical.P
     docs
 }
 
-
 fn qualifications(c: Candidate) -> str {
     let flags: Vec<str> = []
     let e = c.finding.episode

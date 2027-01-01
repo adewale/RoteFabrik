@@ -170,3 +170,14 @@ test "lexical spans retain case while normalized spellings match the same words"
     assert snippet("First。Second．Third", "second third", false) == ""
     assert snippet("koi , , 123-birds", "koi birds", false) == "koi , , 123-birds"
 }
+
+test "generated excerpts keep up to six neighbouring words around an expanded fold" (seed: u64, mut t: std.Tape) {
+    let before = t.pick(16)
+    let after = t.pick(16)
+    let left = "oak ".repeat(before)
+    let right = " leaf".repeat(after)
+    let text = "# ${left}Straße$right 17"
+    let kept_left = "oak ".repeat(std.num.min(before,6))
+    let kept_right = " leaf".repeat(std.num.min(after,6))
+    assert snippet(text, "strasse", false) == "${kept_left}Straße$kept_right"
+}

@@ -68,7 +68,7 @@ priv fn regions(body: str, quotes: bool) -> Vec<str> {
             if line.contains("</") || line.contains("-->") { html = false }
             continue
         }
-        split_regions(mut out, visible_line(line))
+        split_regions(mut out, nfkc(visible_line(line)))
     }
     out
 }
@@ -100,7 +100,7 @@ priv fn words(passage: str) -> Vec<Word> {
         i += d.len
         if !letter(d.c) { continue }
         let term = ""
-        term.push_char(std.text.fold_char(d.c))
+        append_folded(mut term,d.c)
         while i < passage.len() {
             let next = std.text.decode_char(passage, i)
             let c = next.c
@@ -108,17 +108,12 @@ priv fn words(passage: str) -> Vec<Word> {
             if !letter(c) && !std.text.mark_kind(c).is_some() &&
                 !((c == 39 || c == 8217) && after < passage.len() &&
                     letter(std.text.decode_char(passage, after).c)) { break }
-            term.push_char(std.text.fold_char(c))
+            append_folded(mut term,c)
             i = after
         }
-        out.push(Word { term: move term, start, end:i })
+        out.push(Word { term: nfkc(move term), start, end:i })
     }
     out
-}
-
-priv fn letter(c: std.text.Char) -> bool {
-    if c < 128 { return std.text.is_ascii_alpha(c.to_u8()) }
-    std.text.is_alphabetic(c) && std.text.mark_kind(c).is_none()
 }
 
 priv fn matches(source: [Word], i: u64, target: [str]) -> bool {
@@ -154,6 +149,10 @@ fn snippet(body: str, term: str, quotes: bool) -> str {
     ""
 }
 
+fn line_break(c: std.text.Char) -> bool {
+    (c >= 10 && c <= 13) || (c >= 28 && c <= 30) || c == 133 || c == 8232 || c == 8233
+}
+
 // Common sentence and line boundaries. Masked code/URLs also split phrases.
 priv fn split_regions(mut out: Vec<str>, text: str) {
     let i = 0u64
@@ -161,9 +160,7 @@ priv fn split_regions(mut out: Vec<str>, text: str) {
     while i < text.len() {
         let d = std.text.decode_char(text, i)
         let c = d.c
-        if c == 46 || c == 33 || c == 63 || c == 59 || c == 0 || c == 65533 ||
-            (c >= 10 && c <= 13) || (c >= 28 && c <= 30) ||
-            c == 133 || c == 8232 || c == 8233 {
+        if c == 46 || c == 33 || c == 63 || c == 59 || c == 0 || c == 65533 || line_break(c) {
             if i > start { out.push(text[start..i].clone()) }
             start = i + d.len
         }

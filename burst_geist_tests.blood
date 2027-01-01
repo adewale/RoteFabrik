@@ -53,6 +53,11 @@ test "question vocabulary retains a meaningful word and rejects grammar alone" {
     assert !lens("there’s",closed) && !lens("of the",closed)
     assert lens("of the sun",closed) && lens("offer",closed)
     assert !lens("what?",closed)
+    assert !lens("ＴＨＥ",closed)
+    assert !lens("\u{307}signal",closed)
+    assert lens("İstanbul",closed)
+    assert lens("  solar  power ",closed) && !lens("solar\u{2028}power",closed)
+    assert !lens("ß".repeat(51),closed)
 }
 
 test "evidence matches ASCII JSON and recognizes inclusive interval overlap" {
@@ -118,7 +123,7 @@ test "burst excerpt excludes code and quotes and never bridges removed or senten
     assert rotefabrik.lexical.snippet(body, "small reversible experiments", false) ==
         "Try **Small Reversible Experiments** before committing"
     assert rotefabrik.lexical.snippet(body, "small reversible experiments", true) == "Small Reversible Experiments"
-    for gap in ["\n", ". ", "! ", "? ", "; ", " `hidden` ", " https://hidden ", "�", " "] {
+    for gap in ["\n", ". ", "! ", "? ", "; ", " `hidden` ", " https://hidden ", "�", "\u{2028}"] {
         assert rotefabrik.lexical.snippet("small${gap}experiments", "small experiments", false) == ""
     }
     assert rotefabrik.lexical.snippet("seven weeks later", "week", false) == ""
