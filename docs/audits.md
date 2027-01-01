@@ -71,3 +71,20 @@ Bounds are two already admitted attempts for one geist, starting at one failure,
 - Lexical work. Check pause, resume, extraction-policy changes, changed sources and private-source exclusion across generations.
 - Embeddings. Bind computed vectors to the exact source and model revision even if the same path changes while a batch runs.
 - Coordination. Two agents claim one task, an expired owner returns, or a prerequisite is reopened while a dependent waits for merge.
+
+## Imported history and native journals
+
+The [Shadow model](../models/Shadow.tla) covers a copied day and one new
+native publication. A native journal for a date supersedes the imported
+session for novelty and evidence lookups. Each query order must return the
+version visible at its first read. The safe model visits 11 distinct states.
+
+The independent reviewer reproduced a lost read in the two-connection
+implementation. Read native rows before publication, commit a native journal,
+then read imported rows. The new journal hides the imported day and the
+caller sees neither version. Reversing the reads can return both. The
+[unsafe control](../models/Shadow.unsafe.cfg) violates OneVersion at depth 4.
+RF-221 now reads both sources within one transaction per history window.
+The native tests also cover repeated imports, conflicting payloads, damaged
+digests and shadowing. These are per-query guarantees. They do not serialize
+a complete invocation against another process.
