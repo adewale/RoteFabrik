@@ -1,0 +1,53 @@
+[
+  {
+    "geist_id": "concept_cluster",
+    "text": "What if you named the cluster around [[Gum]]? These notes are tightly related, but none of them links to another: [[Gum]], [[Elm]], [[Fir]], [[Alder]]. What's the theme you haven't named yet?",
+    "notes": [
+      "Gum",
+      "Elm",
+      "Fir",
+      "Alder"
+    ]
+  },
+  {
+    "geist_id": "creation_burst",
+    "text": "On 2024-01-31, you created 9 notes in one day: [[Dogwood]], [[Island]], [[Elm]], [[Alder]], [[Birch]], [[Hub]], [[Fir]], [[Gum]], and 1 more. What was special about that day?",
+    "notes": [
+      "Dogwood",
+      "Island",
+      "Elm",
+      "Alder",
+      "Birch",
+      "Hub",
+      "Fir",
+      "Gum",
+      "Cedar"
+    ]
+  },
+  {
+    "geist_id": "orphan_connector",
+    "text": "[[Island]] has no links in or out. What would connect it to your other work? Could it link to [[Hub]] or [[Alder]], the notes closest to it in meaning?",
+    "notes": [
+      "Island",
+      "Hub",
+      "Alder"
+    ]
+  },
+  {
+    "geist_id": "question_generator",
+    "text": "What if you reframed [[Cedar]] as a question: \"What question is “Cedar” an answer to?\"",
+    "notes": [
+      "Cedar"
+    ]
+  },
+  {
+    "geist_id": "bridge_builder",
+    "text": "What if [[Hub]] and [[Island]] were connected? They're semantically similar but in different parts of your vault: [[Elm]], [[Gum]] and 1 other note link to [[Hub]], but no link joins [[Island]] to it or to any note linked with it. A link might bridge important concepts.",
+    "notes": [
+      "Hub",
+      "Island",
+      "Elm",
+      "Gum"
+    ]
+  }
+]

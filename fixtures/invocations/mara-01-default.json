@@ -1,0 +1,42 @@
+[
+  {
+    "geist_id": "creative_collision",
+    "text": "[[Waiting time]] and [[A map can hide the route]] are unlinked and only loosely related. Could their intersection be fertile ground?",
+    "notes": [
+      "Waiting time",
+      "A map can hide the route"
+    ]
+  },
+  {
+    "geist_id": "creative_collision",
+    "text": "What if you combined ideas from [[Repair ideas]] and [[Permission to stop]]? They're unlinked and only loosely related, which might spark something unexpected.",
+    "notes": [
+      "Repair ideas",
+      "Permission to stop"
+    ]
+  },
+  {
+    "geist_id": "question_generator",
+    "text": "What if you reframed [[Garden notebook]] as a question: \"What if “Garden notebook” is wrong?\"",
+    "notes": [
+      "Garden notebook"
+    ]
+  },
+  {
+    "geist_id": "question_generator",
+    "text": "What if you reframed [[Routes]] as a question: \"When does “Routes” not apply?\"",
+    "notes": [
+      "Routes"
+    ]
+  },
+  {
+    "geist_id": "bridge_hunter",
+    "text": "Semantic bridge from [[A map can hide the route]] to [[Routes]]: [[A map can hide the route]] → [[Care arrangements]] → [[Tuesday bus connections]] → [[Routes]]. No direct links exist, but the ideas connect through these stepping stones.",
+    "notes": [
+      "A map can hide the route",
+      "Care arrangements",
+      "Tuesday bus connections",
+      "Routes"
+    ]
+  }
+]

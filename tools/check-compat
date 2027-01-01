@@ -1,0 +1,35 @@
+#!/bin/sh
+# Exercise the actual CLI without a reference runtime or a network connection.
+set -eu
+cd "$(dirname "$0")/.."
+export TZ=UTC BLOOD_OFFLINE=1
+: "${RF_MODEL:?Set RF_MODEL to all-MiniLM-L6-v2}"
+rf=${1:-"$PWD/build/rf"}
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+gold=fixtures/invocations
+(cd "$gold" && sha256sum --check --quiet SHA256SUMS)
+"$rf" list > "$dir/ids"
+diff -u "$gold/ids" "$dir/ids"
+test "$(sort -u "$dir/ids" | wc -l)" -eq 45
+for sample in density kepano mara-01; do
+    v="$dir/$sample"
+    cp -R "fixtures/$sample/input" "$v"
+    find "$v" -type f -exec touch -d 2024-01-31T12:00:00Z {} +
+    "$rf" init "$v" --json > "$dir/stats"
+    for mode in raw default warm; do
+        set -- invoke "$v" --date 2024-01-31 --json
+        expect=default
+        if [ "$mode" = raw ]; then set -- "$@" --no-filter; expect=raw; fi
+        "$rf" "$@" > "$dir/output"
+        jq -eSc '.[]' "$gold/$sample-$expect.json" > "$dir/expected"
+        jq -eSc '.[]' "$dir/output" > "$dir/observed"
+        diff -u "$dir/expected" "$dir/observed"
+        echo "$sample $mode matched $(wc -l < "$dir/observed") ordered suggestions"
+    done
+    "$rf" invoke "$v" --date 2024-01-31 --explain > "$dir/counts"
+    jq -e --slurpfile raw "$gold/$sample-raw.json" --slurpfile final "$gold/$sample-default.json" \
+        '.raw == ($raw[0]|length) and .selected == ($final[0]|length)' "$dir/counts" >/dev/null
+    diff -r -x _rotefabrik "fixtures/$sample/input" "$v"
+    test ! -e "$v/geist journal"
+done

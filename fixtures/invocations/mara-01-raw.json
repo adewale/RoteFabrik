@@ -1,0 +1,197 @@
+[
+  {
+    "geist_id": "bridge_hunter",
+    "text": "Semantic bridge from [[A map can hide the route]] to [[Routes]]: [[A map can hide the route]] → [[Care arrangements]] → [[Tuesday bus connections]] → [[Routes]]. No direct links exist, but the ideas connect through these stepping stones.",
+    "notes": [
+      "A map can hide the route",
+      "Care arrangements",
+      "Tuesday bus connections",
+      "Routes"
+    ]
+  },
+  {
+    "geist_id": "bridge_hunter",
+    "text": "Semantic bridge from [[Keys to the old workshop]] to [[Exhibition plan]]: [[Keys to the old workshop]] → [[Listening]] → [[Whose voice survives a transcript]] → [[Exhibition plan]]. No direct links exist, but the ideas connect through these stepping stones.",
+    "notes": [
+      "Keys to the old workshop",
+      "Listening",
+      "Whose voice survives a transcript",
+      "Exhibition plan"
+    ]
+  },
+  {
+    "geist_id": "claim_harvester",
+    "text": "In [[The first bowl cracks at the foot]] you claimed: \"Took a photograph of the broken edge, which shows more of the process than the finished bowl would have.\" Is that still true - and what would change your mind?",
+    "notes": [
+      "The first bowl cracks at the foot"
+    ]
+  },
+  {
+    "geist_id": "creative_collision",
+    "text": "[[Waiting time]] and [[A map can hide the route]] are unlinked and only loosely related. Could their intersection be fertile ground?",
+    "notes": [
+      "Waiting time",
+      "A map can hide the route"
+    ]
+  },
+  {
+    "geist_id": "creative_collision",
+    "text": "What if you combined ideas from [[Field methods]] and [[Permission to stop]]? They're unlinked and only loosely related, which might spark something unexpected.",
+    "notes": [
+      "Field methods",
+      "Permission to stop"
+    ]
+  },
+  {
+    "geist_id": "creative_collision",
+    "text": "What if you combined ideas from [[Repair ideas]] and [[Permission to stop]]? They're unlinked and only loosely related, which might spark something unexpected.",
+    "notes": [
+      "Repair ideas",
+      "Permission to stop"
+    ]
+  },
+  {
+    "geist_id": "definition_harvester",
+    "text": "From [[Care arrangements]]: \"The notebook is an aid to care and should not become a description of everything she does.\" What if you explored this definition further?",
+    "notes": [
+      "Care arrangements"
+    ]
+  },
+  {
+    "geist_id": "hypothesis_harvester",
+    "text": "[[Listening]] speculates: \"Playing a short recording together may reveal what a corrected sentence cannot.\" What is the smallest experiment that would tell you if it holds?",
+    "notes": [
+      "Listening"
+    ]
+  },
+  {
+    "geist_id": "method_scrambler",
+    "text": "What if you used [[Care arrangements]] for a completely different purpose, like [[Routes]]?",
+    "notes": [
+      "Care arrangements",
+      "Routes"
+    ]
+  },
+  {
+    "geist_id": "method_scrambler",
+    "text": "What if you used [[Routes]] for a completely different purpose, like [[Volunteer handbook]]?",
+    "notes": [
+      "Routes",
+      "Volunteer handbook"
+    ]
+  },
+  {
+    "geist_id": "method_scrambler",
+    "text": "What if you substituted [[Whose voice survives a transcript]] with [[Listening]]?",
+    "notes": [
+      "Whose voice survives a transcript",
+      "Listening"
+    ]
+  },
+  {
+    "geist_id": "orphan_connector",
+    "text": "[[Permission to stop]] has no links in or out. Where does it fit in your thinking? Could it link to [[Waiting time]] or [[Field methods]], the notes closest to it in meaning?",
+    "notes": [
+      "Permission to stop",
+      "Waiting time",
+      "Field methods"
+    ]
+  },
+  {
+    "geist_id": "question_generator",
+    "text": "What if you reframed [[Garden notebook]] as a question: \"What if “Garden notebook” is wrong?\"",
+    "notes": [
+      "Garden notebook"
+    ]
+  },
+  {
+    "geist_id": "question_generator",
+    "text": "What if you reframed [[Tuesday bus connections]] as a question: \"When does “Tuesday bus connections” not apply?\"",
+    "notes": [
+      "Tuesday bus connections"
+    ]
+  },
+  {
+    "geist_id": "question_generator",
+    "text": "What if you reframed [[Routes]] as a question: \"When does “Routes” not apply?\"",
+    "notes": [
+      "Routes"
+    ]
+  },
+  {
+    "geist_id": "question_harvester",
+    "text": "From [[A map can hide the route]]: \"Is a label like accessible doing too much work?\" What if you revisited this question now?",
+    "notes": [
+      "A map can hide the route"
+    ]
+  },
+  {
+    "geist_id": "self_and_other",
+    "text": "These notes say 'I': [[Routes]], [[Whose voice survives a transcript]], [[Garden notebook]]. These notes say 'we': [[Journal|Working journal]]. When do you think alone, and when do you think with others?",
+    "notes": [
+      "Routes",
+      "Whose voice survives a transcript",
+      "Garden notebook",
+      "Journal|Working journal"
+    ]
+  },
+  {
+    "geist_id": "surprisal",
+    "text": "[[A map can hide the route]] doesn't quite fit. Its neighbours are [[Routes]], [[Care arrangements]], [[Tuesday bus connections]], but it says something different. What's it doing in your vault?",
+    "notes": [
+      "A map can hide the route",
+      "Routes",
+      "Care arrangements",
+      "Tuesday bus connections"
+    ]
+  },
+  {
+    "geist_id": "uncertainty_mapper",
+    "text": "[[Repair ideas]] hedges 3 times in 120 words. What are you not ready to commit to?",
+    "notes": [
+      "Repair ideas"
+    ]
+  },
+  {
+    "geist_id": "contradictor",
+    "text": "[[Waiting time]] exists. But what about the opposite?",
+    "notes": [
+      "Waiting time"
+    ]
+  },
+  {
+    "geist_id": "hub_explorer",
+    "text": "Many paths lead through [[Listening]]. Is the structure still clear?",
+    "notes": [
+      "Listening"
+    ]
+  },
+  {
+    "geist_id": "hub_explorer",
+    "text": "Your hub note [[Field methods]] has many links—time to trace the connections?",
+    "notes": [
+      "Field methods"
+    ]
+  },
+  {
+    "geist_id": "what_if",
+    "text": "What if [[Journal|Working journal]] split into five smaller notes? What emerges?",
+    "notes": [
+      "Journal|Working journal"
+    ]
+  },
+  {
+    "geist_id": "what_if",
+    "text": "[[Field methods]] is one of the notes you have left alone longest. What if you rewrote it as it would read now?",
+    "notes": [
+      "Field methods"
+    ]
+  },
+  {
+    "geist_id": "what_if",
+    "text": "What if you had to explain [[Waiting time]] to a skeptic, what would you learn?",
+    "notes": [
+      "Waiting time"
+    ]
+  }
+]
