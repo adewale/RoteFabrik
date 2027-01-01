@@ -26,7 +26,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-140 | done | storage | RF-003,RF-040 | Verify journal recovery with two real writers, barriers, crash cuts, user edits and a restart trace. |
 | RF-145 | done | coordinator | RF-090,RF-105,RF-130 | Build vault CLI argument parsing, stats and invocation plumbing. Verify integrated plugin separately in RF-150. |
 | RF-150 | active | coordinator | RF-110,RF-090,RF-130,RF-145,RF-055 | Run the graph-only raw preview from a compiled plugin on a copied sample vault. Verify no source or journal writes. |
-| RF-160 | active | storage | RF-090,RF-100 | Verify lexical privacy, pause, re-baselining and sparse populations across a policy change. |
+| RF-160 | review | storage | RF-090,RF-100 | Verify lexical privacy, pause, re-baselining and sparse populations across a policy change. |
 | RF-170 | todo | - | RF-160 | Match exact burst paths and episodes including ambiguous log bounds, cache resume and invalidation. |
 | RF-180 | active | inference | RF-120 | Match HDBSCAN partitions, semantic labelling, temporal drift and churn. |
 | RF-185 | active | coordinator | RF-060,RF-100,RF-105 | Check every cited identity, quality limits, repetition and history dates before semantic allocation. |
