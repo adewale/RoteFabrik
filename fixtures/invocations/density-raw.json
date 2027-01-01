@@ -1,0 +1,179 @@
+[
+  {
+    "geist_id": "bridge_builder",
+    "text": "What if [[Hub]] and [[Island]] were connected? They're semantically similar but in different parts of your vault: [[Elm]], [[Gum]] and 1 other note link to [[Hub]], but no link joins [[Island]] to it or to any note linked with it. A link might bridge important concepts.",
+    "notes": [
+      "Hub",
+      "Island",
+      "Elm",
+      "Gum"
+    ]
+  },
+  {
+    "geist_id": "bridge_hunter",
+    "text": "Semantic bridge from [[Elm]] to [[Gum]]: [[Elm]] → [[Fir]] → [[Alder]] → [[Gum]]. No direct links exist, but the ideas connect through these stepping stones.",
+    "notes": [
+      "Elm",
+      "Fir",
+      "Alder",
+      "Gum"
+    ]
+  },
+  {
+    "geist_id": "bridge_hunter",
+    "text": "Semantic bridge from [[Alder]] to [[Birch]]: [[Alder]] → [[Cedar]] → [[Dogwood]] → [[Birch]]. No direct links exist, but the ideas connect through these stepping stones.",
+    "notes": [
+      "Alder",
+      "Cedar",
+      "Dogwood",
+      "Birch"
+    ]
+  },
+  {
+    "geist_id": "concept_cluster",
+    "text": "What if you named the cluster around [[Gum]]? These notes are tightly related, but none of them links to another: [[Gum]], [[Elm]], [[Fir]], [[Alder]]. What's the theme you haven't named yet?",
+    "notes": [
+      "Gum",
+      "Elm",
+      "Fir",
+      "Alder"
+    ]
+  },
+  {
+    "geist_id": "concept_cluster",
+    "text": "What if you named the cluster around [[Alder]]? These notes are tightly related, but none of them links to another: [[Alder]], [[Birch]], [[Cedar]], [[Dogwood]]. What's the theme you haven't named yet?",
+    "notes": [
+      "Alder",
+      "Birch",
+      "Cedar",
+      "Dogwood"
+    ]
+  },
+  {
+    "geist_id": "creation_burst",
+    "text": "On 2024-01-31, you created 9 notes in one day: [[Dogwood]], [[Island]], [[Elm]], [[Alder]], [[Birch]], [[Hub]], [[Fir]], [[Gum]], and 1 more. What was special about that day?",
+    "notes": [
+      "Dogwood",
+      "Island",
+      "Elm",
+      "Alder",
+      "Birch",
+      "Hub",
+      "Fir",
+      "Gum",
+      "Cedar"
+    ]
+  },
+  {
+    "geist_id": "creative_collision",
+    "text": "What if you combined ideas from [[Gum]] and [[Birch]]? They're unlinked and only loosely related, which might spark something unexpected.",
+    "notes": [
+      "Gum",
+      "Birch"
+    ]
+  },
+  {
+    "geist_id": "creative_collision",
+    "text": "[[Elm]] and [[Alder]] are unlinked and only loosely related. Could their intersection be fertile ground?",
+    "notes": [
+      "Elm",
+      "Alder"
+    ]
+  },
+  {
+    "geist_id": "creative_collision",
+    "text": "[[Fir]] and [[Alder]] are unlinked and only loosely related. Could their intersection be fertile ground?",
+    "notes": [
+      "Fir",
+      "Alder"
+    ]
+  },
+  {
+    "geist_id": "link_density_analyser",
+    "text": "What do these have in common?\n- [[Birch]] (202 words)\n- [[Alder]] (202 words)\n- [[Cedar]] (202 words)\n\nEach is over 200 words and links to or from at most one other note in your vault. What pattern does this reveal?",
+    "notes": [
+      "Birch",
+      "Alder",
+      "Cedar"
+    ]
+  },
+  {
+    "geist_id": "link_density_analyser",
+    "text": "[[Elm]] has 4 links in 64 words (6.2 per 100 words; the median among your notes of 50+ words is 0.5). Is it a hub spreading through your vault, or is the density hiding which links matter?",
+    "notes": [
+      "Elm"
+    ]
+  },
+  {
+    "geist_id": "link_density_analyser",
+    "text": "[[Gum]] has 4 links in 64 words (6.2 per 100 words; the median among your notes of 50+ words is 0.5). Is it a hub spreading through your vault, or is the density hiding which links matter?",
+    "notes": [
+      "Gum"
+    ]
+  },
+  {
+    "geist_id": "orphan_connector",
+    "text": "[[Island]] has no links in or out. What would connect it to your other work? Could it link to [[Hub]] or [[Alder]], the notes closest to it in meaning?",
+    "notes": [
+      "Island",
+      "Hub",
+      "Alder"
+    ]
+  },
+  {
+    "geist_id": "question_generator",
+    "text": "What if you reframed [[Hub]] as a question: \"Who benefits from “Hub”?\"",
+    "notes": [
+      "Hub"
+    ]
+  },
+  {
+    "geist_id": "question_generator",
+    "text": "What if you reframed [[Cedar]] as a question: \"What question is “Cedar” an answer to?\"",
+    "notes": [
+      "Cedar"
+    ]
+  },
+  {
+    "geist_id": "question_generator",
+    "text": "What if you reframed [[Island]] as a question: \"How does “Island” work?\"",
+    "notes": [
+      "Island"
+    ]
+  },
+  {
+    "geist_id": "contradictor",
+    "text": "[[Alder]] exists. But what about the opposite?",
+    "notes": [
+      "Alder"
+    ]
+  },
+  {
+    "geist_id": "hub_explorer",
+    "text": "Many paths lead through [[Hub]]. Is the structure still clear?",
+    "notes": [
+      "Hub"
+    ]
+  },
+  {
+    "geist_id": "what_if",
+    "text": "What if [[Gum]] split into five smaller notes? What emerges?",
+    "notes": [
+      "Gum"
+    ]
+  },
+  {
+    "geist_id": "what_if",
+    "text": "[[Cedar]] is one of the notes you have left alone longest. What if you rewrote it as it would read now?",
+    "notes": [
+      "Cedar"
+    ]
+  },
+  {
+    "geist_id": "what_if",
+    "text": "What if you had to explain [[Elm]] to a skeptic, what would you learn?",
+    "notes": [
+      "Elm"
+    ]
+  }
+]

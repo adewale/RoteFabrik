@@ -1,0 +1,41 @@
+[
+  {
+    "geist_id": "creative_collision",
+    "text": "Consider connecting [[Product usage analysis]] and [[2023-09-12]]. They're unlinked and only loosely related; the contrast could clarify your thinking.",
+    "notes": [
+      "Product usage analysis",
+      "2023-09-12"
+    ]
+  },
+  {
+    "geist_id": "hypothesis_harvester",
+    "text": "[[Evergreen notes turn ideas into objects that you can manipulate]] speculates: \"If you believe [[Everything is a remix]], then creativity is defined by the uniqueness and appeal of the combination of elements.\" What is the smallest experiment that would tell you if it holds?",
+    "notes": [
+      "Evergreen notes turn ideas into objects that you can manipulate"
+    ]
+  },
+  {
+    "geist_id": "question_generator",
+    "text": "What if you reframed [[Readme]] as a question: \"How does “Readme” work?\"",
+    "notes": [
+      "Readme"
+    ]
+  },
+  {
+    "geist_id": "stub_expander",
+    "text": "[[Obsidian]] has only 19 words, but 5 notes link to it. Is its brevity intentional, a hinge that works because it is short, or a placeholder waiting to grow?",
+    "notes": [
+      "Obsidian"
+    ]
+  },
+  {
+    "geist_id": "bridge_hunter",
+    "text": "Semantic bridge from [[2023-09-30]] to [[Obsidian]]: [[2023-09-30]] → [[2023-09-12]] → [[Minimal Theme]] → [[Obsidian]]. No direct links exist, but the ideas connect through these stepping stones.",
+    "notes": [
+      "2023-09-30",
+      "2023-09-12",
+      "Minimal Theme",
+      "Obsidian"
+    ]
+  }
+]
