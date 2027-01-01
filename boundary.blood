@@ -41,8 +41,9 @@ pub fn boundary(notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>,
         for label in item.notes {
             if !allowed(idx, label) { keep = false; break }
         }
-        // Quoted source passages may contain links outside the structured list.
-        if keep && item.text.contains("[[") {
+        // Unresolved prose links are common in excerpts. When an exclusion
+        // policy is active, also guard paths absent from structured citations.
+        if keep && !excluded.is_empty() && item.text.contains("[[") {
             let .Ok(links) = try rotefabrik.notes.links(item.text) else { continue }
             for link in links {
                 if !allowed(idx,link.target) { keep = false; break }

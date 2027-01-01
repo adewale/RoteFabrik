@@ -57,3 +57,14 @@ test "backslash and dot segments cannot conceal an excluded source" {
     assert rotefabrik.resolved.build(ns, ["Private/"]).eligible.is_empty()
     assert rotefabrik.resolved.boundary(ns, ["Private/"], [row("Hello", ["Public"])]).is_empty()
 }
+
+test "prose links in a quoted passage only trigger additional checks with path exclusions" {
+    let ns = rotefabrik.notes.parse("Public.md", "[[Unknown]]")?
+    let hidden = rotefabrik.notes.parse("Private/Hidden.md", "secret")?
+    ns.push(hidden[0].clone())
+    let passages: Vec<rotefabrik.sdk.Suggestion> = [row("If you believe [[Unknown]], then...", ["Public"]),
+                    row("Also read [[Private/Hidden]].", ["Public"])]
+    assert rotefabrik.resolved.boundary(ns, [], passages) == passages
+    assert rotefabrik.resolved.boundary(ns, ["Private/"], passages).is_empty()
+    assert rotefabrik.resolved.boundary(ns, [], [row("Unresolved citation", ["Unknown"])]).is_empty()
+}
