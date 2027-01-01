@@ -1,0 +1,80 @@
+#!/usr/bin/env perl
+# Invoke from a non-login shell, or replace the calling shell with exec.
+#   exec benchmarks/qualification/with-status /tmp/new-status.json \
+#       benchmarks/qualification/paired "$GF" "$RF" /tmp/new-results
+#
+# A login Bash running 'set -e; ...; exit "$rc"' can run ~/.bash_logout
+# after that exit. A failed clear_console on a non-console changed both
+# 0 and 7 to 1 on the measurement host. Keep the direct child's terminal
+# result independently of the calling shell. Never infer success from a
+# missing receipt. An interrupted wrapper may leave a .lock directory.
+use strict;
+use warnings;
+use Errno qw(ENOENT ENOTDIR);
+use Fcntl qw(O_WRONLY O_CREAT O_EXCL);
+use File::Basename qw(basename);
+use JSON::PP qw(encode_json);
+use POSIX qw(strftime);
+use Time::HiRes qw(clock_gettime CLOCK_MONOTONIC);
+
+if (@ARGV < 2 || !length $ARGV[0] || !length $ARGV[1]) {
+    warn "usage: with-status NEW_RECEIPT COMMAND [ARG...]\n";
+    exit 2;
+}
+my $receipt = shift;
+my $lock = "$receipt.lock";
+my $stage = "$lock/status";
+my $command = $ARGV[0];
+sub utc { return strftime('%Y-%m-%dT%H:%M:%SZ', gmtime); }
+
+# Reserve the receipt name before starting any work. A parallel invocation
+# must neither run the command nor replace a complete or dangling entry.
+unless (mkdir $lock, 0700) {
+    warn "Cannot reserve status receipt: $!\n";
+    exit 125;
+}
+if (lstat($receipt) || $! != ENOENT) {
+    rmdir $lock;
+    warn "Refusing existing or inaccessible status receipt\n";
+    exit 125;
+}
+
+my $started = utc();
+my $start = clock_gettime(CLOCK_MONOTONIC);
+my $wait = system { $command } @ARGV;
+my $errno = 0 + $!;
+my $elapsed = clock_gettime(CLOCK_MONOTONIC) - $start;
+my ($state, $code, $signal);
+if ($wait == -1) {
+    $state = 'launch_error';
+    $code = ($errno == ENOENT || $errno == ENOTDIR) ? 127 : 126;
+} elsif ($wait & 127) {
+    $state = 'signaled';
+    $signal = $wait & 127;
+    $code = 128 + $signal;
+} else {
+    $state = 'exited';
+    $code = $wait >> 8;
+}
+
+# The command's arguments can identify private vaults. Record only its
+# basename. Publish by hard link on the same filesystem, never by overwrite.
+my $record = encode_json({
+    command => scalar basename($command),
+    state => $state, exit_code => $code, signal => $signal,
+    started_at => $started, finished_at => utc(),
+    elapsed_ms => 0 + sprintf('%.3f', 1000 * $elapsed),
+});
+my $created;
+my $published = eval {
+    sysopen(my $file, $stage, O_WRONLY | O_CREAT | O_EXCL, 0600) or die "$!\n";
+    $created = 1;
+    print {$file} "$record\n" or die "$!\n";
+    close $file or die "$!\n";
+    link $stage, $receipt or die "$!\n";
+    1;
+};
+warn "Cannot publish status receipt: $@" unless $published;
+unlink $stage if $created;
+rmdir $lock or warn "Cannot remove status reservation: $!\n";
+exit($code || ($published ? 0 : 125));
