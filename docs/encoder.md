@@ -33,41 +33,50 @@ projections accumulate the dot product in the same order. The serial batch
 API remains available. The model is loaded only on a cache miss within each
 phase. Separate phases may each load it during a cold invocation.
 
-## Experimental x86-64-v4 projections
+## Optional AVX-512 projections
 
-The ordinary build and invocation use the portable kernel. On a machine
-with OS-enabled AVX-512F, BW, CD, DQ and VL, you can build a separate binary
-that processes eight tokens and six output columns per tile. The **whole
-binary** targets x86-64-v4. Do not run it on a machine that lacks those
-features. Keep the portable binary for distribution.
+The default Linux x86-64 build uses x86-64-v3. An optional build keeps
+that baseline and uses x86-64-v4 only for the guarded projection. Set
+`RF_AVX512=1` to request it for uncached batches of multiple notes.
+Blood checks CPU and OS support at runtime. If the check fails, the
+encoder uses the portable path. Short sequences, single inputs and
+phrase labels also keep the portable path.
 
-With Blood 0.0.29 and Clang 19 on Linux x86-64, build and verify it from the
-repository root. The normal build provides the grammars and peer binaries.
+These commands use Blood 0.0.29 and Clang 19 on Linux x86-64. Run them
+from the repository root on a machine with OS-enabled AVX-512F, BW, CD,
+DQ and VL. The ordinary build provides the grammars and peers. Disabling
+object caching during verification avoids reusing earlier builds.
 
 ```sh
 tools/build
+tools/test-avx512
 (
     export RF_AVX512_CC="${BLOOD_CC:-clang}"
-    export BLOOD_CPU=x86-64-v4 BLOOD_CC="$PWD/tools/cc-avx512"
+    export BLOOD_CPU=x86-64-v3 BLOOD_OBJ_CACHE=0
+    export BLOOD_CC="$PWD/tools/cc-avx512"
     RF_AVX512=1 tools/check-encoder "$RF_MODEL"
-    blood build --release --frozen rotefabrik.cli.main -o build/rf-v4
+    blood build --release --frozen rotefabrik.cli.main -o build/rf-avx512
 )
-RF_AVX512=1 build/rf-v4 invoke /path/to/vault --date 2026-01-31
+RF_AVX512=1 build/rf-avx512 invoke /path/to/vault --date 2026-01-31
 ```
 
-The environment flag selects the paired kernel for multi-note batches of
-uncached embeddings on supported CPUs. The portable path remains active
-for short sequences, single inputs and phrase labels. The optional encoder
-probe checks every component against the portable path bit for bit, then
-checks the GeistFabrik fixtures. Use two fresh vault copies when comparing
-cold runs. Cached embeddings bypass the encoder.
+The optional probe compares every component to the same binary's
+portable path bit for bit, then checks the GeistFabrik fixtures. Also
+compare stored embeddings and labels against a separate ordinary build.
+Compiling the whole program for v4 changed stored embeddings even when
+both paths in the v4 binary agreed. Use fresh vault copies for these
+checks because cached embeddings bypass inference.
 
-Blood exposes vector FMA up to eight f32 lanes. The paired loop uses
-sixteen explicit scalar `std.f32.fma` operations with the same eight-lane
-order in each half. The adapter asks Clang to keep that loop intact for
-vectorization and choose 16 lanes, only in the LLVM compilation unit
-defining `wide_project`. It leaves floating-point contraction disabled.
-Setting only `BLOOD_CPU` or setting `RF_AVX512=1` on an ordinary build
-can make this path substantially slower. Verify generated code and time
-both variants when changing compiler versions. A native x86-64-v4 code
-generation check is `objdump -d build/rf-v4 | grep -E 'vfmadd.*zmm'`.
+Blood exposes vector FMA up to eight f32 lanes. The paired kernel uses
+sixteen scalar `std.f32.fma` operations with the same eight-lane order
+in each half. The [adapter](../tools/cc-avx512) uses a temporary copy
+of Blood's LLVM output. It assigns a v4 CPU attribute to `wide_project`
+and `wide_fma`, prevents inlining into the v3 caller and attaches loop
+hints only to the sixteen-element FMA loop. It preserves Blood's arithmetic
+instructions and floating-point flags. The [IR checks](../tools/avx512.awk)
+depend on Blood 0.0.29's generated names and control flow.
+
+Inspect the generated code and time both builds after compiler changes.
+For example, `objdump -d build/rf-avx512 | grep -E 'vfmadd.*zmm'` shows
+the wide FMAs. Setting `RF_AVX512=1` on an ordinary build may make it
+substantially slower when Clang emits narrower operations.
