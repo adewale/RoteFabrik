@@ -208,3 +208,7 @@ RF-210 claimed by coordinator from 50c9e00 on rf/210-registry. Own cli*.blood, t
 RF-210 in review at 78f876d. Registry matches all 42 stock code IDs and 3 grammar IDs from the independent config. The first trial matched the two smaller sessions and exposed RF-212 on Mara. Rerun tools/check-compat with the corrected partition, then freeze the CLI.
 
 RF-225 in review at 16ad900. Compared against embeddings.py retention excluding current replay day. Two native DB tests passed including zero, one and two recent days plus a historical replay.
+
+RF-211 and RF-212. Real release tests verified all 21 semantic vectors, 210 pair decisions, exact equality of nine embeddings over 24 repeated parallel batches, 19 eligible noise labels, 24 positive cluster labels, 12 representative ranks and 12 unchanged trajectories. A combined session replay remains the acceptance test for RF-210.
+
+RF-221 through RF-225. Six native imports included a populated v15 database, checksums, idempotency, both versions of saved history and an unmodified source digest. Four journal tests covered fallback, CAS, clearing and prior-day replay. Seven native configuration cases and 16 date, sync and lexical tests passed. Both new properties passed 1,000 seeds each. Two vector retention tests passed. The CLI connects these APIs in RF-220. Repeat the native and portable gates after the connection.
