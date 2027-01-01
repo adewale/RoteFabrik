@@ -1,0 +1,52 @@
+namespace rotefabrik.tracery
+
+test "literal wikilinks never execute symbols and duplicate picks abstain" {
+    let source = """
+        type: geist-tracery
+        id: test
+        count: 2
+        tracery:
+          origin: ["#note#"]
+          note: ["$$vault.sample_notes(9)"]
+        """
+    let pools = Pools { all: ["[[A#note#]]"], old: [], recent: [], hubs: [] }
+    let rng = rotefabrik.rng.seeded(42)
+    let results = suggest(source, pools, 42, mut rng)?
+    assert results.len() == 1 && results[0].text == "[[A#note#]]"
+    assert results[0].notes[0] == "A#note#"
+}
+
+test "cycles and excessive count are refused, empty hub list abstains" {
+    let base = """
+        type: geist-tracery
+        id: test
+        count: 1
+        tracery:
+          origin: ["#origin#"]
+        """
+    let pools = Pools { all: [], old: [], recent: [], hubs: [] }
+    let rng = rotefabrik.rng.seeded(42)
+    let cyclic = try suggest(base, pools, 42, mut rng)
+    assert cyclic is .Err(.Limit)
+    let oversized = try suggest(base.replace("count: 1", "count: 101"), pools, 42, mut rng)
+    assert oversized is .Err(.Limit)
+    let empty = base.replace("#origin#", "$$vault.hubs(5, 3, 100)")
+    assert suggest(empty, pools, 42, mut rng)?.is_empty()
+}
+
+test "rule, output and grammar limits count bytes" {
+    let s = "é"
+    for _ in 0..15 { s.push(s.clone()) }
+    let out = ""
+    append(mut out, s)?
+    assert out.len() == 65536
+    let more = try append(mut out,"a")
+    assert more is .Err(.Limit)
+    let source = "type: geist-tracery\nid: test\ncount: 1\ntracery:\n  origin: [\"#name##name#\"]\n  name: [\"${s}\"]"
+    let pools = Pools { all: [], old: [], recent: [], hubs: [] }
+    let stream = rotefabrik.rng.seeded(42)
+    let joined = try suggest(source,pools,42,mut stream)
+    assert joined is .Err(.Limit)
+    let too_big = try suggest(source.replace(s,"${s}A"),pools,42,mut stream)
+    assert too_big is .Err(.Limit)
+}

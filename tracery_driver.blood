@@ -1,0 +1,26 @@
+namespace rotefabrik.tracery
+
+pub fn main() fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit, Error,
+    bsqlite.Error, std.json.Bad } {
+    provide { std.sys.Host } {
+        let notes = rotefabrik.notes.read("fixtures/mara-01/input")?
+        // The recorded source files all carry this fixed observation time.
+        for note in mut notes {
+            if note.modified.is_empty() { note.modified = "2024-01-31T12:00:00" }
+        }
+        let graph = rotefabrik.resolved.build(notes, [])
+        let stream = rotefabrik.rng.seeded(20240131)
+        let args = std.os.args()
+        let rows = if args.is_empty() { run("grammars", notes, graph, 20240131, mut stream)? }
+        else if args.len() == 1 && args[0] == "reverse" {
+            rotefabrik.extensions.dispatch("", "grammars", "", "", 1,
+                ["what_if","hub_explorer","contradictor"], notes, graph, 20240131, mut stream)?
+        }
+        else {
+            if args.len() != 3 { fail std.Malformed { at: 0 } }
+            rotefabrik.extensions.dispatch(args[0], "grammars", args[1], args[2], 1,
+                ids(), notes, graph, 20240131, mut stream)?
+        }
+        std.sys.Stdio.write_out(std.json.encode(rows))?
+    }
+}

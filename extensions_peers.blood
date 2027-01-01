@@ -1,0 +1,35 @@
+namespace rotefabrik.words_peer
+
+pub fn main() fails { std.sys.IoError, rotefabrik.plugin.Error, std.json.Bad } {
+    provide { std.sys.Host } {
+        let request = rotefabrik.plugin.receive("words_1")?
+        let bodies = std.json.decode<Vec<str>>(request.payload)?
+        let counts: Vec<u64> = []
+        for text in bodies { counts.push(rotefabrik.notes.word_count(text)) }
+        rotefabrik.plugin.reply(request.attempt, std.json.encode(counts))?
+    }
+}
+
+namespace rotefabrik.hubs_peer
+
+// Inputs follow eligible path order. Equal degrees keep that order.
+pub fn choose(rows: Vec<rotefabrik.extensions.Counts>) -> Vec<u64> {
+    let ids: Vec<u64> = []
+    for i in 0..rows.len() {
+        if rows[i].backlinks >= 3 && rows[i].words >= 100 { ids.push(i) }
+    }
+    ids.sort_by { a,b =>
+        let priority = rows[b].backlinks.cmp(rows[a].backlinks)
+        if priority == .Equal { a.cmp(b) } else { priority }
+    }
+    while ids.len() > 5 { let _ = try ids.pop() }
+    ids
+}
+
+pub fn main() fails { std.sys.IoError, rotefabrik.plugin.Error, std.json.Bad } {
+    provide { std.sys.Host } {
+        let request = rotefabrik.plugin.receive("hubs_1")?
+        let rows = std.json.decode<Vec<rotefabrik.extensions.Counts>>(request.payload)?
+        rotefabrik.plugin.reply(request.attempt, std.json.encode(choose(rows)))?
+    }
+}

@@ -1,0 +1,30 @@
+namespace rotefabrik.extensions
+
+test "metadata requires positional coverage and the query returns bounded unique positions" {
+    assert valid_counts("[1,0]",2)
+    assert !valid_counts("[1]",2)
+    assert !valid_counts("[-1]",1)
+    assert valid_ids("[1,0]",2)
+    assert !valid_ids("[1,1]",2)
+    assert !valid_ids("[2]",2)
+    assert !valid_ids("[0,1,2,3,4,5]",6)
+}
+
+test "hub threshold, tie ordering and cap mirror vault.hubs(5, 3, 100)" {
+    let candidates: Vec<Counts> = [
+        Counts { words: 99, backlinks: 9 }, Counts { words: 100, backlinks: 3 },
+        Counts { words: 500, backlinks: 2 }, Counts { words: 101, backlinks: 4 },
+        Counts { words: 100, backlinks: 3 }, Counts { words: 100, backlinks: 9 },
+        Counts { words: 100, backlinks: 3 }, Counts { words: 100, backlinks: 3 }
+    ]
+    let expected: Vec<u64> = [5,3,1,4,6]
+    assert rotefabrik.hubs_peer.choose(candidates) == expected
+}
+
+test "filter registry before dispatch and require a consumer of plugin data" {
+    let order = selected(["what_if","contradictor","what_if"],false)?
+    assert order.len() == 2 && order[0] == "contradictor" && order[1] == "what_if"
+    assert (try selected(["other"],false)) is .Err(.Unknown)
+    assert (try selected(["contradictor"],true)) is .Err(.Contract)
+    assert selected(["hub_explorer"],true)?.len() == 1
+}

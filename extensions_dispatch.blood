@@ -1,0 +1,41 @@
+namespace rotefabrik.extensions
+
+/// Validate the entire selection before starting any peer. Only final
+/// presentation follows the registry. Execution follows the request.
+priv fn selected(ids: Vec<str>, plugins: bool) -> Vec<str> fails { rotefabrik.tracery.Error } {
+    let wanted: Set<str> = Set.new()
+    for id in ids { let _ = wanted.insert(id.clone()) }
+    let result: Vec<str> = []
+    for id in rotefabrik.tracery.ids() {
+        if wanted.contains(id) { result.push(id.clone()) }
+    }
+    if result.len() != wanted.len() { fail .Unknown }
+    if plugins && !wanted.contains("hub_explorer") { fail .Contract }
+    result
+}
+
+pub fn dispatch(directory: str, grammar_dir: str, metadata: str, query: str,
+    attempt_id: u64, ids: Vec<str>, notes: Vec<rotefabrik.notes.Note>,
+    graph: rotefabrik.resolved.Graph, seed: u64, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> needs { std.sys.Fs, std.sys.Process }
+    fails { std.sys.IoError, bsqlite.Error, rotefabrik.tracery.Error, std.json.Bad } {
+    let order = selected(ids, !metadata.is_empty() || !query.is_empty())?
+    let result: Vec<rotefabrik.sdk.Suggestion> = []
+    if order.is_empty() { return result }
+    let pools = external_pools(directory, metadata, query, attempt_id, notes, graph)?
+    let groups: Map<str,Vec<rotefabrik.sdk.Suggestion>> = Map.new()
+    for id in ids {
+        let items = try {
+            rotefabrik.tracery.bundled(grammar_dir, id, pools, seed, mut stream)?
+        } catch {
+            std.Malformed { .. } => fail rotefabrik.tracery.Error.Grammar,
+            _ => ?
+        }
+        let _ = groups.insert(id.clone(), move items)
+    }
+    for id in order {
+        let .Some(items) = groups.get_view(id) else { fail rotefabrik.tracery.Error.Contract }
+        for item in items { result.push(item.clone()) }
+    }
+    result
+}
