@@ -1,0 +1,114 @@
+namespace rotefabrik.history_import
+
+fn journal_exists(mut db: bsqlite.Database) -> bool needs { std.sys.Fs } fails { bsqlite.Error } {
+    !db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='journals'")?.is_empty()
+}
+
+fn verified(source: str, payload: str, checksum: str, day: str) -> Session fails { Error } {
+    if source.len() != 64 || checksum != std.enc.hex_32(std.crypto.sha256("$source/$payload")) {
+        fail Error.Corrupt
+    }
+    let .Ok(session) = try std.json.decode<Session>(payload) else { fail Error.Corrupt }
+    if session.day != day { fail Error.Corrupt }
+    session
+}
+
+fn imported(mut db: bsqlite.Database, cutoff: str, day: str, native: bool)
+    -> Vec<Session> needs { std.sys.Fs } fails { bsqlite.Error, Error } {
+    let table = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='imported_sessions'")?
+    if table.is_empty() { return [] }
+    let except = if native { "AND day NOT IN (SELECT day FROM journals)" } else { "" }
+    let rows = db.query_params("""
+        SELECT day, source_sha256, payload, checksum FROM imported_sessions
+        WHERE day>=? AND day<? $except ORDER BY day DESC
+    """, [bsqlite.OwnedVal.text(cutoff), bsqlite.OwnedVal.text(day)])?
+    let result: Vec<Session> = []
+    for row in rows.rows {
+        result.push(verified(field(row.vals[1])?, field(row.vals[2])?, field(row.vals[3])?, field(row.vals[0])?)?)
+    }
+    result
+}
+
+struct Day { day: str, values: Vec<str> }
+
+// A native rewrite shadows the imported day. Discovering optional tables,
+// computing the shadow set and reading the two populations must all see the
+// same commit, including when the first native save creates the tables.
+fn read_window(mut db: bsqlite.Database, cutoff: str, day: str, evidence: bool, include_native: bool)
+    -> Vec<str> needs { std.sys.Fs } fails { bsqlite.Error, Error } {
+    let native = journal_exists(mut db)?
+    let days: Vec<Day> = []
+    for session in imported(mut db, cutoff, day, native)? {
+        let values: Vec<str> = []
+        for block in session.blocks {
+            if !evidence { values.push(block.text.clone()) }
+            else if block.key is .Some(key) { values.push(key.clone()) }
+        }
+        days.push(Day { day:session.day.clone(), values })
+    }
+    if native && include_native && !evidence {
+        let rows = db.query_params("SELECT day,suggestions_json FROM journals WHERE day>=? AND day<?",
+            [bsqlite.OwnedVal.text(cutoff), bsqlite.OwnedVal.text(day)])?
+        for row in rows.rows {
+            let raw = field(row.vals[1])?
+            let .Ok(items) = try std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(raw) else { fail Error.Corrupt }
+            let values: Vec<str> = []
+            for item in move items { values.push(move item.text) }
+            days.push(Day { day:field(row.vals[0])?, values })
+        }
+    }
+    if native && include_native && evidence {
+        let schema = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='journal_evidence'")?
+        if !schema.is_empty() {
+            let rows = db.query_params("""
+                SELECT e.day,e.evidence_key FROM journal_evidence e
+                JOIN journals j ON j.day=e.day AND j.generation=e.generation
+                WHERE e.day<? ORDER BY e.day DESC,e.position
+            """, [bsqlite.OwnedVal.text(day)])?
+            for row in rows.rows {
+                let stamp = field(row.vals[0])?
+                let n = days.len()
+                if n == 0 || days[n-1].day != stamp { days.push(Day { day:stamp, values:[] }) }
+                let index = days.len()-1
+                days[index].values.push(field(row.vals[1])?)
+            }
+        }
+    }
+    days.sort_by { a,b => b.day.cmp(a.day) }
+    let out: Vec<str> = []
+    for part in move days { for value in move part.values { out.push(value) } }
+    out
+}
+
+fn window(directory: str, cutoff: str, day: str, evidence: bool, include_native: bool)
+    -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError, bsqlite.Error, Error } {
+    date(cutoff)?
+    date(day)?
+    let path = "$directory/rote.db"
+    if !std.sys.Fs.exists(path)? { return [] }
+    let db = bsqlite.Database.open(path)?
+    defer bsqlite.Database.close(move db)
+    db.transaction(|mut tx: bsqlite.Database| -> Vec<str> {
+        read_window(mut tx,cutoff,day,evidence,include_native)?
+    })?
+}
+
+pub fn prior(directory: str, cutoff: str, day: str) -> Vec<str> needs { std.sys.Fs }
+    fails { std.sys.IoError, bsqlite.Error, Error } {
+    window(directory,cutoff,day,false,false)?
+}
+
+pub fn keys(directory: str, day: str) -> Vec<str> needs { std.sys.Fs }
+    fails { std.sys.IoError, bsqlite.Error, Error } {
+    window(directory,"0001-01-01",day,true,false)?
+}
+
+pub fn all_prior(directory: str, cutoff: str, day: str) -> Vec<str> needs { std.sys.Fs }
+    fails { std.sys.IoError, bsqlite.Error, Error } {
+    window(directory,cutoff,day,false,true)?
+}
+
+pub fn all_keys(directory: str, day: str) -> Vec<str> needs { std.sys.Fs }
+    fails { std.sys.IoError, bsqlite.Error, Error } {
+    window(directory,"0001-01-01",day,true,true)?
+}

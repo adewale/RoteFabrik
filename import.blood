@@ -1,0 +1,158 @@
+namespace rotefabrik.history_import
+
+@derive(Copy, Eq, Show)
+pub enum Error { Source, Version, Date, Duplicate, Orphan, Conflict, Corrupt }
+
+@derive(std.Json, Eq, Show)
+pub struct Report {
+    pub inserted: u64, pub unchanged: u64, pub suggestions: u64, pub digest: str
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Block {
+    pub id: str, pub geist: str, pub text: str, pub created: str, pub key: Option<str>
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Session {
+    pub day: str, pub session_id: i64, pub state_hash: Option<str>,
+    pub created: str, pub blocks: Vec<Block>
+}
+
+fn date(text: str) fails { Error } {
+    let .Ok(d) = try std.time.parse_date(text) else { fail Error.Date }
+    if d.year < 1 || d.year > 9999 || text != std.time.format_date(d) { fail Error.Date }
+}
+
+fn field(v: bsqlite.OwnedVal) -> str fails { bsqlite.Error } {
+    let .Some(value) = v.as_str() else { fail bsqlite.Error.Corrupt }
+    value
+}
+
+fn optional(v: bsqlite.OwnedVal) -> Option<str> fails { bsqlite.Error } {
+    if v.is_null() { return .None }
+    .Some(field(v)?)
+}
+
+fn read_source(mut db: bsqlite.Database) -> Vec<Session> needs { std.sys.Fs }
+    fails { bsqlite.Error, Error } {
+    let version = db.query("PRAGMA user_version")?
+    let .Some(v) = version.cell(0,0) else { fail Error.Version }
+    if v.as_i64() != .Some(15) { fail Error.Version }
+    let schema = db.query("""
+        SELECT name FROM sqlite_master WHERE type='table'
+          AND name IN ('sessions','session_suggestions')
+    """)?
+    if schema.rows.len() != 2 { fail Error.Source }
+    let sessions: Vec<Session> = []
+    let dates: Map<str,u64> = Map.new()
+    let ids: Set<i64> = Set.new()
+    let rows = db.query("SELECT session_id,date,vault_state_hash,created_at FROM sessions ORDER BY date")?
+    for row in rows.rows {
+        let .Some(session_id) = row.vals[0].as_i64() else { fail Error.Corrupt }
+        let day = field(row.vals[1])?
+        date(day)?
+        if dates.contains(day) || !ids.insert(session_id) { fail Error.Duplicate }
+        dates.insert(day.clone(),sessions.len())
+        sessions.push(Session { day,session_id,state_hash:optional(row.vals[2])?,
+            created:field(row.vals[3])?,blocks:[] })
+    }
+    let blocks = db.query("""
+        SELECT session_date,geist_id,suggestion_text,block_id,created_at,evidence_key
+        FROM session_suggestions ORDER BY session_date,block_id
+    """)?
+    for row in blocks.rows {
+        let day = field(row.vals[0])?
+        let .Some(i) = dates.lookup(day) else { fail Error.Orphan }
+        let id = field(row.vals[3])?
+        let n = sessions[i].blocks.len()
+        if id.is_empty() { fail Error.Corrupt }
+        if n > 0 && sessions[i].blocks[n-1].id == id { fail Error.Duplicate }
+        sessions[i].blocks.push(Block {
+            id, geist:field(row.vals[1])?, text:field(row.vals[2])?,
+            created:field(row.vals[4])?, key:optional(row.vals[5])?
+        })
+    }
+    sessions
+}
+
+fn detached(source: str) needs { std.sys.Fs } fails { std.sys.IoError, Error } {
+    for suffix in ["-wal", "-shm", "-journal"] {
+        if std.sys.Fs.exists("$source$suffix")? { fail Error.Source }
+    }
+}
+
+// Only the detached in-memory copy ever reaches SQLite, including when
+// a v15 file has WAL mode set in its header.
+pub fn copy(directory: str, source: str) -> Report needs { std.sys.Fs }
+    fails { std.sys.IoError, bsqlite.Error, Error } {
+    detached(source)?
+    let before = std.sys.Fs.lstat(source)?
+    if !(before.kind is .File) || before.len < 100 { fail Error.Source }
+    for name in ["rote.db", "rote.db-journal", "rote.db-wal", "rote.db-shm", ".sync.lock"] {
+        let path = std.path.join(directory,name)
+        if std.sys.Fs.exists(path)? && std.sys.Fs.lstat(path)?.file_id() == before.file_id() {
+            fail Error.Source
+        }
+    }
+    let bytes = std.sys.Fs.read_regular_bounded_nofollow(source,before.len)?
+    detached(source)?
+    if bytes.len() != before.len || std.sys.Fs.lstat(source)? != before { fail Error.Source }
+    let digest = std.enc.hex_32(std.crypto.sha256(bytes))
+    let sessions = provide { std.sys.MemFs } {
+        std.sys.Fs.write("/snapshot.db",bytes.into_vec())?
+        let db = bsqlite.Database.open("/snapshot.db")?
+        defer bsqlite.Database.close(move db)
+        read_source(mut db)?
+    }
+    let .Some(lease) = std.sys.Fs.try_lock_path("$directory/sync")? else {
+        fail std.sys.io(.WouldBlock,directory)
+    }
+    defer std.sys.Fs.Lock.release(move lease)
+    // Bootstrap and verify the managed schema through its owner.
+    let store = storage.Store.open(directory)?
+    storage.Store.close(move store)
+    let target = bsqlite.Database.open_rw("$directory/rote.db")?
+    defer bsqlite.Database.close(move target)
+    let _ = target.exec("PRAGMA synchronous=FULL")?
+    let saved = target.transaction_immediate(|mut tx: bsqlite.Database| -> Option<Report> {
+        let _ = tx.exec("""
+            CREATE TABLE IF NOT EXISTS imported_sessions(
+                day TEXT PRIMARY KEY NOT NULL, source_sha256 TEXT NOT NULL,
+                payload TEXT NOT NULL, checksum TEXT NOT NULL
+            )
+        """)?
+        let native = journal_exists(mut tx)?
+        let report = Report { inserted:0, unchanged:0, digest:digest.clone(), suggestions:0 }
+        let pending: Vec<u64> = []
+        for i in 0..sessions.len() {
+            let session = sessions[i]
+            report.suggestions += session.blocks.len()
+            let args = [bsqlite.OwnedVal.text(session.day)]
+            let exists = tx.query_params("SELECT source_sha256,payload,checksum FROM imported_sessions WHERE day=?",args)?
+            if !exists.is_empty() {
+                let row = exists.rows[0]
+                let saved = verified(field(row.vals[0])?,field(row.vals[1])?,field(row.vals[2])?,session.day)?
+                if saved != session { return .None }
+                report.unchanged += 1
+                continue
+            }
+            if native && !tx.query_params("SELECT day FROM journals WHERE day=?",args)?.is_empty() {
+                return .None
+            }
+            pending.push(i)
+        }
+        for i in pending {
+            let payload = std.json.encode(sessions[i])
+            let checksum = std.enc.hex_32(std.crypto.sha256("$digest/$payload"))
+            let _ = tx.exec_params("INSERT INTO imported_sessions VALUES (?,?,?,?)",[
+                bsqlite.OwnedVal.text(sessions[i].day),bsqlite.OwnedVal.text(digest),
+                bsqlite.OwnedVal.text(payload),bsqlite.OwnedVal.text(checksum)
+            ])?
+            report.inserted += 1
+        }
+        .Some(report)
+    })?
+    let .Some(report) = saved else { fail Error.Conflict }
+    report
+}

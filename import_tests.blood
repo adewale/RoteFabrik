@@ -1,0 +1,188 @@
+namespace rotefabrik.history_import
+
+fn source_fixture(path: str, extra: str) needs { std.sys.Fs } fails { bsqlite.Error } {
+    let db = bsqlite.Database.open_rw(path)?
+    defer bsqlite.Database.close(move db)
+    // Deliberately omit primary keys here to exercise duplicate detection
+    // independently of source schema constraints.
+    let _ = db.exec("""
+        PRAGMA user_version=15;
+        CREATE TABLE sessions(session_id INTEGER,date TEXT,vault_state_hash TEXT,created_at TEXT);
+        CREATE TABLE session_suggestions(session_date TEXT,geist_id TEXT,suggestion_text TEXT,
+            block_id TEXT,created_at TEXT,evidence_key TEXT);
+        INSERT INTO sessions VALUES(1,'2024-01-01',NULL,'first'),(2,'2024-02-01','hash','second');
+        INSERT INTO session_suggestions VALUES
+            ('2024-01-01','old','Early','^g20240101-001','first','facts:v1:one'),
+            ('2024-02-01','new','Third','^g20240201-002','second',NULL),
+            ('2024-02-01','new','Second','^g20240201-001','second','facts:v1:two');
+    """)?
+    if !extra.is_empty() { let _ = db.exec(extra)? }
+}
+
+@tag("native")
+test "only the managed database changes and repeated imports preserve history order" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/to")?
+        source_fixture("/from.db","")?
+        let bytes = std.sys.Fs.read("/from.db")?
+        let before = std.sys.Fs.lstat("/from.db")?
+        let report = copy("/to","/from.db")?
+        assert report.inserted == 2 && report.suggestions == 3 && report.unchanged == 0
+        assert report.digest == std.enc.hex_32(std.crypto.sha256(bytes))
+        let again = copy("/to","/from.db")?
+        assert again.inserted == 0 && again.unchanged == 2
+        assert std.sys.Fs.read("/from.db")? == bytes && std.sys.Fs.lstat("/from.db")? == before
+        let expected: Vec<str> = ["Second","Third","Early"]
+        assert prior("/to","2024-01-01","2024-02-02")? == expected
+        let old: Vec<str> = ["Early"]
+        assert prior("/to","2024-01-01","2024-02-01")? == old
+        let facts: Vec<str> = ["facts:v1:one"]
+        assert keys("/to","2024-02-01")? == facts
+    }
+}
+
+@tag("native")
+test "conflicting snapshots cannot install other dates or replace native journal entries" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/to")?
+        source_fixture("/base.db","")?
+        let _ = copy("/to","/base.db")?
+        source_fixture("/other.db","""
+            INSERT INTO sessions VALUES(3,'2023-12-31',NULL,'other');
+            UPDATE session_suggestions SET suggestion_text='rewritten' WHERE session_date='2024-02-01';
+        """)?
+        assert rejected("/to","/other.db",Error.Conflict)?
+        let all = all_prior("/to","2023-01-01","2025-01-01")?
+        assert all.len() == 3 && all[0] == "Second"
+        std.sys.Fs.create_dir("/live")?
+        {
+            let db = storage.Store.open("/live")?
+            defer storage.Store.close(move db)
+            db.commit_journal("2024-02-01",storage.Session { generation:1,digest:"x",suggestions_json:"[]" })?
+        }
+        assert rejected("/live","/base.db",Error.Conflict)?
+        assert prior("/live","2023-01-01","2025-01-01")?.is_empty()
+        {
+            let db = storage.Store.open("/to")?
+            defer storage.Store.close(move db)
+            db.commit_journal("2024-02-01",storage.Session { generation:1,digest:"x",suggestions_json:"[]" })?
+        }
+        assert prior("/to","2023-01-01","2025-01-01")?.len() == 1
+        assert keys("/to","2025-01-01")?.len() == 1
+    }
+}
+
+@tag("native")
+test "reject duplicate dates or blocks, orphan suggestions, active sidecars and unsupported source versions" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/to")?
+        source_fixture("/same.db","INSERT INTO sessions VALUES(3,'2024-01-01',NULL,'two')")?
+        assert rejected("/to","/same.db",Error.Duplicate)?
+        source_fixture("/block.db","UPDATE session_suggestions SET block_id='same'")?
+        assert rejected("/to","/block.db",Error.Duplicate)?
+        source_fixture("/orphan.db","DELETE FROM sessions WHERE date='2024-01-01'")?
+        assert rejected("/to","/orphan.db",Error.Orphan)?
+        source_fixture("/date.db","UPDATE sessions SET date='2024-02-30'")?
+        assert rejected("/to","/date.db",Error.Date)?
+        source_fixture("/old.db","PRAGMA user_version=14")?
+        assert rejected("/to","/old.db",Error.Version)?
+        source_fixture("/live.db","")?
+        std.sys.write_text("/live.db-wal","pending")?
+        assert rejected("/to","/live.db",Error.Source)?
+        assert !std.sys.Fs.exists("/to/rote.db")?
+    }
+}
+
+@tag("native")
+test "compare a supplied Mara v15 snapshot against the five recorded suggestions" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let .Some(source) = std.sys.Env.var("RF_IMPORT_MARA_DB") else { return }
+        let before = std.sys.Fs.lstat(source)?
+        let raw = std.sys.Fs.read(source)?
+        let tmp = std.r#test.TempDir.with_prefix("rf-import")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let destination = tmp.join("managed")?
+        std.sys.Fs.create_dir(destination)?
+        let report = copy(destination,source)?
+        assert report.digest == std.enc.hex_32(std.crypto.sha256(raw))
+        assert report.suggestions == 5
+        let expected = std.json.decode<Vec<str>>(std.sys.Fs.read_text("fixtures/import/mara-01-texts.json")?)?
+        let observed = prior(destination,"2024-01-31","2024-02-01")?
+        assert observed == expected
+        assert copy(destination,source)?.inserted == 0
+        assert std.sys.Fs.lstat(source)? == before
+        assert std.sys.Fs.read(source)? == raw
+    }
+}
+
+fn rejected(directory: str, source: str, wanted: Error) -> bool needs { std.sys.Fs }
+    fails { std.sys.IoError, bsqlite.Error, Error } {
+    try { let _ = copy(directory,source)?; false } catch {
+        Error.Conflict => wanted == .Conflict,
+        Error.Corrupt => wanted == .Corrupt,
+        Error.Duplicate => wanted == .Duplicate,
+        Error.Orphan => wanted == .Orphan,
+        Error.Date => wanted == .Date,
+        Error.Version => wanted == .Version,
+        Error.Source => wanted == .Source,
+        _ => ?
+    }
+}
+
+@tag("native")
+test "mixed history reads a single snapshot with native day precedence and generation-qualified evidence" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/to")?
+        let until = "2024-02-02"
+        assert all_prior("/to","2024-01-01",until)?.is_empty()
+        assert all_keys("/to",until)?.is_empty()
+        source_fixture("/base.db","")?
+        let _ = copy("/to","/base.db")?
+        assert all_prior("/to","2024-01-01",until)?.len() == 3
+        assert all_keys("/to",until)?.len() == 2
+        {
+            let db = bsqlite.Database.open_rw("/to/rote.db")?
+            defer bsqlite.Database.close(move db)
+            let _ = db.exec("""
+                CREATE TABLE journals(day TEXT PRIMARY KEY,generation INTEGER,digest TEXT,suggestions_json TEXT);
+                INSERT INTO journals VALUES ('2024-02-01',2,'x','[{"geist_id":"new","text":"Replacement","notes":[]}]');
+                INSERT INTO journals VALUES ('2024-02-02',1,'y','[{"geist_id":"later","text":"Future","notes":[]}]');
+            """)?
+        }
+        let mixed: Vec<str> = ["Replacement","Early"]
+        let early: Vec<str> = ["facts:v1:one"]
+        assert all_prior("/to","2024-01-01",until)? == mixed
+        assert all_keys("/to",until)? == early
+        {
+            let db = bsqlite.Database.open_rw("/to/rote.db")?
+            defer bsqlite.Database.close(move db)
+            let _ = db.exec("""
+                CREATE TABLE journal_evidence(day TEXT,generation INTEGER,position INTEGER,evidence_key TEXT);
+                INSERT INTO journal_evidence VALUES ('2024-02-01',1,0,'obsolete'),
+                    ('2024-02-01',2,1,'newer'), ('2024-02-01',2,0,'new'),
+                    ('2024-02-02',1,0,'future');
+            """)?
+        }
+        let combined: Vec<str> = ["new","newer","facts:v1:one"]
+        assert all_keys("/to",until)? == combined
+        assert all_prior("/to","2024-01-01",until)? == mixed
+        assert all_keys("/to","2024-02-01")? == early
+    }
+}
+
+@tag("native")
+test "identical reimport must check existing provenance before declaring success" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/to")?
+        source_fixture("/base.db","")?
+        let _ = copy("/to","/base.db")?
+        {
+            let db = bsqlite.Database.open_rw("/to/rote.db")?
+            defer bsqlite.Database.close(move db)
+            let _ = db.exec("UPDATE imported_sessions SET checksum='damaged' WHERE day='2024-01-01'")?
+        }
+        assert rejected("/to","/base.db",Error.Corrupt)?
+        let invalid: Option<Vec<str>> = try all_keys("/to","2024-02-01")
+        assert invalid.is_none()
+    }
+}
