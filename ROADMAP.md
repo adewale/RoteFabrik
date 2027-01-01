@@ -13,6 +13,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-030 | done | plugins | RF-004 | Specify the compiled plugin protocol and test handshake, unsupported versions and bounded frames with a tiny Blood executable. |
 | RF-040 | done | storage | RF-004 | Probe bsqlite on a synthetic v15 copy for triggers, durability, rollback and reopen. Record the migration decision. |
 | RF-050 | done | coordinator | RF-010 | Port Markdown, frontmatter and date collection parsing. Compare links, tags, body spans and virtual paths. |
+| RF-055 | active | coordinator | RF-050,RF-090 | Include frontmatter links and Unicode word boundaries in the Kepano sample, invalidate previous projections. |
 | RF-060 | done | plugins | RF-010 | Match reference RNG draws, shuffle, sample and ties including zero and full-sized samples. |
 | RF-070 | done | inference | RF-010,RF-020 | Match WordPiece IDs, special tokens, truncation and padding on Unicode and boundary fixtures. |
 | RF-080 | done | inference | RF-020,RF-070 | Encode one batch in Blood. Check finite normalised vectors, neighbour IDs, thresholds, memory and latency. |
@@ -24,7 +25,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-130 | done | plugins | RF-003,RF-030,RF-040 | Arbitrate reply and timeout, persist once per ID, check disabled admission, retries, late replies and real process traces. |
 | RF-140 | review | storage | RF-003,RF-040 | Verify journal recovery with two real writers, barriers, crash cuts, user edits and a restart trace. |
 | RF-145 | active | coordinator | RF-090,RF-105,RF-130 | Build vault CLI argument parsing, stats and invocation plumbing. Verify integrated plugin separately in RF-150. |
-| RF-150 | todo | - | RF-110,RF-090,RF-130,RF-145 | Run the graph-only raw preview from a compiled plugin on a copied sample vault. Verify no source or journal writes. |
+| RF-150 | todo | - | RF-110,RF-090,RF-130,RF-145,RF-055 | Run the graph-only raw preview from a compiled plugin on a copied sample vault. Verify no source or journal writes. |
 | RF-160 | active | storage | RF-090,RF-100 | Verify lexical privacy, pause, re-baselining and sparse populations across a policy change. |
 | RF-170 | todo | - | RF-160 | Match exact burst paths and episodes including ambiguous log bounds, cache resume and invalidation. |
 | RF-180 | todo | - | RF-120 | Match HDBSCAN partitions, semantic labelling, temporal drift and churn. |

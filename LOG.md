@@ -83,3 +83,5 @@ RF-140 in review at a3e1e44. Reviewed generation and digest branches, lease scop
 RF-110 in review at 8e9c3de. Storage reviewer verified thresholds, medians and ordering. Compiled output matched both the nonempty nine-file case and empty January run. Shared cross-geist RNG and custom word counts need integration.
 
 RF-145 claimed by coordinator from 35f59d5 on rf/145-cli. Own cli*.blood, tools/build, tools/check-preview. Check in at first green example or 30 minutes.
+
+RF-055 claimed by coordinator from d41c191 on rf/055-kepano. Own notes*.blood, sync.blood, fixtures/kepano and tools/check-kepano. Check in at first green example or 30 minutes.
