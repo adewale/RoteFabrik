@@ -1,0 +1,9 @@
+{
+  "signal": null,
+  "started_at": "2027-01-01T19:45:55Z",
+  "finished_at": "2027-01-01T20:50:12Z",
+  "exit_code": 0,
+  "state": "exited",
+  "command": "paired",
+  "elapsed_ms": 3857597.503
+}

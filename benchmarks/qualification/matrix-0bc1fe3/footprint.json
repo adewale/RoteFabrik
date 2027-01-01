@@ -1,0 +1,269 @@
+{
+  "method": [
+    "Git blobs at the reported commits. Physical lines include comments, blanks and an unterminated last line. Bytes are UTF-8 source, not installed size or RSS.",
+    "GF all = src/geistfabrik/*.py recursively plus tests/*.py recursively. RF all = every tracked .blood file. Shell, JS, Python scripts outside those trees, fixtures, docs, model weights and third-party sources excluded.",
+    "App includes CLI, providers and RF Unicode data. CLI subset = GF cli.py and commands/ vs RF src/cli/cli.blood, src/cli/cli_args.blood, src/cli/cli_diagnostics.blood, src/cli/cli_history.blood, src/cli/cli_recent.blood, src/cli/cli_stats.blood, src/cli/cli_stats_graph.blood, src/cli/cli_stats_round.blood, src/cli/cli_temporal.blood and src/cli/cli_validate.blood. Grammars separate from source totals.",
+    "RF tests = *_tests.blood plus embedded test blocks. Probes = benchmarks/, verification/ and any remaining embedded probe mains after removing tests. Manifests = workspace.blood and package.blood. Lines and bytes partition all, mixed files count in more than one category.",
+    "Direct declarations from pyproject.toml or Blood packages. Local storage counted separately. No standard library, transitive or system tools. RF development also needs shell, Node, EveryState and a compiler. GF console names alias one CLI, RF releases one CLI and three compiled peers.",
+    "Percentage change = 100 * (RF / GF - 1), rounded to one decimal. Source size and package counts cannot establish quality, runtime cost or equivalent behaviour."
+  ],
+  "registry": {
+    "code": 42,
+    "grammars": 3,
+    "total": 45,
+    "sameIds": true
+  },
+  "comparison": {
+    "app_files": {
+      "gf": 105,
+      "rf": 106,
+      "delta": 1,
+      "pct": 1
+    },
+    "app_lines": {
+      "gf": 28676,
+      "rf": 12749,
+      "delta": -15927,
+      "pct": -55.5
+    },
+    "app_bytes": {
+      "gf": 1093435,
+      "rf": 608197,
+      "delta": -485238,
+      "pct": -44.4
+    },
+    "tests_files": {
+      "gf": 146,
+      "rf": 63,
+      "delta": -83,
+      "pct": -56.8
+    },
+    "tests_lines": {
+      "gf": 43033,
+      "rf": 4357,
+      "delta": -38676,
+      "pct": -89.9
+    },
+    "tests_bytes": {
+      "gf": 1615143,
+      "rf": 198441,
+      "delta": -1416702,
+      "pct": -87.7
+    },
+    "all_files": {
+      "gf": 251,
+      "rf": 197,
+      "delta": -54,
+      "pct": -21.5
+    },
+    "all_lines": {
+      "gf": 71709,
+      "rf": 18396,
+      "delta": -53313,
+      "pct": -74.3
+    },
+    "all_bytes": {
+      "gf": 2708578,
+      "rf": 866735,
+      "delta": -1841843,
+      "pct": -68
+    },
+    "cli_lines": {
+      "gf": 2633,
+      "rf": 1120,
+      "delta": -1513,
+      "pct": -57.5
+    },
+    "direct_runtime_packages": {
+      "gf": 6,
+      "rf": 2,
+      "delta": -4,
+      "pct": -66.7
+    },
+    "optional_runtime_packages": {
+      "gf": 3,
+      "rf": 0,
+      "delta": -3,
+      "pct": -100
+    },
+    "declared_dev_packages": {
+      "gf": 12,
+      "rf": 0,
+      "delta": -12,
+      "pct": -100
+    }
+  },
+  "geistfabrik": {
+    "commit": "5466be6e710a17036e8c592317b383c2b4fb9643",
+    "totals": {
+      "all": {
+        "files": 251,
+        "lines": 71709,
+        "bytes": 2708578
+      },
+      "app": {
+        "files": 105,
+        "lines": 28676,
+        "bytes": 1093435
+      },
+      "tests": {
+        "files": 146,
+        "lines": 43033,
+        "bytes": 1615143
+      },
+      "probes": {
+        "files": 0,
+        "lines": 0,
+        "bytes": 0
+      },
+      "manifests": {
+        "files": 0,
+        "lines": 0,
+        "bytes": 0
+      }
+    },
+    "subset": {
+      "cli": {
+        "files": 9,
+        "lines": 2633,
+        "bytes": 93656
+      },
+      "grammars": {
+        "files": 3,
+        "lines": 208,
+        "bytes": 5666
+      },
+      "embeddedTests": {
+        "files": 0,
+        "lines": 0,
+        "bytes": 0
+      },
+      "embeddedProbes": {
+        "files": 0,
+        "lines": 0,
+        "bytes": 0
+      },
+      "unicodeTables": {
+        "files": 0,
+        "lines": 0,
+        "bytes": 0
+      }
+    },
+    "testBlocks": {},
+    "probeBlocks": {},
+    "deps": {
+      "runtime": [
+        "markdown-it-py>=4,<5",
+        "pyyaml>=6.0",
+        "scikit-learn>=1.3.0",
+        "scipy>=1.11.0",
+        "sentence-transformers>=3.0.0",
+        "threadpoolctl>=3.0.0"
+      ],
+      "optional": {
+        "stats": [
+          "scikit-dimension>=0.3.0",
+          "vendi-score>=0.0.1"
+        ],
+        "vectorSearch": [
+          "sqlite-vec>=0.1.0"
+        ]
+      },
+      "development": [
+        "bandit>=1.7",
+        "coverage[toml]>=7.7",
+        "hypothesis>=6.99.0",
+        "mypy>=1.5.0",
+        "pre-commit>=3.5.0",
+        "pytest-cov>=4.1.0",
+        "pytest-timeout>=2.2.0",
+        "pytest>=8.0",
+        "ruff==0.16.0",
+        "twine>=6.0",
+        "ty==0.0.69",
+        "types-pyyaml>=6.0"
+      ],
+      "local": []
+    },
+    "consoleNames": [
+      "geistfabrik",
+      "gf"
+    ]
+  },
+  "rotefabrik": {
+    "commit": "0bc1fe3db33fecfeb8f4e554c6ea4f317fc31e0b",
+    "totals": {
+      "all": {
+        "files": 197,
+        "lines": 18396,
+        "bytes": 866735
+      },
+      "app": {
+        "files": 106,
+        "lines": 12749,
+        "bytes": 608197
+      },
+      "tests": {
+        "files": 63,
+        "lines": 4357,
+        "bytes": 198441
+      },
+      "probes": {
+        "files": 23,
+        "lines": 1263,
+        "bytes": 59373
+      },
+      "manifests": {
+        "files": 5,
+        "lines": 27,
+        "bytes": 724
+      }
+    },
+    "subset": {
+      "cli": {
+        "files": 10,
+        "lines": 1120,
+        "bytes": 58396
+      },
+      "grammars": {
+        "files": 3,
+        "lines": 208,
+        "bytes": 5666
+      },
+      "embeddedTests": {
+        "files": 0,
+        "lines": 0,
+        "bytes": 0
+      },
+      "embeddedProbes": {
+        "files": 0,
+        "lines": 0,
+        "bytes": 0
+      },
+      "unicodeTables": {
+        "files": 2,
+        "lines": 1098,
+        "bytes": 103716
+      }
+    },
+    "testBlocks": {},
+    "probeBlocks": {},
+    "deps": {
+      "runtime": [
+        "bsqlite",
+        "yaml"
+      ],
+      "optional": {},
+      "development": [],
+      "local": [
+        "storage"
+      ]
+    },
+    "releaseExecutables": [
+      "hubs_1",
+      "link_density_analyser",
+      "rf",
+      "words_1"
+    ]
+  }
+}

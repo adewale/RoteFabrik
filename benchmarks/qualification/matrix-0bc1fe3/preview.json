@@ -1,0 +1,1028 @@
+[
+  {
+    "notes": 128,
+    "rep": 1,
+    "first": "gf",
+    "input": "f31fb6a9a5c034dcdb5b764a9022608c65503ae071b2ca585cad6bf2ff6491ca",
+    "discovery": {
+      "namesSha256": "19b41e0910cd25106d8eb10ed965996d7957b96d9509c96edb7a05c968231597",
+      "creationBurst": null
+    },
+    "postTiming": {
+      "notes": 128,
+      "terms": 353,
+      "termDocuments": 3611,
+      "occurrences": 4000,
+      "sessions": 1,
+      "vectors": 128,
+      "exactSemantic": 128,
+      "rfLayout": {
+        "groups": 11,
+        "labels": 11,
+        "collisions": [],
+        "partition": "4ff3c66269375dce623116dfd62ba872f9bad49521aa15749d835778b534362c"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "445758303920b61dfe06e8aee488686e9a66c521d92c29d70249afc4cf8e75c2"
+    },
+    "postAudit": {
+      "notes": 128,
+      "terms": 353,
+      "termDocuments": 3611,
+      "occurrences": 4000,
+      "sessions": 1,
+      "vectors": 128,
+      "exactSemantic": 128,
+      "rfLayout": {
+        "groups": 11,
+        "labels": 11,
+        "collisions": [],
+        "partition": "4ff3c66269375dce623116dfd62ba872f9bad49521aa15749d835778b534362c"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "445758303920b61dfe06e8aee488686e9a66c521d92c29d70249afc4cf8e75c2"
+    },
+    "equal": true
+  },
+  {
+    "notes": 128,
+    "rep": 2,
+    "first": "rf",
+    "input": "f31fb6a9a5c034dcdb5b764a9022608c65503ae071b2ca585cad6bf2ff6491ca",
+    "discovery": {
+      "namesSha256": "19b41e0910cd25106d8eb10ed965996d7957b96d9509c96edb7a05c968231597",
+      "creationBurst": null
+    },
+    "postTiming": {
+      "notes": 128,
+      "terms": 353,
+      "termDocuments": 3611,
+      "occurrences": 4000,
+      "sessions": 1,
+      "vectors": 128,
+      "exactSemantic": 128,
+      "rfLayout": {
+        "groups": 11,
+        "labels": 11,
+        "collisions": [],
+        "partition": "4ff3c66269375dce623116dfd62ba872f9bad49521aa15749d835778b534362c"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "445758303920b61dfe06e8aee488686e9a66c521d92c29d70249afc4cf8e75c2"
+    },
+    "postAudit": {
+      "notes": 128,
+      "terms": 353,
+      "termDocuments": 3611,
+      "occurrences": 4000,
+      "sessions": 1,
+      "vectors": 128,
+      "exactSemantic": 128,
+      "rfLayout": {
+        "groups": 11,
+        "labels": 11,
+        "collisions": [],
+        "partition": "4ff3c66269375dce623116dfd62ba872f9bad49521aa15749d835778b534362c"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "445758303920b61dfe06e8aee488686e9a66c521d92c29d70249afc4cf8e75c2"
+    },
+    "equal": true
+  },
+  {
+    "notes": 128,
+    "rep": 3,
+    "first": "gf",
+    "input": "f31fb6a9a5c034dcdb5b764a9022608c65503ae071b2ca585cad6bf2ff6491ca",
+    "discovery": {
+      "namesSha256": "19b41e0910cd25106d8eb10ed965996d7957b96d9509c96edb7a05c968231597",
+      "creationBurst": null
+    },
+    "postTiming": {
+      "notes": 128,
+      "terms": 353,
+      "termDocuments": 3611,
+      "occurrences": 4000,
+      "sessions": 1,
+      "vectors": 128,
+      "exactSemantic": 128,
+      "rfLayout": {
+        "groups": 11,
+        "labels": 11,
+        "collisions": [],
+        "partition": "4ff3c66269375dce623116dfd62ba872f9bad49521aa15749d835778b534362c"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "445758303920b61dfe06e8aee488686e9a66c521d92c29d70249afc4cf8e75c2"
+    },
+    "postAudit": {
+      "notes": 128,
+      "terms": 353,
+      "termDocuments": 3611,
+      "occurrences": 4000,
+      "sessions": 1,
+      "vectors": 128,
+      "exactSemantic": 128,
+      "rfLayout": {
+        "groups": 11,
+        "labels": 11,
+        "collisions": [],
+        "partition": "4ff3c66269375dce623116dfd62ba872f9bad49521aa15749d835778b534362c"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "445758303920b61dfe06e8aee488686e9a66c521d92c29d70249afc4cf8e75c2"
+    },
+    "equal": true
+  },
+  {
+    "notes": 1024,
+    "rep": 1,
+    "first": "rf",
+    "input": "6fb497fcf3e71aa0902ef29974bb72763e8147f32897e16f60513099b86addd0",
+    "discovery": {
+      "namesSha256": "e6c5cd02227ca6c6ee10e240ea7cd08eaa3e0b688cb78ac44651a465234ece3b",
+      "creationBurst": null
+    },
+    "postTiming": {
+      "notes": 1024,
+      "terms": 428,
+      "termDocuments": 29319,
+      "occurrences": 32701,
+      "sessions": 1,
+      "vectors": 1024,
+      "exactSemantic": 1024,
+      "rfLayout": {
+        "groups": 27,
+        "labels": 27,
+        "collisions": [],
+        "partition": "58d9525cc50b54e7bcbdbc0f41ea3fa539efa626240f808d66879ec0f9a8e921"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "72babef6f8bc713b1d9f781ccd3bb24447c43f3fc31ffe99204ae30351605d34"
+    },
+    "postAudit": {
+      "notes": 1024,
+      "terms": 428,
+      "termDocuments": 29319,
+      "occurrences": 32701,
+      "sessions": 1,
+      "vectors": 1024,
+      "exactSemantic": 1024,
+      "rfLayout": {
+        "groups": 27,
+        "labels": 27,
+        "collisions": [],
+        "partition": "58d9525cc50b54e7bcbdbc0f41ea3fa539efa626240f808d66879ec0f9a8e921"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "72babef6f8bc713b1d9f781ccd3bb24447c43f3fc31ffe99204ae30351605d34"
+    },
+    "equal": true
+  },
+  {
+    "notes": 1024,
+    "rep": 2,
+    "first": "gf",
+    "input": "6fb497fcf3e71aa0902ef29974bb72763e8147f32897e16f60513099b86addd0",
+    "discovery": {
+      "namesSha256": "e6c5cd02227ca6c6ee10e240ea7cd08eaa3e0b688cb78ac44651a465234ece3b",
+      "creationBurst": null
+    },
+    "postTiming": {
+      "notes": 1024,
+      "terms": 428,
+      "termDocuments": 29319,
+      "occurrences": 32701,
+      "sessions": 1,
+      "vectors": 1024,
+      "exactSemantic": 1024,
+      "rfLayout": {
+        "groups": 27,
+        "labels": 27,
+        "collisions": [],
+        "partition": "58d9525cc50b54e7bcbdbc0f41ea3fa539efa626240f808d66879ec0f9a8e921"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "72babef6f8bc713b1d9f781ccd3bb24447c43f3fc31ffe99204ae30351605d34"
+    },
+    "postAudit": {
+      "notes": 1024,
+      "terms": 428,
+      "termDocuments": 29319,
+      "occurrences": 32701,
+      "sessions": 1,
+      "vectors": 1024,
+      "exactSemantic": 1024,
+      "rfLayout": {
+        "groups": 27,
+        "labels": 27,
+        "collisions": [],
+        "partition": "58d9525cc50b54e7bcbdbc0f41ea3fa539efa626240f808d66879ec0f9a8e921"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "72babef6f8bc713b1d9f781ccd3bb24447c43f3fc31ffe99204ae30351605d34"
+    },
+    "equal": true
+  },
+  {
+    "notes": 1024,
+    "rep": 3,
+    "first": "rf",
+    "input": "6fb497fcf3e71aa0902ef29974bb72763e8147f32897e16f60513099b86addd0",
+    "discovery": {
+      "namesSha256": "e6c5cd02227ca6c6ee10e240ea7cd08eaa3e0b688cb78ac44651a465234ece3b",
+      "creationBurst": null
+    },
+    "postTiming": {
+      "notes": 1024,
+      "terms": 428,
+      "termDocuments": 29319,
+      "occurrences": 32701,
+      "sessions": 1,
+      "vectors": 1024,
+      "exactSemantic": 1024,
+      "rfLayout": {
+        "groups": 27,
+        "labels": 27,
+        "collisions": [],
+        "partition": "58d9525cc50b54e7bcbdbc0f41ea3fa539efa626240f808d66879ec0f9a8e921"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "72babef6f8bc713b1d9f781ccd3bb24447c43f3fc31ffe99204ae30351605d34"
+    },
+    "postAudit": {
+      "notes": 1024,
+      "terms": 428,
+      "termDocuments": 29319,
+      "occurrences": 32701,
+      "sessions": 1,
+      "vectors": 1024,
+      "exactSemantic": 1024,
+      "rfLayout": {
+        "groups": 27,
+        "labels": 27,
+        "collisions": [],
+        "partition": "58d9525cc50b54e7bcbdbc0f41ea3fa539efa626240f808d66879ec0f9a8e921"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "72babef6f8bc713b1d9f781ccd3bb24447c43f3fc31ffe99204ae30351605d34"
+    },
+    "equal": true
+  },
+  {
+    "notes": 4096,
+    "rep": 1,
+    "first": "gf",
+    "input": "a94093619b42af96a1f82e6cb6e25077447ed136a7ba91c3e0ef8df789334d95",
+    "discovery": {
+      "namesSha256": "9095c7faff3f0ba5209e330c3219761dccbb23f2fefa8e79b75284083dbd3b44",
+      "creationBurst": {
+        "date": "2025-09-11",
+        "titles": [
+          "Field 00907",
+          "Field 01915",
+          "Field 02923",
+          "Field 03931"
+        ]
+      }
+    },
+    "postTiming": {
+      "notes": 4096,
+      "terms": 428,
+      "termDocuments": 117370,
+      "occurrences": 130989,
+      "sessions": 1,
+      "vectors": 4096,
+      "exactSemantic": 4096,
+      "rfLayout": {
+        "groups": 99,
+        "labels": 99,
+        "collisions": [],
+        "partition": "d7704851d691ce98bfbf2c950066b98ef9e593bf4e6fe5575ed8e0999b01d53d"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "4dbe5f09e495081cfd17255f6712f2f79f608f0dd81dd492f30b54994927bafb"
+    },
+    "postAudit": {
+      "notes": 4096,
+      "terms": 428,
+      "termDocuments": 117370,
+      "occurrences": 130989,
+      "sessions": 1,
+      "vectors": 4096,
+      "exactSemantic": 4096,
+      "rfLayout": {
+        "groups": 99,
+        "labels": 99,
+        "collisions": [],
+        "partition": "d7704851d691ce98bfbf2c950066b98ef9e593bf4e6fe5575ed8e0999b01d53d"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "4dbe5f09e495081cfd17255f6712f2f79f608f0dd81dd492f30b54994927bafb"
+    },
+    "equal": true
+  },
+  {
+    "notes": 4096,
+    "rep": 2,
+    "first": "rf",
+    "input": "a94093619b42af96a1f82e6cb6e25077447ed136a7ba91c3e0ef8df789334d95",
+    "discovery": {
+      "namesSha256": "9095c7faff3f0ba5209e330c3219761dccbb23f2fefa8e79b75284083dbd3b44",
+      "creationBurst": {
+        "date": "2025-09-11",
+        "titles": [
+          "Field 00907",
+          "Field 01915",
+          "Field 02923",
+          "Field 03931"
+        ]
+      }
+    },
+    "postTiming": {
+      "notes": 4096,
+      "terms": 428,
+      "termDocuments": 117370,
+      "occurrences": 130989,
+      "sessions": 1,
+      "vectors": 4096,
+      "exactSemantic": 4096,
+      "rfLayout": {
+        "groups": 99,
+        "labels": 99,
+        "collisions": [],
+        "partition": "d7704851d691ce98bfbf2c950066b98ef9e593bf4e6fe5575ed8e0999b01d53d"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "4dbe5f09e495081cfd17255f6712f2f79f608f0dd81dd492f30b54994927bafb"
+    },
+    "postAudit": {
+      "notes": 4096,
+      "terms": 428,
+      "termDocuments": 117370,
+      "occurrences": 130989,
+      "sessions": 1,
+      "vectors": 4096,
+      "exactSemantic": 4096,
+      "rfLayout": {
+        "groups": 99,
+        "labels": 99,
+        "collisions": [],
+        "partition": "d7704851d691ce98bfbf2c950066b98ef9e593bf4e6fe5575ed8e0999b01d53d"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "4dbe5f09e495081cfd17255f6712f2f79f608f0dd81dd492f30b54994927bafb"
+    },
+    "equal": true
+  },
+  {
+    "notes": 4096,
+    "rep": 3,
+    "first": "gf",
+    "input": "a94093619b42af96a1f82e6cb6e25077447ed136a7ba91c3e0ef8df789334d95",
+    "discovery": {
+      "namesSha256": "9095c7faff3f0ba5209e330c3219761dccbb23f2fefa8e79b75284083dbd3b44",
+      "creationBurst": {
+        "date": "2025-09-11",
+        "titles": [
+          "Field 00907",
+          "Field 01915",
+          "Field 02923",
+          "Field 03931"
+        ]
+      }
+    },
+    "postTiming": {
+      "notes": 4096,
+      "terms": 428,
+      "termDocuments": 117370,
+      "occurrences": 130989,
+      "sessions": 1,
+      "vectors": 4096,
+      "exactSemantic": 4096,
+      "rfLayout": {
+        "groups": 99,
+        "labels": 99,
+        "collisions": [],
+        "partition": "d7704851d691ce98bfbf2c950066b98ef9e593bf4e6fe5575ed8e0999b01d53d"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "4dbe5f09e495081cfd17255f6712f2f79f608f0dd81dd492f30b54994927bafb"
+    },
+    "postAudit": {
+      "notes": 4096,
+      "terms": 428,
+      "termDocuments": 117370,
+      "occurrences": 130989,
+      "sessions": 1,
+      "vectors": 4096,
+      "exactSemantic": 4096,
+      "rfLayout": {
+        "groups": 99,
+        "labels": 99,
+        "collisions": [],
+        "partition": "d7704851d691ce98bfbf2c950066b98ef9e593bf4e6fe5575ed8e0999b01d53d"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "4dbe5f09e495081cfd17255f6712f2f79f608f0dd81dd492f30b54994927bafb"
+    },
+    "equal": true
+  },
+  {
+    "notes": 5001,
+    "rep": 1,
+    "first": "rf",
+    "input": "39cf7536c4f6e2d0e7714d1ca8c659fb05b8559fd729a9b6fc56e4ca2ed095ab",
+    "discovery": {
+      "namesSha256": "b168bb8311e66bee13a36d0872beac84cfea15d5b3ff6ada19d5ebfca90093a7",
+      "creationBurst": {
+        "date": "2023-08-07",
+        "titles": [
+          "Field 00203",
+          "Field 01211",
+          "Field 02219",
+          "Field 03227",
+          "Field 04235"
+        ]
+      }
+    },
+    "postTiming": {
+      "notes": 5001,
+      "terms": 428,
+      "termDocuments": 143332,
+      "occurrences": 159973,
+      "sessions": 1,
+      "vectors": 5001,
+      "exactSemantic": 5001,
+      "rfLayout": {
+        "groups": 98,
+        "labels": 98,
+        "collisions": [],
+        "partition": "db39fc67c67479e7e09fc93519b7068bf832a48acb5d52061406abd53f25a0ef"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "067367eb50dfabf63fec9f840ed4f09b7de6e637ef8bed8151b1ad9bf3b2ce54"
+    },
+    "postAudit": {
+      "notes": 5001,
+      "terms": 428,
+      "termDocuments": 143332,
+      "occurrences": 159973,
+      "sessions": 1,
+      "vectors": 5001,
+      "exactSemantic": 5001,
+      "rfLayout": {
+        "groups": 98,
+        "labels": 98,
+        "collisions": [],
+        "partition": "db39fc67c67479e7e09fc93519b7068bf832a48acb5d52061406abd53f25a0ef"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "067367eb50dfabf63fec9f840ed4f09b7de6e637ef8bed8151b1ad9bf3b2ce54"
+    },
+    "equal": true
+  },
+  {
+    "notes": 5001,
+    "rep": 2,
+    "first": "gf",
+    "input": "39cf7536c4f6e2d0e7714d1ca8c659fb05b8559fd729a9b6fc56e4ca2ed095ab",
+    "discovery": {
+      "namesSha256": "b168bb8311e66bee13a36d0872beac84cfea15d5b3ff6ada19d5ebfca90093a7",
+      "creationBurst": {
+        "date": "2023-08-07",
+        "titles": [
+          "Field 00203",
+          "Field 01211",
+          "Field 02219",
+          "Field 03227",
+          "Field 04235"
+        ]
+      }
+    },
+    "postTiming": {
+      "notes": 5001,
+      "terms": 428,
+      "termDocuments": 143332,
+      "occurrences": 159973,
+      "sessions": 1,
+      "vectors": 5001,
+      "exactSemantic": 5001,
+      "rfLayout": {
+        "groups": 98,
+        "labels": 98,
+        "collisions": [],
+        "partition": "db39fc67c67479e7e09fc93519b7068bf832a48acb5d52061406abd53f25a0ef"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "067367eb50dfabf63fec9f840ed4f09b7de6e637ef8bed8151b1ad9bf3b2ce54"
+    },
+    "postAudit": {
+      "notes": 5001,
+      "terms": 428,
+      "termDocuments": 143332,
+      "occurrences": 159973,
+      "sessions": 1,
+      "vectors": 5001,
+      "exactSemantic": 5001,
+      "rfLayout": {
+        "groups": 98,
+        "labels": 98,
+        "collisions": [],
+        "partition": "db39fc67c67479e7e09fc93519b7068bf832a48acb5d52061406abd53f25a0ef"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "067367eb50dfabf63fec9f840ed4f09b7de6e637ef8bed8151b1ad9bf3b2ce54"
+    },
+    "equal": true
+  },
+  {
+    "notes": 5001,
+    "rep": 3,
+    "first": "rf",
+    "input": "39cf7536c4f6e2d0e7714d1ca8c659fb05b8559fd729a9b6fc56e4ca2ed095ab",
+    "discovery": {
+      "namesSha256": "b168bb8311e66bee13a36d0872beac84cfea15d5b3ff6ada19d5ebfca90093a7",
+      "creationBurst": {
+        "date": "2023-08-07",
+        "titles": [
+          "Field 00203",
+          "Field 01211",
+          "Field 02219",
+          "Field 03227",
+          "Field 04235"
+        ]
+      }
+    },
+    "postTiming": {
+      "notes": 5001,
+      "terms": 428,
+      "termDocuments": 143332,
+      "occurrences": 159973,
+      "sessions": 1,
+      "vectors": 5001,
+      "exactSemantic": 5001,
+      "rfLayout": {
+        "groups": 98,
+        "labels": 98,
+        "collisions": [],
+        "partition": "db39fc67c67479e7e09fc93519b7068bf832a48acb5d52061406abd53f25a0ef"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "067367eb50dfabf63fec9f840ed4f09b7de6e637ef8bed8151b1ad9bf3b2ce54"
+    },
+    "postAudit": {
+      "notes": 5001,
+      "terms": 428,
+      "termDocuments": 143332,
+      "occurrences": 159973,
+      "sessions": 1,
+      "vectors": 5001,
+      "exactSemantic": 5001,
+      "rfLayout": {
+        "groups": 98,
+        "labels": 98,
+        "collisions": [],
+        "partition": "db39fc67c67479e7e09fc93519b7068bf832a48acb5d52061406abd53f25a0ef"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "067367eb50dfabf63fec9f840ed4f09b7de6e637ef8bed8151b1ad9bf3b2ce54"
+    },
+    "equal": true
+  },
+  {
+    "notes": 10000,
+    "rep": 1,
+    "first": "gf",
+    "input": "fd6dc1b31c60b5eef3e1aff4a546d57ff21d19a75c9b4bc35111615a0c63cc7e",
+    "discovery": {
+      "namesSha256": "c390d009835f7adc156ac495fe266e51c5bbf6e82a158a4a129ce31fbdb15de6",
+      "creationBurst": {
+        "date": "2024-04-20",
+        "titles": [
+          "Field 00440",
+          "Field 01448",
+          "Field 02456",
+          "Field 03464",
+          "Field 04472",
+          "Field 05480",
+          "Field 06488",
+          "Field 07496",
+          "Field 08504",
+          "Field 09512"
+        ]
+      }
+    },
+    "postTiming": {
+      "notes": 10000,
+      "terms": 428,
+      "termDocuments": 286646,
+      "occurrences": 319954,
+      "sessions": 1,
+      "vectors": 10000,
+      "exactSemantic": 10000,
+      "rfLayout": {
+        "groups": 291,
+        "labels": 290,
+        "collisions": [
+          {
+            "label": "museum log, records, group, field",
+            "sizes": [
+              6,
+              72
+            ],
+            "smaller": [
+              [
+                159,
+                1011,
+                3147,
+                8139,
+                8535,
+                8835
+              ]
+            ]
+          }
+        ],
+        "partition": "d6ddc8e1b2db511a3189277eabb5c6251c1ccd96409af3170819de3155272819"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "f7e31f4b6c708534636e1c2323a7923a04c5927960cbbbe239c3245122b082a1"
+    },
+    "postAudit": {
+      "notes": 10000,
+      "terms": 428,
+      "termDocuments": 286646,
+      "occurrences": 319954,
+      "sessions": 1,
+      "vectors": 10000,
+      "exactSemantic": 10000,
+      "rfLayout": {
+        "groups": 291,
+        "labels": 290,
+        "collisions": [
+          {
+            "label": "museum log, records, group, field",
+            "sizes": [
+              6,
+              72
+            ],
+            "smaller": [
+              [
+                159,
+                1011,
+                3147,
+                8139,
+                8535,
+                8835
+              ]
+            ]
+          }
+        ],
+        "partition": "d6ddc8e1b2db511a3189277eabb5c6251c1ccd96409af3170819de3155272819"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "f7e31f4b6c708534636e1c2323a7923a04c5927960cbbbe239c3245122b082a1"
+    },
+    "equal": true
+  },
+  {
+    "notes": 10000,
+    "rep": 2,
+    "first": "rf",
+    "input": "fd6dc1b31c60b5eef3e1aff4a546d57ff21d19a75c9b4bc35111615a0c63cc7e",
+    "discovery": {
+      "namesSha256": "c390d009835f7adc156ac495fe266e51c5bbf6e82a158a4a129ce31fbdb15de6",
+      "creationBurst": {
+        "date": "2024-04-20",
+        "titles": [
+          "Field 00440",
+          "Field 01448",
+          "Field 02456",
+          "Field 03464",
+          "Field 04472",
+          "Field 05480",
+          "Field 06488",
+          "Field 07496",
+          "Field 08504",
+          "Field 09512"
+        ]
+      }
+    },
+    "postTiming": {
+      "notes": 10000,
+      "terms": 428,
+      "termDocuments": 286646,
+      "occurrences": 319954,
+      "sessions": 1,
+      "vectors": 10000,
+      "exactSemantic": 10000,
+      "rfLayout": {
+        "groups": 291,
+        "labels": 290,
+        "collisions": [
+          {
+            "label": "museum log, records, group, field",
+            "sizes": [
+              6,
+              72
+            ],
+            "smaller": [
+              [
+                159,
+                1011,
+                3147,
+                8139,
+                8535,
+                8835
+              ]
+            ]
+          }
+        ],
+        "partition": "d6ddc8e1b2db511a3189277eabb5c6251c1ccd96409af3170819de3155272819"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "f7e31f4b6c708534636e1c2323a7923a04c5927960cbbbe239c3245122b082a1"
+    },
+    "postAudit": {
+      "notes": 10000,
+      "terms": 428,
+      "termDocuments": 286646,
+      "occurrences": 319954,
+      "sessions": 1,
+      "vectors": 10000,
+      "exactSemantic": 10000,
+      "rfLayout": {
+        "groups": 291,
+        "labels": 290,
+        "collisions": [
+          {
+            "label": "museum log, records, group, field",
+            "sizes": [
+              6,
+              72
+            ],
+            "smaller": [
+              [
+                159,
+                1011,
+                3147,
+                8139,
+                8535,
+                8835
+              ]
+            ]
+          }
+        ],
+        "partition": "d6ddc8e1b2db511a3189277eabb5c6251c1ccd96409af3170819de3155272819"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "f7e31f4b6c708534636e1c2323a7923a04c5927960cbbbe239c3245122b082a1"
+    },
+    "equal": true
+  },
+  {
+    "notes": 10000,
+    "rep": 3,
+    "first": "gf",
+    "input": "fd6dc1b31c60b5eef3e1aff4a546d57ff21d19a75c9b4bc35111615a0c63cc7e",
+    "discovery": {
+      "namesSha256": "c390d009835f7adc156ac495fe266e51c5bbf6e82a158a4a129ce31fbdb15de6",
+      "creationBurst": {
+        "date": "2024-04-20",
+        "titles": [
+          "Field 00440",
+          "Field 01448",
+          "Field 02456",
+          "Field 03464",
+          "Field 04472",
+          "Field 05480",
+          "Field 06488",
+          "Field 07496",
+          "Field 08504",
+          "Field 09512"
+        ]
+      }
+    },
+    "postTiming": {
+      "notes": 10000,
+      "terms": 428,
+      "termDocuments": 286646,
+      "occurrences": 319954,
+      "sessions": 1,
+      "vectors": 10000,
+      "exactSemantic": 10000,
+      "rfLayout": {
+        "groups": 291,
+        "labels": 290,
+        "collisions": [
+          {
+            "label": "museum log, records, group, field",
+            "sizes": [
+              6,
+              72
+            ],
+            "smaller": [
+              [
+                159,
+                1011,
+                3147,
+                8139,
+                8535,
+                8835
+              ]
+            ]
+          }
+        ],
+        "partition": "d6ddc8e1b2db511a3189277eabb5c6251c1ccd96409af3170819de3155272819"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "f7e31f4b6c708534636e1c2323a7923a04c5927960cbbbe239c3245122b082a1"
+    },
+    "postAudit": {
+      "notes": 10000,
+      "terms": 428,
+      "termDocuments": 286646,
+      "occurrences": 319954,
+      "sessions": 1,
+      "vectors": 10000,
+      "exactSemantic": 10000,
+      "rfLayout": {
+        "groups": 291,
+        "labels": 290,
+        "collisions": [
+          {
+            "label": "museum log, records, group, field",
+            "sizes": [
+              6,
+              72
+            ],
+            "smaller": [
+              [
+                159,
+                1011,
+                3147,
+                8139,
+                8535,
+                8835
+              ]
+            ]
+          }
+        ],
+        "partition": "d6ddc8e1b2db511a3189277eabb5c6251c1ccd96409af3170819de3155272819"
+      },
+      "gfStatuses": 0,
+      "rfStatuses": 1,
+      "rfAttempts": 1,
+      "failures": 0,
+      "disabled": 0,
+      "suggestionsSaved": 0,
+      "digest": "f7e31f4b6c708534636e1c2323a7923a04c5927960cbbbe239c3245122b082a1"
+    },
+    "equal": true
+  }
+]
