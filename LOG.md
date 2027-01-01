@@ -67,3 +67,7 @@ RF-080 in review at 2cd86dc. Compared binary vector sizes, source content and pa
 RF-090 in review at 6de4fa4. Review of cec42c4 found a potential ABA window between source snapshot and projection reads. The revised candidate takes a cooperating-writer lease through close and tests contention.
 
 RF-130 in review at 3c3cc47. Independent review of b19847c and integrated review of trace checks. Status is durable once per attempt, response delivery is not replayable after a crash.
+
+Integrated verification at a64b9b4 covered the combined SDK, encoder, host and incremental index. tools/check passed including the five-state native process trace. A late crash can still lose delivery of a plugin payload. See docs/host.md.
+
+RF-110 claimed by coordinator from a64b9b4 on rf/110-density. Own density*.blood, fixtures/density and tools/check-density. Check in at first green example or 30 minutes.
