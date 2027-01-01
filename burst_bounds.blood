@@ -1,0 +1,111 @@
+namespace rotefabrik.burst
+
+pub enum Error { Parameter, Count, Precision, Resume }
+
+struct Ratio { top: std.bigint.BigInt, bottom: std.bigint.BigInt }
+struct Bounds { lo: std.bigint.BigInt, hi: std.bigint.BigInt }
+
+fn big(n: u64) -> std.bigint.BigInt { std.bigint.BigInt.from_u64(n) }
+fn shift(a: std.bigint.BigInt, n: u64) -> std.bigint.BigInt { std.bigint.BigInt.shl(a, n) }
+
+fn positive_ratio(x: f64) -> Ratio {
+    if x == 0.0 { return Ratio { top: big(0), bottom: big(1) } }
+    let bits = std.f64.to_bits(x)
+    let exp = bits >> 52
+    let mantissa = (bits & 4503599627370495) + (if exp == 0 { 0u64 } else { 4503599627370496u64 })
+    let top = big(mantissa)
+    let places = 1075u64 - std.num.max(exp, 1)
+    let reduce = std.num.min(places, top.trailing_zeros() ?? 0)
+    Ratio { top: top.shr(reduce), bottom: shift(big(1), places-reduce) }
+}
+
+fn zero() -> Bounds { Bounds { lo: big(0), hi: big(0) } }
+fn plus(a: Bounds, b: Bounds) -> Bounds { Bounds { lo: a.lo.add(b.lo), hi: a.hi.add(b.hi) } }
+fn times(b: Bounds, weight: std.bigint.BigInt) -> Bounds {
+    if weight.is_neg() { return Bounds { lo: b.hi.mul(weight), hi: b.lo.mul(weight) } }
+    Bounds { lo: b.lo.mul(weight), hi: b.hi.mul(weight) }
+}
+
+// For 1 <= x <= 2, z=(x-1)/(x+1) <= 1/3. Sum the first n terms of
+// 2*atanh(z). At scale 2^bits, round z, z^2 and every product down.
+// Each successive power has error < 2 units by E' <= E/9 + 1/3 + 1.
+// Dividing by the odd denominator adds <1, hence <6 per doubled term.
+// The remainder <= 3/4 * 2^bits / 9^n is <1 for n=ceil(bits/3).
+fn unit_log(a: std.bigint.BigInt, b: std.bigint.BigInt, bits: u64)
+    -> Bounds fails { std.DivByZero } {
+    if a == b { return zero() }
+    let p = a.sub(b)
+    let q = a.add(b)
+    let power = shift(p, bits).div(q)?
+    let square = shift(p.mul(p), bits).div(q.mul(q))?
+    let sum = big(0)
+    let n = (bits+2)/3
+    for i in 0..n {
+        sum = sum.add(power.div(big(2*i+1))?)
+        power = power.mul(square).shr(bits)
+    }
+    let lo = shift(sum, 1)
+    let hi = lo.add(big(6*n + 1))
+    Bounds { lo, hi }
+}
+
+fn log_bounds(r: Ratio, bits: u64, ln2: Bounds) -> Bounds fails { std.DivByZero } {
+    if r.top == r.bottom { return zero() }
+    let reverse = r.top.sub(r.bottom).is_neg()
+    let a = if reverse { r.bottom.clone() } else { r.top.clone() }
+    let b = if reverse { r.top.clone() } else { r.bottom.clone() }
+    let k = a.bit_len() - b.bit_len()
+    if a.sub(shift(b, k)).is_neg() { k -= 1 }
+    let result = plus(unit_log(a, shift(b, k), bits)?, times(ln2, big(k)))
+    if reverse { Bounds { lo: result.hi.neg(), hi: result.lo.neg() } } else { result }
+}
+
+struct Factor { base: std.bigint.BigInt, weight: std.bigint.BigInt }
+
+fn gcd(a: std.bigint.BigInt, b: std.bigint.BigInt) -> std.bigint.BigInt fails { std.DivByZero } {
+    let x = a.clone()
+    let y = b.clone()
+    while !y.is_zero() {
+        let t = x.rem(y)?
+        x = y
+        y = t
+    }
+    x
+}
+
+// Shared integer factors cancel exactly. Once all remaining nontrivial
+// bases are pairwise coprime, any nonzero exponent proves a non-tie.
+fn tie(ratios: Vec<Ratio>, weights: Vec<std.bigint.BigInt>) -> bool fails { std.DivByZero } {
+    let factors: Vec<Factor> = []
+    for i in 0..ratios.len() {
+        if weights[i].is_zero() { continue }
+        factors.push(Factor { base: ratios[i].top.clone(), weight: weights[i].clone() })
+        factors.push(Factor { base: ratios[i].bottom.clone(), weight: weights[i].neg() })
+    }
+    let one = big(1)
+    for i in 0..factors.len() {
+        // Splitting factors below may extend the vector, so the full
+        // scan uses the live length in the loop following this pass.
+        if factors[i].base == one { factors[i].weight = big(0) }
+    }
+    let i = 0u64
+    while i < factors.len() {
+        if factors[i].weight.is_zero() || factors[i].base == one { i += 1; continue }
+        let j = i+1
+        while j < factors.len() && factors[i].base != one {
+            if !factors[j].weight.is_zero() && factors[j].base != one {
+                let d = gcd(factors[i].base, factors[j].base)?
+                if d != one {
+                    factors[i].base = factors[i].base.div(d)?
+                    factors[j].base = factors[j].base.div(d)?
+                    let weight = factors[i].weight.add(factors[j].weight)
+                    if !weight.is_zero() { factors.push(Factor { base: d, weight }) }
+                }
+            }
+            j += 1
+        }
+        if factors[i].base != one { return false }
+        i += 1
+    }
+    true
+}

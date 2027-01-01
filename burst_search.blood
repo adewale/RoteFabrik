@@ -1,0 +1,117 @@
+namespace rotefabrik.burst
+
+@derive(std.Json)
+pub struct Search {
+    pub s: f64 = 2.0, pub gamma: f64 = 1.0, pub maximum: u64 = 2,
+    pub min_documents: u64 = 50, pub min_populated_bins: u64 = 8,
+    pub min_support: u64 = 3, pub min_support_bins: u64 = 2,
+    pub directions: Vec<str> = ["rising", "declining"]
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Finding {
+    pub term: str, pub direction: str, pub episode: Episode
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Report {
+    pub offset: u64, pub reason: str, pub findings: Vec<Finding>,
+    pub resumed: bool = false, pub cached: bool = false
+}
+
+@derive(std.Json)
+struct Work {
+    offset: u64 = 0, reason: str = "in_progress", findings: Vec<Finding> = []
+}
+
+fn validate_search(config: Search) fails { Error } {
+    validate(Options { s: config.s, gamma: config.gamma, maximum: config.maximum })?
+    for n in [config.min_documents, config.min_support] {
+        if n == 0 || n > 1000000 { fail Error.Parameter }
+    }
+    for n in [config.min_populated_bins, config.min_support_bins] {
+        if n == 0 || n > 5200 { fail Error.Parameter }
+    }
+    if config.directions.is_empty() { fail Error.Parameter }
+    let seen: Set<str> = Set.new()
+    for d in config.directions {
+        if (d != "rising" && d != "declining") || !seen.insert(d.clone()) { fail Error.Parameter }
+    }
+}
+
+fn enough(values: [u64], count: u64, weeks: u64) -> bool {
+    let n = 0u64
+    let occupied = 0u64
+    for x in values {
+        if x > 0 {
+            occupied += 1
+            n += std.num.min(x, count-n)
+        }
+    }
+    n >= count && occupied >= weeks
+}
+
+fn dense(column: rotefabrik.lexical.Column, exposure: [u64]) -> Vec<u64> fails { Error } {
+    if column.bins.len() != column.counts.len() { fail Error.Count }
+    let counts = Vec.filled<u64>(exposure.len(),0)
+    for j in 0..column.bins.len() {
+        let k = column.bins[j]
+        if k >= exposure.len() || (j > 0 && column.bins[j-1] >= k) ||
+            column.counts[j] == 0 || column.counts[j] > exposure[k] { fail Error.Count }
+        counts[k] = column.counts[j]
+    }
+    counts
+}
+
+fn advance(mut work: Work, pop: rotefabrik.lexical.Population, config: Search, limit: u64)
+    fails { Error, std.DivByZero } {
+    if work.reason != "in_progress" { return }
+    if work.offset > pop.columns.len() { fail Error.Resume }
+    for n in pop.exposure { if n > 9007199254740992 { fail Error.Count } }
+    if !enough(pop.exposure, config.min_documents, 1) {
+        work.reason = "insufficient_documents"
+        return
+    }
+    if !enough(pop.exposure, 1, config.min_populated_bins) {
+        work.reason = "insufficient_bins"
+        return
+    }
+    let end = work.offset + std.num.min(limit, pop.columns.len()-work.offset)
+    while work.offset < end {
+        let col = pop.columns[work.offset]
+        work.offset += 1
+        let counts = dense(col, pop.exposure)?
+        if !enough(col.counts, config.min_support, config.min_support_bins) { continue }
+        for direction in config.directions {
+            let declining = direction == "declining"
+            let path = detect(counts, pop.exposure, Options {
+                s: config.s, gamma: config.gamma, maximum: config.maximum, declining
+            })?
+            for e in path.episodes {
+                let first = if declining { 0u64 } else { e.start }
+                let stop = if declining { e.start } else { e.end+1 }
+                if !enough(counts[first..stop], config.min_support, config.min_support_bins) { continue }
+                if declining && !enough(pop.exposure[e.start..e.end+1], 1, config.min_support_bins) { continue }
+                work.findings.push(Finding { term: col.term.clone(), direction: direction.clone(), episode: e.clone() })
+            }
+        }
+    }
+    if work.offset == pop.columns.len() {
+        work.reason = if work.findings.is_empty() { "no_burst" } else { "complete" }
+    }
+}
+
+fn report(work: Work, resumed: bool, cached: bool) -> Report {
+    Report {
+        offset: work.offset, reason: work.reason.clone(), resumed, cached,
+        findings: if work.reason == "in_progress" { [] } else { work.findings.clone() }
+    }
+}
+
+pub fn search(pop: rotefabrik.lexical.Population, config: Search = Search {})
+    -> Report fails { Error, std.DivByZero } {
+    validate_search(config)?
+    let work = Work {}
+    advance(mut work, pop, config, pop.columns.len())?
+    report(work, false, false)
+}

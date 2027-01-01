@@ -1,0 +1,24 @@
+namespace storage
+
+pub fn Store.burst_work(mut store: Store, signature: str) -> str
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    let _ = store.db.exec("""
+        CREATE TABLE IF NOT EXISTS burst_work (
+            id INTEGER PRIMARY KEY, signature TEXT NOT NULL, payload TEXT NOT NULL, checksum TEXT NOT NULL
+        )
+    """)?
+    let rows = store.db.query_params("SELECT payload,checksum FROM burst_work WHERE id=1 AND signature=?",
+        [bsqlite.OwnedVal.text(signature)])?
+    if rows.is_empty() { return "" }
+    let payload = field(rows.rows[0].vals[0])?
+    let checksum = field(rows.rows[0].vals[1])?
+    if checksum != std.enc.hex_32(std.crypto.sha256("$signature/$payload")) { return "" }
+    payload
+}
+
+pub fn Store.save_burst(mut store: Store, signature: str, payload: str)
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    let checksum = std.enc.hex_32(std.crypto.sha256("$signature/$payload"))
+    let _ = store.db.exec_params("INSERT OR REPLACE INTO burst_work VALUES (1,?,?,?)",
+        [bsqlite.OwnedVal.text(signature), bsqlite.OwnedVal.text(payload), bsqlite.OwnedVal.text(checksum)])?
+}

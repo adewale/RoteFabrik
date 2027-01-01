@@ -1,0 +1,112 @@
+namespace rotefabrik.burst
+
+@derive(std.Json, Eq, Show)
+pub struct Episode {
+    pub start: u64, pub end: u64, pub level: u64, pub gain: f64,
+    pub gaps: Vec<u64>, pub left_censored: bool, pub open: bool
+}
+
+@derive(std.Json, Eq, Show)
+pub struct ResultPath {
+    pub states: Vec<Option<u64>>, pub objective: f64 = 0.0,
+    pub episodes: Vec<Episode> = [], pub reason: str = ""
+}
+
+fn watch(mut result: ResultPath, g: Grid, counts: [u64], exposure: [u64], seen: [u64])
+    fails { Error, std.DivByZero } {
+    let i = 0u64
+    while i < seen.len() {
+        if (result.states[seen[i]] ?? 0) == 0 { i += 1; continue }
+        let start = seen[i]
+        let left_censored = i == 0
+        let level = 0u64
+        let cost = origin(g)
+        while i < seen.len() {
+            let k = seen[i]
+            let state = result.states[k] ?? 0
+            if state == 0 { break }
+            level = std.num.max(level, state)
+            emit(mut cost, g, state, counts[k], exposure[k])
+            i += 1
+        }
+        let end = seen[i-1]
+        let gaps: Vec<u64> = []
+        for j in start..end { if exposure[j] == 0 { gaps.push(j) } }
+        result.episodes.push(Episode {
+            start, end, level, gain: -value(g, cost)?, gaps, left_censored, open: i == seen.len()
+        })
+    }
+    result.reason = if result.episodes.is_empty() { "no_burst" } else { "burst" }
+}
+
+fn run(mut result: ResultPath, g: Grid, counts: [u64], exposure: [u64], seen: [u64])
+    fails { Error, std.DivByZero } {
+    let levels = (g.logs.len()+1)/2
+    if levels == 1 { result.reason = "no_alternative_state"; return }
+    let previous: Vec<Cost> = [origin(g)]
+    let parents: Vec<u64> = []
+    for i in seen {
+        let current: Vec<Cost> = []
+        for target in 0..levels {
+            let best = previous[0].clone()
+            add_term(mut best, g, 0, g.gamma.top.mul(big(target)))
+            let parent = 0u64
+            for source in 1..previous.len() {
+                let choice = previous[source].clone()
+                if source < target {
+                    add_term(mut choice, g, 0, g.gamma.top.mul(big(target - source)))
+                }
+                if less(g, choice, best)? {
+                    best = choice
+                    parent = source
+                }
+            }
+            parents.push(parent)
+            emit(mut best, g, target, counts[i], exposure[i])
+            current.push(best)
+        }
+        previous = current
+    }
+    let winner = 0u64
+    for i in 1..levels { if less(g, previous[i], previous[winner])? { winner = i } }
+    result.objective = value(g, previous[winner])?
+    let k = seen.len()
+    while k > 0 {
+        k -= 1
+        result.states[seen[k]] = .Some(winner)
+        winner = parents[k*levels + winner]
+    }
+    watch(mut result, g, counts, exposure, seen)?
+}
+
+pub fn detect(counts: [u64], exposure: [u64], options: Options = Options {})
+    -> ResultPath fails { Error, std.DivByZero } {
+    validate(options)?
+    if counts.len() != exposure.len() { fail Error.Count }
+    let result = ResultPath { states: [] }
+    let observed: Vec<u64> = []
+    let total = big(0)
+    let relevant = big(0)
+    for i in 0..counts.len() {
+        if exposure[i] > 9007199254740992 || counts[i] > exposure[i] { fail Error.Count }
+        if exposure[i] == 0 { result.states.push(.None); continue }
+        result.states.push(.Some(0))
+        observed.push(i)
+        total = total.add(big(exposure[i]))
+        relevant = relevant.add(big(counts[i]))
+    }
+    if total.is_zero() { result.reason = "no_observations"; return result }
+    if relevant.is_zero() { result.reason = "absent_term"; return result }
+    if relevant == total { result.reason = "ubiquitous_term"; return result }
+    let constant = true
+    for i in observed {
+        if big(counts[i]).mul(total) != relevant.mul(big(exposure[i])) {
+            constant = false
+            break
+        }
+    }
+    if constant { result.reason = "constant_prevalence"; return result }
+    let grid = grid_for(total, relevant, observed.len(), options)?
+    run(mut result, grid, counts, exposure, observed)?
+    result
+}

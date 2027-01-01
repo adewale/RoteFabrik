@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+export BLOOD_OFFLINE=1
+blood test --frozen --engine native burst*tests.blood
+blood test --frozen --engine native --seeds 0:100 burst_tests.blood
