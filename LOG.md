@@ -169,3 +169,5 @@ RF-208 in review at 3b1e897. Six ordered suggestions on a 52-note seasonal refer
 RF-207 in review at 36b6368. After review fixed bridge clipping, inline code and heading boundaries. Reran 2 VM and 3 native, including eight ordered reference prompts.
 
 RF-209 in review at c9e05ab. Reviewed four dates, drift, rewrite and acceleration thresholds including floating-point edge caveat. Four ordered prompts matched the reference.
+
+RF-223 claimed by plugins from 9a454c3 on rf/223-dates. Own notes.blood notes_files.blood notes_dates*.blood sync.blood sync_dates*.blood semantic.blood lexical.blood. Check in at first green example or 30 minutes.
