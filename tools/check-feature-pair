@@ -72,6 +72,7 @@ run_engine() {
     capture latest 0 invoke "$vault" --date 2024-03-31 --geist "$id" --no-filter --diff
     capture stale 0 invoke "$vault" --date 2024-04-01 --geist "$id" --no-filter --diff
     capture recent 0 invoke "$vault" --date 2024-02-01 --full --explain
+    capture survivors 0 invoke "$vault" --date 2024-02-01 --full "${json[@]}"
     cmp "$vault/geist journal/$day.md" "$dir/written.md"
     test "$(find "$vault/geist journal" -name '*.md' | wc -l)" = 1
 
@@ -95,6 +96,11 @@ run_engine() {
     capture explain 0 invoke "$vault" --date "$day" --full --explain
 }
 
+# Fail if a build or a model replacement races the comparison.
+inputs=("$gf" "$rf" "$(dirname "$rf")/link_density_analyser" "$(dirname "$rf")"/grammars/*.yaml
+    "$RF_MODEL/model.safetensors" "$RF_MODEL/tokenizer.json")
+sha256sum -- "${inputs[@]}" >"$out/inputs.sha256"
 run_engine gf "$gf"
 run_engine rf "$rf"
+sha256sum --check --quiet "$out/inputs.sha256"
 node tools/feature-pair.cjs "$out"
