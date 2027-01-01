@@ -39,9 +39,59 @@ pub fn Store.projections(mut store: Store, source: str)
     out
 }
 
+/// Only a new explicit declaration can move a creation instant later.
+pub struct Origin { pub day: str, pub micros: i64 }
+pub struct Creation { pub instant: Origin, pub declared: bool }
+
+pub fn Store.origins(mut store: Store) -> Map<str, Origin>
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    let out: Map<str, Origin> = Map.new()
+    if store.db.query("SELECT name FROM sqlite_master WHERE name='note_origins'")?.is_empty() { return out }
+    let rows = store.db.query("SELECT path,day,micros FROM note_origins")?
+    for entry in rows.rows {
+        let day = field(entry.vals[1])?
+        let .Ok(date) = try std.time.parse_date(day) else { fail bsqlite.Error.Corrupt }
+        let .Some(micros) = entry.vals[2].as_i64() else { fail bsqlite.Error.Corrupt }
+        if day != std.time.format_date(date) || micros < 0 || micros >= 86400000000 { fail bsqlite.Error.Corrupt }
+        let _ = out.insert(field(entry.vals[0])?,Origin { day, micros })
+    }
+    out
+}
+
+priv fn save_origins(mut tx: bsqlite.Database, origins: Map<str,Creation>, replaced: bool)
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    // Avoid a cascading foreign key. A same-path edit replaces the physical
+    // row inside this transaction and must keep the previous instant.
+    let _ = tx.exec("""
+        CREATE TABLE IF NOT EXISTS note_origins(
+            path TEXT PRIMARY KEY NOT NULL, day TEXT NOT NULL,
+            micros INTEGER NOT NULL CHECK(micros >= 0 AND micros < 86400000000)
+        )
+    """)?
+    if replaced {
+        let _ = tx.exec("DELETE FROM note_origins WHERE path NOT IN (SELECT path FROM notes WHERE source=path)")?
+    }
+    for path in origins.keys_view() {
+        let .Some(value) = origins.get_view(path) else { fail bsqlite.Error.Corrupt }
+        let _ = tx.exec_params("""
+            INSERT INTO note_origins(path,day,micros) VALUES (?,?,?)
+            ON CONFLICT(path) DO UPDATE SET day=excluded.day, micros=excluded.micros
+            WHERE (excluded.day,excluded.micros) < (note_origins.day,note_origins.micros)
+               OR (? = 1 AND (excluded.day,excluded.micros) > (note_origins.day,note_origins.micros))
+        """, [bsqlite.OwnedVal.text(path),bsqlite.OwnedVal.text(value.instant.day),
+            .Int(value.instant.micros),.Int(if value.declared { 1 } else { 0 })])?
+    }
+}
+
+pub fn Store.publish(mut store: Store, expected: Map<str, str>, changes: [Change], removed: [str])
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    store.publish_with_origins(expected,changes,removed,Map.new())?
+}
+
 /// Refuse a stale scan if another writer changed the base index. All changes
 /// and removals appear together, or the old snapshot survives intact.
-pub fn Store.publish(mut store: Store, expected: Map<str, str>, changes: [Change], removed: [str])
+pub fn Store.publish_with_origins(mut store: Store, expected: Map<str, str>, changes: [Change],
+    removed: [str], origins: Map<str,Creation>)
     needs { std.sys.Fs } fails { bsqlite.Error } {
     let _ = store.db.transaction_immediate(|mut tx: bsqlite.Database| {
         let current = snapshot(mut tx)?
@@ -49,7 +99,10 @@ pub fn Store.publish(mut store: Store, expected: Map<str, str>, changes: [Change
         for key in current.keys_view() {
             if current.get_view(key) != expected.get_view(key) { fail bsqlite.Error.Busy }
         }
-        if changes.len == 0 && removed.len == 0 { return }
+        if changes.len == 0 && removed.len == 0 {
+            if !origins.is_empty() { save_origins(mut tx,origins,false)? }
+            return
+        }
         let _ = tx.exec("""
             CREATE TABLE IF NOT EXISTS projections(
                 path TEXT PRIMARY KEY NOT NULL REFERENCES notes(path) ON DELETE CASCADE,
@@ -75,5 +128,6 @@ pub fn Store.publish(mut store: Store, expected: Map<str, str>, changes: [Change
         }
         // Wait for delete/reinsert of edited paths before pruning history.
         prune_vectors(mut tx)?
+        save_origins(mut tx,origins,true)?
     })?
 }

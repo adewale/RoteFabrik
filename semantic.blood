@@ -80,6 +80,7 @@ pub fn refresh(directory: str, root: str, model: str, notes: Vec<rotefabrik.note
     defer storage.Store.close(move store)
     let base = store.fingerprints()?
     let cached = store.vector_cache()?
+    let origins = store.origins()?
     let sources = rotefabrik.notes.paths(root)?
     if sources.len() != base.len() { fail .BadInput }
     let index: Map<str, u64> = Map.new()
@@ -104,7 +105,7 @@ pub fn refresh(directory: str, root: str, model: str, notes: Vec<rotefabrik.note
             note.body = row.body.clone()
             if note.source != source || note.path != row.path { fail .BadInput }
             let raw_matches = note == notes[i]
-            rotefabrik.time_notes.apply(mut note, file)
+            rotefabrik.time_notes.apply(mut note, file, origins.lookup(row.path))
             if !raw_matches && note != notes[i] { fail .BadInput }
             let text = if note.date.is_empty() { raw.to_str()? } else { note.body.clone() }
             dates[i] = std.time.parse_date(note.created)?
