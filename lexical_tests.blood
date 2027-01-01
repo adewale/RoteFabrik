@@ -244,3 +244,23 @@ test "new sources and edits of termless sources have distinct weekly evidence" {
     assert sample.exposure[0] == 2
     assert sample.columns.len() == 1 && sample.columns[0].counts[0] == 2
 }
+
+@tag("native")
+test "keyed lexical reads preserve path order across virtual sections and reloads" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/v")?
+        std.sys.write_text("/v/z.md","zephyr")?
+        std.sys.write_text("/v/a.md","## 2026-01-02\norange\n## 2026-01-01\nlemon")?
+        let policy = Policy {}
+        let dates = rotefabrik.notes.DatePolicy {}
+        let (created,_) = observe_snapshot("/v","2026-01-03",policy,dates,rotefabrik.sync.Target {},false)?
+        assert created.extracted == 3 && created.current.is_empty()
+        let first = observe("/v","2026-01-03",policy)?
+        assert first.extracted == 0 && first.current.len() == 3 && first.additions.is_empty()
+        assert first.current[0].path == "a.md/2026-01-01" && first.current[0].terms.contains("lemon")
+        assert first.current[1].path == "a.md/2026-01-02" && first.current[1].terms.contains("orange")
+        assert first.current[2].path == "z.md" && first.current[2].terms.contains("zephyr")
+        let repeat = observe("/v","2026-01-04",policy)?
+        assert repeat.current == first.current && repeat.extracted == 0 && repeat.additions.is_empty()
+    }
+}

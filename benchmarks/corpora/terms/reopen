@@ -23,7 +23,7 @@ grep -q '^10000 files, 10000 notes, 10000 eligible$' init.txt
 test ! -s init.err
 for pass in first repeat; do
     "$rf" invoke vault --date 2026-10-11 --no-filter --geist word_burst >"$pass.txt" 2>"$pass.err"
-    test ! -s "$pass.txt"
+    printf "# RoteFabrik preview — 2026-10-11\n\nNo suggestions to display.\n" | cmp - "$pass.txt"
     test ! -s "$pass.err"
 done
 sha256sum --check --quiet binary.sha256

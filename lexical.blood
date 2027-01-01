@@ -145,10 +145,17 @@ pub fn observe_snapshot(root: str, day: str, policy: Policy, dates: rotefabrik.n
         return (report,snapshot)
     }
     control.key = key.clone()
-    for input in store.lexical_inputs()? {
+    // Use the same locked snapshot as sync. Retain the former ORDER BY path
+    // independently of source discovery and virtual section order.
+    let order: Vec<u64> = []
+    for i in 0..snapshot.notes.len() { order.push(i) }
+    order.sort_by { a,b => snapshot.notes[a].path.cmp(snapshot.notes[b].path) }
+    for i in order {
+        let input = snapshot.notes[i]
         if hidden(input.path, normalized) || hidden(input.source, normalized) { continue }
-        let fresh = input.previous.is_empty()
-        let entry = if fresh { Entry {} } else { std.json.decode<Entry>(input.previous)? }
+        let previous = store.lexical_payload(input.path)?
+        let fresh = previous.is_empty()
+        let entry = if fresh { Entry {} } else { std.json.decode<Entry>(previous)? }
         let fingerprint = digest(input.body)
         if entry.key != key || entry.raw != fingerprint {
             let counts = terms(input.body, normalized)
@@ -165,9 +172,8 @@ pub fn observe_snapshot(root: str, day: str, policy: Policy, dates: rotefabrik.n
         if !materialize { continue }
         let names: Vec<str> = []
         for c in entry.counts { names.push(c.term.clone()) }
-        let note = std.json.decode<rotefabrik.notes.Note>(input.metadata)?
         report.current.push(Document {
-            path: input.path.clone(), day: cohort(note), terms: names,
+            path: input.path.clone(), day: cohort(input), terms: names,
             evidence: digest(std.json.encode(entry.counts))
         })
         for event in entry.logs {
