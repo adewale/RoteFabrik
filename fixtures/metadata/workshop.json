@@ -1,0 +1,54 @@
+[
+  {
+    "geist_id": "metadata_driven_discovery",
+    "text": "These notes have high lexical diversity but haven't been touched in months:\n- [[Archive 1]]\n- [[Archive 2]]\n\nThey might contain rich language and ideas that are gathering dust. Worth revisiting?",
+    "notes": [
+      "Archive 1",
+      "Archive 2"
+    ]
+  },
+  {
+    "geist_id": "question_generator",
+    "text": "What if you reframed [[Archive 2]] as a question: \"What if “Archive 2” is wrong?\"",
+    "notes": [
+      "Archive 2"
+    ]
+  },
+  {
+    "geist_id": "question_generator",
+    "text": "What if you reframed [[Archive 1]] as a question: \"When does “Archive 1” not apply?\"",
+    "notes": [
+      "Archive 1"
+    ]
+  },
+  {
+    "geist_id": "self_and_other",
+    "text": "These notes say 'I': [[Lamp]], [[Camera]]. These notes say 'we': [[Workshop]]. When do you think alone, and when do you think with others?",
+    "notes": [
+      "Lamp",
+      "Camera",
+      "Workshop"
+    ]
+  },
+  {
+    "geist_id": "structure_diversity_checker",
+    "text": "Your last 8 notes are structurally similar (8 are prose-heavy). \n\n[[Trip]] has a different structure (task-oriented). What if you tried that style again?",
+    "notes": [
+      "Trip"
+    ]
+  },
+  {
+    "geist_id": "stub_expander",
+    "text": "[[Switch]] has only 1 word, but 2 notes link to it. Is it a seed waiting to grow, or finished as it is?",
+    "notes": [
+      "Switch"
+    ]
+  },
+  {
+    "geist_id": "voice_absence",
+    "text": "None of your 20 notes use the future tense ('will', 'going to'). What is [[Camera]] anticipating that it doesn't say?",
+    "notes": [
+      "Camera"
+    ]
+  }
+]

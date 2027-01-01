@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+blood build --dev --frozen rotefabrik.metadata.main -o "$dir/metadata"
+check() {
+    "$dir/metadata" "$2" >"$dir/out.json"
+    jq -S . "$dir/out.json" >"$dir/actual"
+    jq -S . "fixtures/metadata/$1.json" >"$dir/reference"
+    diff -u "$dir/reference" "$dir/actual"
+}
+check mara fixtures/mara-01/input
+check workshop fixtures/metadata/input
+echo "Checked six metadata geists, two independent captures, including abstentions."

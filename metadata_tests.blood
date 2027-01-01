@@ -1,0 +1,50 @@
+namespace rotefabrik.metadata
+
+test "voice proportions omit URLs, code and slash compounds" {
+    let raw = "We won't go. I think my notes are mine. I/O `I shall` https://us.example/?next"
+    let v = analyze(raw)
+    assert v.words == 9 && v.singular == 3 && v.plural == 1
+    assert v.future && !v.question
+    assert analyze("I'm going to try.").future
+    assert !analyze("Today I am going home.").future
+}
+
+test "date-like titles, structure categories and Guiraud boundary" {
+    assert dated("2024-01-31 Meeting") && !dated("About 2024-01-31")
+    assert !rich("short",225)
+    let task = rotefabrik.notes.parse("Task.md","- [ ] one\n- [x] two\n- [X] three")?
+    let list = rotefabrik.notes.parse("List.md","- a\n- b\n- c\n- d\n- e\n- f")?
+    let code = rotefabrik.notes.parse("Code.md","```\na\n```\n```\nb\n```")?
+    let mixed = rotefabrik.notes.parse("Mixed.md","# A\n## B\n- a")?
+    assert structure(task[0]) == "task-oriented"
+    assert structure(list[0]) == "list-heavy"
+    assert structure(code[0]) == "code-heavy"
+    assert structure(mixed[0]) == "mixed"
+}
+
+test "all empty inputs abstain without an RNG draw" {
+    let notes: Vec<rotefabrik.notes.Note> = []
+    let g = rotefabrik.resolved.build(notes,[])
+    let day = std.time.parse_date("2024-01-31")?
+    let a = rotefabrik.rng.seeded(1)
+    let b = rotefabrik.rng.seeded(1)
+    for id in ids() { assert one(id,notes,g,day,mut a).is_empty() }
+    assert rotefabrik.rng.random(mut a) == rotefabrik.rng.random(mut b)
+}
+
+test "strict stub thresholds use eligible, deduplicated backlinks" {
+    let notes: Vec<rotefabrik.notes.Note> = []
+    for i in 0..5 {
+        let source = rotefabrik.notes.parse("S$i.md","[[A]] [[A]] [[B]]")?
+        notes.push(source[0].clone())
+    }
+    for name in ["A","B"] {
+        let target = rotefabrik.notes.parse("$name.md","Some text")?
+        target[0].words = if name == "A" { 99u64 } else { 100u64 }
+        notes.push(target[0].clone())
+    }
+    let r = rotefabrik.rng.seeded(5)
+    let all = stubs(notes,rotefabrik.resolved.build(notes,[]),mut r)
+    assert all.len() == 1 && all[0].text.contains("5 notes link") && all[0].notes[0] == "A"
+    assert stubs(notes,rotefabrik.resolved.build(notes,["S1.md"]),mut r).is_empty()
+}
