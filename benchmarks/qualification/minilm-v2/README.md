@@ -29,3 +29,18 @@ The [reopen test](../../corpora/terms/README.md#opening-the-populated-store-twic
 | Previous CLI, guarded at 9c83088 | `5a669f374e63a412fae3a1b0f349220d34ea6ad73bafb52695e32062c929c8df` |
 
 Both current CLIs passed the six small fixture comparisons, the two-day sequence and the additional [adversarial checks](../../../tools/check-adversarial). The first eight comparisons cover 112 ordered suggestions. The warm replay has another 15. The [cross-build test](../../../docs/encoder.md#checking-an-upgrade) matched 1,920 components bitwise across the three fresh databases. Replacing the portable executable with the previous encoder failed the bitwise comparison as expected. The upgrade changed all five cache signatures and preserved the earlier day's combined vectors.
+
+## Weekly observations
+
+The production temporal probe ran independently of the two CLI histories. Each of the first three profiles uses two lexical and twelve temporal or similarity calls per week. Across these profiles all 924 calls matched, including 1,565 ordered rows. The separate lexical profile uses a different policy and recorded reference.
+
+| Profile | Initial notes | Weeks | Matching calls | Matching ordered rows |
+| --- | ---: | ---: | ---: | ---: |
+| [Smoke](smoke.json) | 128 | 32 | 448/448 | 749/749 |
+| [Standard](standard.json) | 1,000 | 32 | 448/448 | 780/780 |
+| [Large semantic prefix](large-prefix.json) | 10,000 | 2 | 28/28 | 36/36 |
+| [Large lexical](large.json) | 10,000 | 32 | 64/64 | 165/165 |
+
+We verified each of the six replay summaries using [check-summary.cjs](../../corpora/check-summary.cjs). A successful empty call contributes one call and no rows. Only two large semantic weeks have independent expected output. No 32-week semantic or full-registry speed claim follows from these 10,000-note tests.
+
+Use [the corpus procedure](../../corpora/README.md#comparing-two-reference-revisions) with the live projection. The older archive still differs for the reasons [recorded separately](../README.md#when-reference-versions-disagree).
