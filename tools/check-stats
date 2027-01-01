@@ -1,0 +1,47 @@
+#!/bin/sh
+# Native and imported history, retained vectors and corrupt imports have
+# separate native tests in cli_stats_tests.blood. This tests CLI routing.
+set -eu
+cd "$(dirname "$0")/.."
+rf=${1:-"$PWD/build/rf"}
+peer=${2:-"$(dirname "$rf")/link_density_analyser"}
+peer=$(realpath -e "$peer")
+unset RF_MODEL
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+mkdir "$tmp/empty"
+for value in 0 36501; do
+    if "$rf" stats "$tmp/empty" --history "$value" >/dev/null 2>&1; then exit 1; fi
+done
+test ! -e "$tmp/empty/_rotefabrik"
+"$rf" stats "$tmp/empty" --json > "$tmp/blank"
+jq -e '.sources==0 and .notes==0 and .sessions.total==0 and .sessions.date_range==[]
+    and .sessions.recent_sessions==[] and .sessions.average_suggestions_per_session==0
+    and .coverage.history_days==30 and .geists.total_enabled==45 and .temporal==null' "$tmp/blank" >/dev/null
+
+v="$tmp/vault"
+cp -R fixtures/density/input "$v"
+"$rf" init "$v" >/dev/null
+"$rf" invoke "$v" --geist link_density_analyser --plugin "$peer" --no-filter --write --date 2024-01-31 >/dev/null
+"$rf" stats "$v" --date 2024-01-30 --json > "$tmp/before"
+jq -e '.sessions.total==0 and .coverage.native_journals==0' "$tmp/before" >/dev/null
+"$rf" stats "$v" --date 2024-02-01 --history 1 --json > "$tmp/after"
+jq -e '.sessions.total==1 and .sessions.total_suggestions==3 and .sessions.suggestion_sessions==1
+    and .sessions.average_suggestions_per_session==3 and .coverage.sessions_in_window==0
+    and .sessions.recent_sessions==[{"date":"2024-01-31","suggestions":3,"active_geists":1}]
+    and .coverage.native_journals==1 and .coverage.vector_sessions==0' "$tmp/after" >/dev/null
+"$rf" stats "$v" --date 2024-02-01 --history 2 -v > "$tmp/summary"
+grep -F 'Days  2    Sessions  1    Suggestions  3' "$tmp/summary" >/dev/null
+grep -F '2024-01-31    Suggestions  3    Active geists  1' "$tmp/summary" >/dev/null
+"$rf" stats "$v" --date 2024-02-01 --history 2 --verbose > "$tmp/verbose"
+cmp "$tmp/summary" "$tmp/verbose"
+echo 'Empty vault, dated history, saved suggestions and verbose stats passed.'
+if [ -n "${RF_IMPORT_MARA_DB:-}" ]; then
+    cp "$RF_IMPORT_MARA_DB" "$tmp/mara.db"
+    "$rf" import-history "$tmp/empty" --source "$tmp/mara.db" >/dev/null
+    "$rf" stats "$tmp/empty" --date 2024-01-31 --json > "$tmp/imported"
+    jq -e '.sessions.total==1 and .coverage.imported_sessions==1 and
+        .sessions.recent_sessions==[{"date":"2024-01-31","suggestions":5,"active_geists":3}]' "$tmp/imported" >/dev/null
+    cmp "$tmp/mara.db" "$RF_IMPORT_MARA_DB"
+    echo 'The copied Mara database yielded five suggestions from three geists.'
+fi
