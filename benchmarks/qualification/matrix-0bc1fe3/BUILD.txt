@@ -1,0 +1,5 @@
+RoteFabrik 0.0.1
+source 0bc1fe3db33fecfeb8f4e554c6ea4f317fc31e0b
+blood 0.0.30 (#b47e811c, store vintage #0a10e4f8)
+Debian clang version 19.1.7 (3+b1)
+Linux x86-64-v3 with guarded AVX-512 projections
