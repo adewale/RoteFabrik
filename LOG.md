@@ -240,3 +240,5 @@ RF-230 verification at the 82f9ae5 implementation, with report and two-day fixtu
 RF-240 claimed by coordinator from e026ecf on rf/240-spec. Own SPEC.md, PLAN.md, README.md, docs/search.md and docs/storage.md. Trace the released contract to the task graph, tests and comparison. Check in at first green example or 30 minutes.
 
 RF-240 in review at 01772c9. Independent reviewers are checking the product contract and the delivery plan against the code, reference fixtures, task graph and release evidence.
+
+RF-240 revised candidate f8acc0e. The plan review passed at 01772c9. The specification reviewer flagged how the boundary handles multiple visible notes and how reference outputs are captured. The two subsequent commits changed only SPEC.md. The reviewer verified both corrections at f8acc0e.
