@@ -7,6 +7,7 @@ Before assigning implementation work, ask one agent to answer **“What could th
 | If you're about to… | Start here |
 | --- | --- |
 | Divide the work | [Inventory the original](#1-collect-the-evidence-before-assigning-components), [freeze the reference](#2-freeze-an-independent-reference) and [assign independent roles](#3-give-the-swarm-independent-jobs) |
+| Replace or extract a library | [Trace its callers](#account-for-what-each-dependency-does) and [rehearse the change](#rehearse-replacing-one-dependency) |
 | Test a working port | [Exercise boundaries and sequences](#4-test-boundaries-and-sequences) and [replay real histories](#5-replay-real-histories) |
 | Investigate a near match | [Trace the first changed decision](#6-track-numerical-errors-to-decisions) |
 | Publish a speedup | [Compare equivalent work](#7-benchmark-equivalent-work), [test the benchmark](#8-test-the-benchmark) and [scope the claim](#9-decide-what-can-ship) |
@@ -36,21 +37,48 @@ Keep a table with a row per contract. Record exclusions before measuring. A miss
 
 ### Account for what each dependency does
 
-Ask the implementer to classify each dependency as retained, replaced, reimplemented or deliberately unsupported. Name the test that would catch a difference. Separate runtime code, data files and tools used to evaluate the port. Keep a [map of the callers, cached data and checks](docs/dependencies.md) so an agent can replace an implementation later without changing its callers’ behavior.
+Inventory operations, including the ones the original language gives you for free. A package count hides both the work you took on and the features you left out. For instance, we kept the trained model and vocabulary, implemented the CPU inference path in Blood and left GPU execution outside the port. Calling that “replaced PyTorch” would tell a future maintainer very little.
 
-| Responsibility | RoteFabrik decision | What to verify in your port |
+Give a reader this assignment before anyone moves a file.
+
+> Trace one operation from a user command to its implementation. Find every other caller, including tests, build scripts and recovery paths. Which callers use different defaults? What state survives a restart? Show one input that would expose a bad replacement. Name the license or notice that must travel with the code.
+
+Record each operation as retained, replaced, reimplemented or unsupported. Keep the [implementation map](docs/dependencies.md) beside the code. These are the kinds of answers we needed.
+
+| Assumption | What tracing the code revealed | Check before moving it |
 | --- | --- | --- |
-| Database | Use [bsqlite](docs/storage.md) with a separate schema and [history importer](docs/import.md) | Try the original schema, triggers, rollback, reopening and a duplicate import before promising in-place migration. |
-| Text and inference | Implement [tokenization](docs/tokenizer.md) and [inference](docs/encoder.md) in Blood. Reuse the trained weights and tokenizer data. | Compare token IDs, intermediate tensors and downstream choices. Record the origin and licence of any adapted code or constants. |
-| Extensions | Define a [compiled plugin protocol](docs/plugins.md) | Build a peer independently of the host SDK. Try a malformed response, timeout and retry. State which existing plugins need to be rewritten. |
+| Replacing the storage package switches databases | The [importer](src/history/import.blood) also opens the database directly and creates its own table. The target engine rejected a trigger in the source schema. | Try the real schema early. Test a [closed-copy import](docs/import.md), an identical retry and a conflicting day. Verify the source bytes. |
+| A passing recovery test covers the user command | The [disk probe](verification/lexical_probe.blood) tests resumable word-burst detection. The [generator](src/geists/burst/burst_geist.blood) calls the full search directly. | Label each result with its entry point. Show the path from the CLI before claiming a user can resume interrupted work. |
+| Moving the encoder only changes imports | The [compiler wrapper](tools/cc-avx512) and [instruction checks](tools/avx512.awk) match generated symbol names. A namespace change can break the accelerated build. | Search for the old name in build scripts. Run [the layout controls](tools/test-avx512) and verify the instructions in the resulting executable. |
+| A plugin SDK proves compatibility | Loading a Python module and talking to a [compiled peer](docs/plugins.md) have different contracts. | Build a peer independently of the SDK. Try a malformed reply, timeout and retry. List which extensions require a rewrite. |
 
-Test the riskiest dependency assumption early. Our database package accepted a reduced schema but rejected a trigger in the original schema. That result changed the migration plan. We now import selected history from a closed copy and leave the original database untouched.
+### Rehearse replacing one dependency
+
+Pick a small operation with a known answer. Give one agent the implementation, one the original fixture and one a deliberate mistake to inject. Keep the application’s policy in the caller.
+
+Our sampler illustrates why. A generator asking for all available items still draws a random permutation. Final selection keeps the input order when everything fits. When it needs a subset, final selection starts a fresh stream. Reusing the generator’s stream could return five perfectly valid suggestions in the wrong order.
+
+Try this example from the repository root with jq and the [pinned Blood toolchain](README.md#build). The first command recovers the five zero-based positions from a recorded session. The second runs the [sampler tests](src/session/rng_tests.blood), including the port’s selection for that date.
+
+```sh
+set -eu
+jq -e '
+  .filtered as $rows
+  | ($rows | length) == 25 and
+    ([.selected[] as $s | $rows | index($s)] == [3, 5, 12, 14, 0])
+' tests/fixtures/mara-01/expected.json
+blood test --frozen --engine vm --skip-tag native src/session/rng_tests.blood
+```
+
+Swap the first two selected rows in a disposable copy. The count and membership still agree, but the position check must fail. If you extract the sampler, move the bit-stream tests with it. Keep the dated session example in the application because it also tests how a date becomes a seed.
+
+For a stateful replacement, give the old and new implementations separate copies of the same data. Compare a fresh run, a warm repeat, one edit and a restart with data written by the old binary. A warm hit may skip the new code entirely. Verify which implementation ran and [which cache keys](docs/dependencies.md#persistent-keys) need a new version. Test rollback on a copy before letting the new writer touch user data.
 
 ## 2. Freeze an independent reference
 
 Record the source revision, actual executable, **installed** dependency versions, lockfile, model hashes, locale, time zone, file order, timestamps, initial database, seed, thread limits and CPU quota. For a launcher, check which checkout it imports.
 
-Ask each coding agent to read the guidance shipped with the installed toolchain and report which instructions affected the work. In this project the [task log](docs/project/LOG.md) records when we read the Blood 0.0.29 skill. Having a compiler installed tells you little about which guidance a worker followed.
+Ask each coding agent to read the guidance shipped with the installed toolchain and report which instructions affected the work. Our [task log](docs/project/LOG.md) records the earlier Blood 0.0.29 skill and the [workspace](workspace.blood) pins 0.0.30 for the release candidate. Recheck the guidance after an upgrade, even if the dependency names stay the same.
 
 Our [reference installation](benchmarks/qualification/large/reference-packages.txt) used CPU PyTorch 2.16.0, scikit-learn 1.10.0 and NumPy 2.6.0. Its [lockfile](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/uv.lock) specified 2.9.0, 1.7.2 and 2.3.4 respectively. We kept the installed baseline for continuity. If users deploy the locked versions, run that configuration separately and label both results.
 
@@ -79,6 +107,7 @@ Copy this assignment into each worker's context.
 Task ID and prerequisite commits
 Pinned reference, base commit, branch and isolated worktree
 Owned files, interfaces and forbidden changes
+Production callers, build hooks, persistent keys and notices to preserve
 Versioned toolchain and guidance to read
 Smallest failing example and expected result from the reference
 Commands to run, including one negative control
@@ -174,15 +203,17 @@ Preserve **both clocks**. A replay may be viewed on Monday, cover a session date
 
 Freeze the port's output **before** asking a newer reference for answers. Our [large lexical replay](benchmarks/qualification/README.md#when-reference-versions-disagree) matched only nine empty calls against an older archive. We recorded an ordered digest for each suggestion, independently reran the pinned original and matched all 64 calls and 165 suggestions. Treat an old result as evidence for the exact version that produced it. Keep the disagreement visible even after explaining it.
 
-Report the time span, unit and entry point for each replay. Our [six upstream histories](benchmarks/qualification/minilm-v3/README.md#replayed-upstream-histories) yielded 1,180 comparisons, including 48 read-backs of saved selections. At 10,000 starting notes the reference covered 32 weeks of lexical behaviour and only two weeks of semantic behaviour. The weekly checks used a probe that called production functions. The monthly checks used the CLI. Timing the CLI took a separate experiment.
-
 ### Make every profile identify the installed executable
 
-A full corpus pass once covered two programs. Four weekly profiles used a separate development driver built from production routines. Only the two monthly profiles exercised the CLI. Those results were useful for debugging. They did not qualify the shipped executable.
+An [earlier run](benchmarks/qualification/minilm-v3/README.md#replayed-upstream-histories) passed all six histories using two programs. Four weekly profiles used a development driver built from production routines. Only the two monthly profiles exercised the CLI. Those results could help debug the implementation, but they could not qualify the candidate executable.
 
-Extract the exact archive into a read-only directory, change working directories, check the archive and installed hashes, and pass an absolute path into every worker. Keep the generator separate. Record the executable hash in every [profile summary](benchmarks/corpora/check-summary.cjs) and [reject a mixture of builds](benchmarks/corpora/check-candidate.cjs). Recheck the peers and data files after the last test. If a test needs to break a grammar, change permissions only on its disposable copy.
+For the [licensed candidate](benchmarks/qualification/matrix-0bc1fe3/README.md#six-corpus-profiles), we ran all six profiles through one extracted CLI. The weekly tests use a benchmark-only command that shares one observation and random stream across generators. The monthly tests use normal previews and saved sessions. Keep these distinctions visible when reporting a perfect score.
 
-Our weekly tests now use the CLI’s opt-in temporal snapshot command, which shares one observation and random stream across generators. The monthly tests use normal previews and saved sessions. Keep those distinctions in the report. Of 1,180 comparisons, 48 check the saved session against both the write response and the same reference selection. Count those as additional round trips, separate from the other 1,132 checks.
+- **Breadth.** A week with 14 comparisons covered 13 generators. One ran in two history modes.
+- **Duration.** At 10,000 starting notes, the recorded answers cover 32 weeks of lexical behaviour and only two weeks of semantic behaviour.
+- **Independence.** Of 1,180 comparisons, 48 read back saved sessions against the write response and the same reference selection. Those checks can detect persistence bugs. They add no new reference selections.
+
+Extract the archive into a read-only directory, change working directories and pass an absolute executable path to every worker. Record the executable hash in every [profile summary](benchmarks/corpora/check-summary.cjs) and [reject a mixture of builds](benchmarks/corpora/check-candidate.cjs). Recheck the peers and data files afterwards. If a test needs to break a grammar, change permissions only on a disposable copy.
 
 ### Track the archive separately from the program
 
@@ -274,6 +305,8 @@ For a multi-stage system, collect a row for each component and a total at each s
 | Five selections, five repeats, 50 raw, 32 filtered and three isolated density results | 95 ordered observations per pair. Three repetitions yielded 285 matches on one workload. |
 | 10,000 paths, 7,599 assigned and 2,401 unassigned | Check every path, including the ones that no longer have an assignment. Counts alone can hide a swap. |
 
+At 10,000 notes, 24 generators produced output. Across [all five sizes on the candidate build](benchmarks/qualification/matrix-0bc1fe3/README.md#what-matched), 25 distinct generators produced output. Report both the denominator and the workload. Repeating a benchmark improves the timing evidence without necessarily exercising another branch.
+
 ### Keep the build fixed when measuring growth
 
 Our [4,096 and 5,001 timings](benchmarks/qualification/guarded/README.md) used one build and the [10,000 timings](benchmarks/qualification/large/README.md) used another. The individual comparisons are useful. A claim about how speedup changes with size requires retiming all sizes with the same executables, flags and measurement procedure. Rerunning correctness checks alone leaves that question open.
@@ -342,10 +375,21 @@ Ask a fresh reviewer to rerun the following checks from a clean checkout. Publis
 - [ ] Numerical bounds and downstream decisions pass. Every discovered discrepancy has a regression or a tracked owner.
 - [ ] Performance goals hold on equivalent work. Raw samples, environment, exclusions and observed ranges are available.
 - [ ] Native platform tests, real plugin contracts and migration checks passed for the support claims being made.
+- [ ] The extracted files match the intended source and manifest. The package includes the correct notices for the code and data it distributes.
 
 A useful release report names the exact revisions, what passed, what failed, what was skipped and why. Count tasks separately from tested behaviours. A completed implementation list cannot answer whether users can safely switch.
 
 For example, our [platform checks](docs/portability.md) exercised AArch64 under emulation. They leave native ARM performance and recovery open. An [independently built peer](benchmarks/portability/README.md) demonstrated specific extension contracts. A third-party plugin needs its own compatibility test.
+
+### Separate runtime requirements from verification requirements
+
+Our [Linux candidate](docs/release-0.0.1.md) requires x86-64-v3 and glibc 2.38 or newer. The [three-way encoder check](benchmarks/qualification/check-encoder-builds) also needs AVX-512 to exercise the optional acceleration path. A machine can run the application yet be unable to verify every build mode. Record the minimum runtime, the hardware used for each check and the configuration used for each published timing.
+
+### Verify what users can download
+
+Before publishing, have an agent compare the actual archive with a digest kept outside it. Check the source revision, file inventory, permissions, linked libraries and notices. Include adapted code, copied tables and assets in the review. A library can disappear from the package manifest while its code or data still ships. [Our distribution review](docs/release-0.0.1.md#distribution-review) lists the notices we kept and the model files users obtain separately.
+
+After publication, give another agent the public release URL and the approved revision and digest. Ask them to resolve the remote tag, download the asset to a clean directory, verify it against the approved digest and run the documented first command. Record publication as pending until someone verifies the remote result. A local tag and a successful build establish neither the public tag target nor the bytes users receive.
 
 Ask the reviewer for a conclusion another team could reproduce.
 
