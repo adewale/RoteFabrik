@@ -1,0 +1,233 @@
+namespace rotefabrik.network
+
+// Source contracts and prompt text from GeistFabrik, tests/fixtures/GEISTFABRIK-LICENSE.
+pub fn ids() -> Vec<str> {
+    ["bridge_builder","concept_cluster","density_inversion","hidden_hub","orphan_connector"]
+}
+
+fn sample(pool: Vec<u64>, count: u64, mut rng: rotefabrik.rng.Rng) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for i in rotefabrik.rng.sample(mut rng, pool.len(), count) { out.push(pool[i]) }
+    out
+}
+
+fn pick(items: Vec<rotefabrik.sdk.Suggestion>, count: u64, mut rng: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> {
+    let out: Vec<rotefabrik.sdk.Suggestion> = []
+    for i in rotefabrik.rng.sample(mut rng, items.len(), count) { out.push(items[i].clone()) }
+    out
+}
+
+fn adjacent(g: rotefabrik.resolved.Graph, i: u64) -> Vec<u64> {
+    rotefabrik.graph_neighbours(g.outgoing[i], g.incoming[i])
+}
+
+fn linked(g: rotefabrik.resolved.Graph, a: u64, b: u64) -> bool {
+    g.outgoing[a].contains(b) || g.incoming[a].contains(b)
+}
+
+fn labels(ns: Vec<rotefabrik.notes.Note>, group: Vec<u64>) -> Vec<str> {
+    let out: Vec<str> = []
+    for i in group { out.push(ns[i].link_text.clone()) }
+    out
+}
+
+fn links(refs: Vec<str>, start: u64, sep: str) -> str {
+    let out: Vec<str> = []
+    for i in start..refs.len() { out.push("[[${refs[i]}]]") }
+    std.text.join(out, sep)
+}
+
+fn emit(id: str, text: str, names: Vec<str>) -> rotefabrik.sdk.Suggestion {
+    rotefabrik.sdk.Suggestion { geist_id: id.clone(), text: text.clone(), notes: names.clone() }
+}
+
+fn neighbours(idx: rotefabrik.semantic.Index, g: rotefabrik.resolved.Graph, i: u64, count: u64)
+    -> Vec<rotefabrik.semantic.Hit> fails { rotefabrik.semantic.InvalidVector } {
+    let out: Vec<rotefabrik.semantic.Hit> = []
+    let n = g.outgoing.len()
+    // At most n - eligible.len() rows can be filtered away. Rank once.
+    for h in idx.nearest(i, std.num.min(n, count + n - g.eligible.len()))? {
+        if g.eligible.contains(h.index) {
+            out.push(h)
+            if out.len() == count { break }
+        }
+    }
+    out
+}
+
+fn mean(idx: rotefabrik.semantic.Index, group: Vec<u64>) -> f64 fails { rotefabrik.semantic.InvalidVector } {
+    let sum = 0.0f64
+    let pairs = 0u64
+    for i in 0..group.len() {
+        for j in i+1..group.len() { sum += std.num.max(0.0f64, idx.score(group[i],group[j])?); pairs += 1 }
+    }
+    if pairs > 0 { sum / pairs.to_f64() } else { 0.0 }
+}
+
+fn bridges(ns: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, idx: rotefabrik.semantic.Index,
+    mut rng: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> fails { rotefabrik.semantic.InvalidVector } {
+    let seen: Set<str> = Set.new()
+    let out: Vec<rotefabrik.sdk.Suggestion> = []
+    for k in 0..std.num.min(g.hubs.len(),10u64) {
+        let a = g.hubs[k]
+        let around = adjacent(g,a)
+        for hit in neighbours(idx,g,a,10)? {
+            let b = hit.index
+            if hit.score <= 0.65 || linked(g,a,b) { continue }
+            let shared = false
+            for c in adjacent(g,b) { if around.contains(c) { shared = true; break } }
+            if shared || !seen.insert(if a < b { "$a/$b" } else { "$b/$a" }) { continue }
+            let names = labels(ns, [a,b])
+            let list: Vec<str> = []
+            for i in sample(g.incoming[a], 2, mut rng) {
+                list.push("[[${ns[i].link_text}]]")
+                names.push(ns[i].link_text.clone())
+            }
+            let more = g.incoming[a].len() - list.len()
+            if more > 0 { list.push(if more == 1 { "1 other note" } else { "$more other notes" }) }
+            let phrase = if list.len() == 1 { "${list[0]} links to" } else if list.len() == 2 {
+                "${list[0]} and ${list[1]} link to"
+            } else { "${list[0]}, ${list[1]} and ${list[2]} link to" }
+            let text = "What if [[${names[0]}]] and [[${names[1]}]] were connected? They're semantically similar but in different parts of your vault: $phrase [[${names[0]}]], but no link joins [[${names[1]}]] to it or to any note linked with it. A link might bridge important concepts."
+            out.push(emit("bridge_builder", text, names))
+        }
+    }
+    pick(out, 3, mut rng)
+}
+
+fn orphan(ns: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, idx: rotefabrik.semantic.Index,
+    mut rng: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> fails { rotefabrik.semantic.InvalidVector } {
+    let out: Vec<rotefabrik.sdk.Suggestion> = []
+    let long: Vec<u64> = []
+    for i in g.orphans { if ns[i].words > 1500 { long.push(i) } }
+    let chosen = sample(long, 1, mut rng)
+    let recent: Vec<u64> = []
+    for k in 0..std.num.min(g.orphans.len(),10u64) {
+        if !chosen.contains(g.orphans[k]) { recent.push(g.orphans[k]) }
+    }
+    let questions = ["Where does it fit in your thinking?", "What question does it answer?", "What would connect it to your other work?"]
+    for pass in 0..2 {
+        let pool = if pass == 0 { chosen.clone() } else { sample(recent, 1, mut rng) }
+        for i in pool {
+            let names: Vec<str> = [ns[i].link_text.clone()]
+            for hit in neighbours(idx,g,i,2)? { names.push(ns[hit.index].link_text.clone()) }
+            let targets = links(names,1," or ")
+            let which = if names.len() == 2 { "the note" } else { "the notes" }
+            let phrase = "$targets, $which closest to it in meaning"
+            let text = if pass == 0 {
+                let target = if names.len() == 1 { "link it into the rest of your vault" } else { "link it to $phrase" }
+                "[[${names[0]}]] runs to ${ns[i].words} words with no links in or out. Could you split it into smaller notes, or $target?"
+            } else {
+                let question = questions[rotefabrik.rng.sample(mut rng,3,1)[0]]
+                let tail = if names.len() > 1 { " Could it link to $phrase?" } else { "" }
+                "[[${names[0]}]] has no links in or out. $question$tail"
+            }
+            out.push(emit("orphan_connector", text, names))
+        }
+    }
+    out
+}
+
+fn concepts(ns: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, idx: rotefabrik.semantic.Index,
+    mut rng: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> fails { rotefabrik.semantic.InvalidVector } {
+    if g.eligible.len() < 5 { return [] }
+    let seen: Set<str> = Set.new()
+    let groups: Vec<Vec<u64>> = []
+    for a in sample(g.eligible, 5, mut rng) {
+        let members: Vec<u64> = [a]
+        for h in neighbours(idx,g,a,3)? { members.push(h.index) }
+        if members.len() != 4 { continue }
+        let sorted = members.clone()
+        sorted.sort()
+        let key = std.json.encode(sorted)
+        if !seen.contains(key) && mean(idx,members)? > 0.65 {
+            let _ = seen.insert(key)
+            groups.push(members)
+        }
+    }
+    let closers = ["Could they be organised under a shared theme?", "What's the common thread?",
+        "What do they share?", "What pattern emerges?"]
+    let out: Vec<rotefabrik.sdk.Suggestion> = []
+    for k in rotefabrik.rng.sample(mut rng,groups.len(),2) {
+        let members = groups[k]
+        let connected = false
+        for a in members {
+            for b in members { if linked(g,a,b) { connected = true } }
+        }
+        let names = labels(ns,members)
+        let list = links(names,0,", ")
+        let body = if connected {
+            let closer = closers[rotefabrik.rng.sample(mut rng,4,1)[0]]
+            "These notes are tightly related: $list. $closer"
+        } else {
+            "These notes are tightly related, but none of them links to another: $list. What's the theme you haven't named yet?"
+        }
+        out.push(emit("concept_cluster","What if you named the cluster around [[${names[0]}]]? $body", names))
+    }
+    out
+}
+
+fn hidden(ns: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, idx: rotefabrik.semantic.Index,
+    mut rng: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> fails { rotefabrik.semantic.InvalidVector } {
+    if g.eligible.len() < 20 { return [] }
+    let out: Vec<rotefabrik.sdk.Suggestion> = []
+    for i in sample(g.eligible,50,mut rng) {
+        let degree = adjacent(g,i).len()
+        if degree >= 5 { continue }
+        let near: Vec<u64> = []
+        let high = 0u64
+        for h in neighbours(idx,g,i,30)? {
+            if near.len() < 10 { near.push(h.index) }
+            if h.score > 0.65 { high += 1 }
+        }
+        if high <= 10 { continue }
+        let names: Vec<str> = [ns[i].link_text.clone()]
+        for j in sample(near,3,mut rng) { names.push(ns[j].link_text.clone()) }
+        let list = links(names,1,", ")
+        let related = if high == 30 { "at least 30" } else { "$high" }
+        let desc = if degree == 0 { "isn't linked to any notes" } else if degree == 1 { "is linked to only 1 note" }
+            else { "is linked to only $degree notes" }
+        let text = "[[${names[0]}]] is semantically related to $related notes (including $list) but $desc. Hidden hub? Maybe it's a concept that connects things implicitly."
+        out.push(emit("hidden_hub",text,names))
+    }
+    pick(out,3,mut rng)
+}
+
+fn inversion(ns: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, idx: rotefabrik.semantic.Index,
+    mut rng: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> fails { rotefabrik.semantic.InvalidVector } {
+    if g.eligible.len() < 20 { return [] }
+    let out: Vec<rotefabrik.sdk.Suggestion> = []
+    for i in sample(g.eligible,30,mut rng) {
+        let near = adjacent(g,i)
+        if near.len() < 3 { continue }
+        let members: Set<u64> = Set.new()
+        for a in near { let _ = members.insert(a) }
+        let edges = 0u64
+        for a in near {
+            for b in adjacent(g,a) { if members.contains(b) { edges += 1 } }
+        }
+        let ratio = edges.to_f64() / (near.len() * (near.len()-1)).to_f64()
+        let end = if ratio > 0.6 && mean(idx,near)? < 0.3 {
+            "tightly linked to each other but semantically scattered. Is there a coherent topic here, or is this just organizational linking?"
+        } else if ratio < 0.3 && mean(idx,near)? > 0.6 {
+            "semantically similar but few of them link to each other. Missing connections in a coherent cluster?"
+        } else { continue }
+        let names: Vec<str> = [ns[i].link_text.clone()]
+        for j in sample(near,3,mut rng) { names.push(ns[j].link_text.clone()) }
+        let list = links(names,1,", ")
+        out.push(emit("density_inversion", "[[${names[0]}]]'s neighbours ($list) are $end",names))
+    }
+    pick(out,2,mut rng)
+}
+
+pub fn one(id: str, notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
+    index: rotefabrik.semantic.Index, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> fails { rotefabrik.semantic.InvalidVector } {
+    if id == "hidden_hub" { return hidden(notes, graph, index, mut stream)? }
+    if id == "concept_cluster" { return concepts(notes, graph, index, mut stream)? }
+    if id == "orphan_connector" { return orphan(notes, graph, index, mut stream)? }
+    if id == "bridge_builder" { return bridges(notes, graph, index, mut stream)? }
+    if id == "density_inversion" { return inversion(notes, graph, index, mut stream)? }
+    []
+}

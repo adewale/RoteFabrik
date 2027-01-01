@@ -5,13 +5,13 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-mkdir -p "$tmp"/{benchmarks/qualification,tools,fixtures/grammars}
+mkdir -p "$tmp"/{benchmarks/qualification,tools,tests/fixtures/grammars}
 cp benchmarks/qualification/paired "$tmp/benchmarks/qualification/"
 cp -R benchmarks/scale "$tmp/benchmarks/"
-mkdir "$tmp/fixtures/invocations"
-cp fixtures/invocations/ids "$tmp/fixtures/invocations/"
+mkdir "$tmp/tests/fixtures/invocations"
+cp tests/fixtures/invocations/ids "$tmp/tests/fixtures/invocations/"
 cd "$tmp"
-export RF_MODEL="$tmp/fixtures"
+export RF_MODEL="$tmp/tests/fixtures"
 export GF_CHECKOUT="$tmp/ref"
 git init -q "$GF_CHECKOUT"
 mkdir "$GF_CHECKOUT/src"
@@ -20,7 +20,7 @@ git -C "$GF_CHECKOUT" add src
 git -C "$GF_CHECKOUT" -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm "Reference"
 export RF_CPUS
 RF_CPUS=$(awk '/^Cpus_allowed_list:/ {print $2}' /proc/self/status)
-touch fixtures/{gf,rf,link_density_analyser,grammars/example.yaml,model.safetensors,tokenizer.json}
+touch tests/fixtures/{gf,rf,link_density_analyser,grammars/example.yaml,model.safetensors,tokenizer.json}
 
 cat >tools/scale-run <<'SH'
 #!/usr/bin/env bash
@@ -87,7 +87,7 @@ check() {
     shift 3
     export FAULT="$scenario" RUNS="$tmp/$scenario.calls"
     : >"$RUNS"
-    benchmarks/qualification/paired "$@" fixtures/gf fixtures/rf "$scenario" >"$scenario.log" 2>&1 || status=$?
+    benchmarks/qualification/paired "$@" tests/fixtures/gf tests/fixtures/rf "$scenario" >"$scenario.log" 2>&1 || status=$?
     if [[ $status != "$expected" || $(wc -l <"$RUNS") -ne $runs ]]; then
         echo "$scenario expected exit $expected after $runs launches, got $status after $(wc -l <"$RUNS")" >&2
         tail -10 "$scenario.log" >&2

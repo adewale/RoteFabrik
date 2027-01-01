@@ -47,7 +47,7 @@ The primary run measured all reference samples first and then all port samples. 
 
 ## Compatibility
 
-All 45 enabled geist IDs match in registry order. The six independent [reference sessions](../fixtures/invocations/README.md) returned **81 of 81 matching suggestions**. The comparison checks each geist ID, exact wording, ordering and ordered note references. Every repeated default invocation also matched, another 15 of 15 suggestions. No preview changed the Markdown inputs or created journal entries.
+All 45 enabled geist IDs match in registry order. The six independent [reference sessions](../tests/fixtures/invocations/README.md) returned **81 of 81 matching suggestions**. The comparison checks each geist ID, exact wording, ordering and ordered note references. Every repeated default invocation also matched, another 15 of 15 suggestions. No preview changed the Markdown inputs or created journal entries.
 
 Note, link and tag counts agree between the reference SQLite tables and rf stats. Links count parsed occurrences, including links that do not resolve to eligible notes. The graph column counts distinct directed edges in RoteFabrik.
 
@@ -58,7 +58,7 @@ Note, link and tag counts agree between the reference SQLite tables and rf stats
 | Mara | 21 | 18 | 20 | 18 | 25 | 5 | 0 |
 | Total | 40 | 78 | 27 | 28 | 66 | 15 | 0 |
 
-A separate [two-day run](../fixtures/history/README.md) matched 21 of 21 full prompts saved on January 31 and 10 of 10 on February 1 after novelty filtering. This brings the total to **112 of 112 ordered output rows** across eight recorded comparisons. Some rows recur across modes. Warm replays are additional checks.
+A separate [two-day run](../tests/fixtures/history/README.md) matched 21 of 21 full prompts saved on January 31 and 10 of 10 on February 1 after novelty filtering. This brings the total to **112 of 112 ordered output rows** across eight recorded comparisons. Some rows recur across modes. Warm replays are additional checks.
 
 The inputs are small, redistributable samples. An empty result from an individual geist is legitimate. Whole sessions alone cannot establish the non-empty behaviour of all 45 geists. Separate fixtures exercise sparse and clustered populations, seasonal groups, historical rewrites, several calendar dates and abstention.
 

@@ -2,4 +2,4 @@
 set -eu
 cd "$(dirname "$0")/.."
 export BLOOD_OFFLINE=1
-blood test --frozen --engine native sync_tests.blood storage/sync_tests.blood
+blood test --frozen --engine native src/vault/sync_tests.blood storage/src/index/sync_tests.blood

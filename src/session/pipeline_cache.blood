@@ -1,0 +1,45 @@
+namespace rotefabrik.filter
+
+fn fresh(valid: Vec<rotefabrik.sdk.Suggestion>, past: Vec<str>) -> Vec<rotefabrik.sdk.Suggestion> {
+    let previous: Set<str> = Set.new()
+    for s in past { let _ = previous.insert(s.clone()) }
+    let rows: Vec<rotefabrik.sdk.Suggestion> = []
+    for row in valid { if !previous.contains(row.text) { rows.push(row.clone()) } }
+    rows
+}
+
+fn embeddings(directory: str, model: str, texts: Vec<str>, candidates: u64)
+    -> Vec<Vec<f32>> needs { std.tasks.Tasks, std.sys.Fs }
+    fails { std.sys.IoError, bsqlite.Error, std.Malformed, std.json.Bad, std.NotFound,
+            rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer,
+            rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector } {
+    if candidates == 0 { return [] }
+    let cache = storage.Store.open(directory)?
+    defer storage.Store.close(move cache)
+    let old = cache.prompt_cache()?
+    let pooled = Vec.filled<Vec<f32>>(texts.len(),[])
+    let missing: Vec<str> = []
+    let positions: Vec<u64> = []
+    let keys: Vec<str> = []
+    for i in 0..texts.len() {
+        let key = rotefabrik.semantic.signature(texts[i])
+        if old.get_view(key) is .Some(hit) { pooled[i] = rotefabrik.semantic.unpack(hit.view_of())? }
+        else { missing.push(texts[i].clone()); positions.push(i) }
+        keys.push(move key)
+    }
+    if !missing.is_empty() {
+        let weights = rotefabrik.minilm.load_weights(std.path.join(model, "model.safetensors"))?
+        let tok = rotefabrik.wordpiece.load_tokenizer(std.path.join(model, "tokenizer.json"))?
+        let encoded = rotefabrik.encoder.encode_batch_parallel(weights, tok, missing)?
+        for j in 0..positions.len() { pooled[positions[j]] = encoded[j].clone() }
+    }
+    let n = std.num.min(1000u64,candidates)
+    let dirty = old.len() != n
+    for i in 0..n { if old.get_view(keys[i]) is .None { dirty = true; break } }
+    if dirty {
+        let next: Map<str,Vec<u8>> = Map.new()
+        for i in 0..n { let _ = next.insert(keys[i].clone(),rotefabrik.semantic.pack(pooled[i])) }
+        cache.cache_prompts(next)?
+    }
+    pooled
+}

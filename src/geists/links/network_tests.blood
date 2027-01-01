@@ -1,0 +1,51 @@
+namespace rotefabrik.network
+
+@tag("native")
+test "Mara semantic and graph prompts preserve order, evidence and abstention" {
+    provide { std.sys.Host } {
+        let ns = rotefabrik.notes.read("tests/fixtures/mara-01/input")?
+        let vectors: Vec<Vec<f32>> = []
+        for i in 0..ns.len() {
+            if ns[i].modified.is_empty() { ns[i].modified = "2024-01-31" }
+            let raw = std.sys.Fs.read_regular_bounded("tests/fixtures/embeddings/$i.f32", 1536)?
+            vectors.push(rotefabrik.semantic.unpack(raw)?)
+        }
+        let g = rotefabrik.resolved.build(ns, [])
+        let idx = rotefabrik.semantic.prepare(vectors)?
+        let rng = rotefabrik.rng.seeded(20240131)
+        let actual: Vec<rotefabrik.sdk.Suggestion> = []
+        for id in ids() {
+            for item in one(id, ns, g, idx, mut rng)? { actual.push(item.clone()) }
+        }
+        let expected = std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(std.sys.Fs.read_text("tests/fixtures/network/expected.json")?)?
+        assert actual == expected
+    }
+}
+
+test "equal-direction seeds expose hidden hubs without ever citing the excluded source" {
+    let ns: Vec<rotefabrik.notes.Note> = []
+    let vectors: Vec<Vec<f32>> = []
+    for i in 0..21 {
+        let path = if i == 0 { "Templates/Hidden.md" } else { "Note$i.md" }
+        let batch = rotefabrik.notes.parse(path, "Topic")?
+        ns.push(batch[0].clone())
+        vectors.push([1.0,0.0])
+    }
+    let g = rotefabrik.resolved.build(ns, [])
+    let idx = rotefabrik.semantic.prepare(vectors)?
+    let rng = rotefabrik.rng.seeded(42)
+    let found = hidden(ns,g,idx,mut rng)?
+    assert found.len() == 3
+    for row in found {
+        assert row.notes.len() == 4 && row.text.contains("related to 19 notes")
+        assert !row.notes.contains("Hidden")
+    }
+    let clusters = concepts(ns,g,idx,mut rng)?
+    assert !clusters.is_empty() && clusters[0].text.contains("none of them links")
+}
+
+test "negative cosine pairs contribute zero to mean comparisons" {
+    let vectors: Vec<Vec<f32>> = [[1.0,0.0],[1.0,0.0],[-1.0,0.0]]
+    let index = rotefabrik.semantic.prepare(vectors)?
+    assert mean(index,[0,1,2])? == 1.0f64 / 3.0f64
+}

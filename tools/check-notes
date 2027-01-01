@@ -3,8 +3,8 @@ set -eu
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -f "$tmp/raw" "$tmp/want" "$tmp/got"; rmdir "$tmp"' EXIT
-blood run rotefabrik.notes.main -- fixtures/mara-01/input > "$tmp/raw"
+blood run rotefabrik.notes.main -- tests/fixtures/mara-01/input > "$tmp/raw"
 jq -S 'map({path,title,tags,links})' "$tmp/raw" > "$tmp/got"
-jq -S . fixtures/parsed/mara-01.json > "$tmp/want"
+jq -S . tests/fixtures/parsed/mara-01.json > "$tmp/want"
 diff -u "$tmp/want" "$tmp/got"
 echo "Matched all 21 ordered note records against GeistFabrik ca5ffd2."

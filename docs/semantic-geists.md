@@ -12,4 +12,4 @@ These three compiled built-ins return ordinary SDK suggestions. Call `rotefabrik
 tools/check-semantic-geists /path/to/all-MiniLM-L6-v2
 ```
 
-This checks complete ordered suggestion objects against [recorded reference replies](../fixtures/semantic-geists/README.md), including pipe aliases, line breaks, punctuation and evidence order. Every run starts from disposable copies and uses the local pinned model. The ordinary native test can check Mara surprisal from captured semantic vectors without model files. The generated property compares one-neighbour surprisal with exhaustive cosine maxima.
+This checks complete ordered suggestion objects against [recorded reference replies](../tests/fixtures/semantic-geists/README.md), including pipe aliases, line breaks, punctuation and evidence order. Every run starts from disposable copies and uses the local pinned model. The ordinary native test can check Mara surprisal from captured semantic vectors without model files. The generated property compares one-neighbour surprisal with exhaustive cosine maxima.

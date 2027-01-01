@@ -6,10 +6,10 @@ trap 'rm -rf "$d"' EXIT
 blood build --dev --frozen rotefabrik.density_plugin.main -o "$d/plugin"
 blood build --dev --frozen rotefabrik.density_probe.main -o "$d/host"
 for vault in density mara-01; do
-    "$d/host" "$d/plugin" "fixtures/$vault/input" > "$d/actual"
+    "$d/host" "$d/plugin" "tests/fixtures/$vault/input" > "$d/actual"
     jq -S . "$d/actual" > "$d/got"
     if [ "$vault" = density ]; then
-        jq -S . fixtures/density/expected.json > "$d/want"
+        jq -S . tests/fixtures/density/expected.json > "$d/want"
     else
         echo '[]' > "$d/want"
     fi

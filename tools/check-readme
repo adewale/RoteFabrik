@@ -11,7 +11,7 @@ export TZ=UTC TMPDIR="$work" BLOOD_OFFLINE=1
 unset RF_MODEL RF_AUDIT_GEISTS RF_OBSERVED_DAY
 mkdir "$work/build"
 ln -s "$program" "$work/build/rf"
-ln -s "$PWD/fixtures" "$work/fixtures"
+ln -s "$PWD/tests" "$work/tests"
 awk -v dir="$work/" '
     /^## Try it$/ { active=1; next }
     /^## / { active=0 }
@@ -29,7 +29,7 @@ awk -v dir="$work/" '
     test "$(grep -c '^## ' session)" = 5
 )
 sed -n -e 's/^> //p' -e 's/^>$//p' README.md >"$work/readme"
-jq -r '.[0].text' fixtures/density/expected.json |cmp - "$work/readme"
+jq -r '.[0].text' tests/fixtures/density/expected.json |cmp - "$work/readme"
 sed -n '/^## link_density_analyser$/,/^_Notes: /p' "$work/demo" |awk '/^## / {if (++n>1) exit; next} /^_Notes:/ {exit} {print}' |cmp - "$work/readme"
 node <<'JS'
 const fs = require('node:fs'), assert = require('node:assert/strict')

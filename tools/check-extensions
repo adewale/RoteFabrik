@@ -5,7 +5,7 @@ dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 # Compare every ordered ID, question and note. The unmodified CLI receipt also
 # includes a human-readable date banner and summary count.
-grep -E '^## |^_Notes:|^.*\[\[' fixtures/tracery/session.txt >"$dir/reference"
+grep -E '^## |^_Notes:|^.*\[\[' tests/fixtures/tracery/session.txt >"$dir/reference"
 blood build --dev --frozen rotefabrik.tracery.main -o "$dir/driver"
 "$dir/driver" >"$dir/native.json"
 render() {
@@ -15,7 +15,7 @@ jq -er 'if length != 6 then error("missing suggestions") else
 }
 render "$dir/native.json" >"$dir/native"
 diff -u "$dir/reference" "$dir/native"
-grep -E '^## |^_Notes:|^.*\[\[' fixtures/tracery/reverse.txt >"$dir/reversed"
+grep -E '^## |^_Notes:|^.*\[\[' tests/fixtures/tracery/reverse.txt >"$dir/reversed"
 "$dir/driver" reverse >"$dir/reverse.json"
 render "$dir/reverse.json" >"$dir/reverse"
 diff -u "$dir/reversed" "$dir/reverse"

@@ -7,7 +7,7 @@ export TZ=UTC BLOOD_OFFLINE=1
 rf=${1:-"$PWD/build/rf"}
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
-gold=fixtures/invocations
+gold=tests/fixtures/invocations
 (cd "$gold" && sha256sum --check --quiet SHA256SUMS)
 "$rf" list > "$dir/ids"
 diff -u "$gold/ids" "$dir/ids"
@@ -29,6 +29,6 @@ for sample in density kepano mara-01; do
     "$rf" invoke "$v" --date 2024-01-31 --explain > "$dir/counts"
     jq -e --slurpfile raw "$gold/$sample-raw.json" --slurpfile final "$gold/$sample-default.json" \
         '.raw == ($raw[0]|length) and .selected == ($final[0]|length)' "$dir/counts" >/dev/null
-    diff -r -x _rotefabrik "fixtures/$sample/input" "$v"
+    diff -r -x _rotefabrik "tests/fixtures/$sample/input" "$v"
     test ! -e "$v/geist journal"
 done

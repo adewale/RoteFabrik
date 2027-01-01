@@ -1,0 +1,89 @@
+namespace rotefabrik.semantic_geists
+
+test "surprisal compares the unit centroid and leaves tiny populations empty" {
+    let idx = rotefabrik.semantic.prepare([[0.0, 7.0], [2.0, 0.0], [3.0, 0.0], [-4.0, 0.0]])?
+    assert idx.surprisal(4)?.is_empty()
+    assert idx.surprisal(0)?.is_empty()
+    let first = idx.surprisal(1)?
+    assert first[1] == 0.0 && first[2] == 0.0 && first[0] == 1.0
+    let all = idx.surprisal(3)?
+    assert all[3] > 1.89 && all[3] < 1.90
+    assert all[1] == 1.0
+    let zero = rotefabrik.semantic.prepare([[1.0], [-1.0], [0.0]])?
+    assert zero.surprisal(2)?[2] == 1.0
+}
+
+test "voice count excludes code, URLs and slash compounds and keeps internal apostrophes" {
+    assert count_words("won't and/or I/O rain `hello` https://a.co.uk www.site.com") == 2
+    assert count_words("Hello there\n  ~~~lang\nfoo bar baz\n  ~~~\nclouds") == 3
+    assert count_words("Hello\n```\nthere you are") == 4
+    assert count_words("Hello `there you are") == 4
+    assert count_words("雨雲 18 février") == 3
+}
+
+test "attention requires a strict threshold and two available neighbour sides" {
+    let a = rotefabrik.notes.parse("a.md", "First")?
+    let b = rotefabrik.notes.parse("b.md", "Second")?
+    let c = rotefabrik.notes.parse("c.md", "Third")?
+    let notes: Vec<rotefabrik.notes.Note> = [a[0].clone(), b[0].clone(), c[0].clone()]
+    let changes: Map<str, rotefabrik.clusters.Change> = Map.new()
+    let stream = rotefabrik.rng.seeded(1)
+    for value in [0.6f64, std.f64.next_up(0.6)] {
+        let _ = changes.insert("a.md", rotefabrik.clusters.Change {
+            day: "2024-01-31", churn: value, drift: 0.0, departed: ["b.md"], arrived: ["c.md"]
+        })
+        let answer = shifts(notes, changes, mut stream)
+        assert answer.is_empty() == (value == 0.6)
+    }
+    let _ = notes.pop()?
+    assert shifts(notes, changes, mut stream).is_empty()
+}
+
+test "one-neighbour surprisal is one minus the closest cosine" (seed: u64, mut t: std.Tape) {
+    let n = 2 + t.pick(6)
+    let v: Vec<Vec<f32>> = []
+    for _ in 0..n { v.push([t.pick(5).to_f32() - 2.0, t.pick(5).to_f32() - 2.0]) }
+    let index = rotefabrik.semantic.prepare(v)?
+    let scores = index.surprisal(1)?
+    for i in 0..n {
+        let highest = -1.0f64
+        for j in 0..n {
+            if j != i { highest = std.num.max(highest, index.score(i, j)?) }
+        }
+        assert std.f64.abs(scores[i] - (1.0 - highest)) < 1e-14f64
+        assert scores[i] >= 0.0 && scores[i] <= 2.0
+    }
+}
+
+@tag("native")
+test "Mara surprisal selects the independently recorded note and closing question" {
+    provide { std.sys.SystemFs } {
+        let notes = rotefabrik.notes.read("tests/fixtures/mara-01/input")?
+        let graph = rotefabrik.resolved.build(notes, [])
+        let day = std.time.parse_date("2024-02-01")?
+        let vectors: Vec<Vec<f32>> = []
+        for i in 0..notes.len() {
+            let raw = std.sys.Fs.read_regular_bounded("tests/fixtures/embeddings/$i.f32", 1536)?
+            vectors.push(rotefabrik.semantic.combine(rotefabrik.semantic.unpack(raw)?, day, day)?)
+        }
+        let stream = rotefabrik.rng.seeded(20240201)
+        let got = surprise(notes, vectors, graph.eligible, mut stream)?
+        let raw = std.sys.Fs.read_text("tests/fixtures/semantic-geists/surprisal.json")?
+        assert got == std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(raw)?
+    }
+}
+
+test "restricting surprisal queries retains every possible neighbour" {
+    let index = rotefabrik.semantic.prepare([[1.0,0.0],[1.0,0.0],[0.0,1.0],[-1.0,0.0],[0.0,0.0]])?
+    let keys: Vec<u64> = [3,0,3,4]
+    for k in 0..=5u64 {
+        let subset = index.surprisal(k, .Some(keys.clone()))?
+        let all = index.surprisal(k)?
+        if all.is_empty() { assert subset.is_empty(); continue }
+        assert subset.len() == keys.len()
+        for i in 0..keys.len() { assert subset[i] == all[keys[i]] }
+        if k == 1 { assert subset[1] == 0.0 }
+    }
+    assert (try index.surprisal(1, .Some([5]))) is .Err(.Missing)
+    assert index.surprisal(1, .Some([]))?.is_empty()
+}

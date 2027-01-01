@@ -21,7 +21,7 @@ const matrixProfiles=[
   {...inventories[2],raw:50,full:32},
 ]
 // Count the ## headings in independent GF raw transcripts, in
-// fixtures/invocations/ids order. Balanced omissions can preserve the total.
+// tests/fixtures/invocations/ids order. Balanced omissions can preserve the total.
 const counts10k=[
   0,0,3,2,0,1,2,0,0,1,3,0,0,1,0,
   3,0,3,0,3,0,2,3,1,0,3,0,1,0,0,

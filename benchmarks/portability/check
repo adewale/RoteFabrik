@@ -13,9 +13,9 @@ export TZ=UTC LC_ALL=C
 unset RF_MODEL RF_OBSERVED_DAY
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
-(cd fixtures/invocations && sha256sum --quiet -c SHA256SUMS)
+(cd tests/fixtures/invocations && sha256sum --quiet -c SHA256SUMS)
 "${rf[@]}" list > "$d/ids"
-diff -u fixtures/invocations/ids "$d/ids"
+diff -u tests/fixtures/invocations/ids "$d/ids"
 test "$(sort -u "$d/ids" | wc -l)" -eq 45
 echo '45 IDs in registry order'
 
@@ -25,7 +25,7 @@ for sample in density kepano mara-01; do
         kepano) notes=10; links=44; edges=7; tags=7 ;;
         mara-01) notes=21; links=18; edges=18; tags=20 ;;
     esac
-    source="fixtures/$sample/input"
+    source="tests/fixtures/$sample/input"
     vault="$d/$sample"
     cp -R "$source" "$vault"
     for phase in init validate stats; do
@@ -44,10 +44,10 @@ for sample in density kepano mara-01; do
     if [[ $sample == mara-01 ]]; then
         echo '[]' > "$d/density.json"
     else
-        jq -S . "fixtures/$sample/expected.json" > "$d/density.json"
+        jq -S . "tests/fixtures/$sample/expected.json" > "$d/density.json"
     fi
     jq -sS '.[0] + (.[1] | map(select(.geist_id=="claim_harvester")))' \
-        "$d/density.json" "fixtures/invocations/$sample-raw.json" > "$d/linked"
+        "$d/density.json" "tests/fixtures/invocations/$sample-raw.json" > "$d/linked"
     args=(invoke "$vault" --date 2024-01-31 --no-filter --json)
     "${rf[@]}" "${args[@]}" --geists link_density_analyser,claim_harvester | jq -S . > "$d/actual"
     diff -u "$d/linked" "$d/actual"

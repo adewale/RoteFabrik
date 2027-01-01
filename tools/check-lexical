@@ -2,5 +2,5 @@
 set -eu
 cd "$(dirname "$0")/.."
 export BLOOD_OFFLINE=1
-blood test --frozen --engine vm --skip-tag native --seeds 0:100 lexical_tests.blood
-blood test --frozen --engine native lexical_tests.blood
+blood test --frozen --engine vm --skip-tag native --seeds 0:100 src/lexical/lexical_tests.blood
+blood test --frozen --engine native src/lexical/lexical_tests.blood

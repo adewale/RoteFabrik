@@ -12,14 +12,14 @@
 
 ## How it works
 
-Start with the [specification](../SPEC.md) and [plan](../PLAN.md). The model guides cover [tokenization](tokenizer.md), [inference](encoder.md), [search](search.md) and [clustering](clusters.md). The generators use [metadata](metadata.md), [text](harvest.md), [lexical changes](lexical.md), [session history](temporal.md) and [semantic similarity](semantic-geists.md).
+Start with the [specification](project/SPEC.md) and [plan](project/PLAN.md). The model guides cover [tokenization](tokenizer.md), [inference](encoder.md), [search](search.md) and [clustering](clusters.md). The generators use [metadata](metadata.md), [text](harvest.md), [lexical changes](lexical.md), [session history](temporal.md) and [semantic similarity](semantic-geists.md).
 
 ## Verify a change
 
-Follow the [local test guide](testing.md) and [state-machine reviews](audits.md). The [roadmap](../ROADMAP.md) and [log](../LOG.md) record dependencies, fixes and remaining platform checks. The [porting lessons](../Porting_lessons.md) explain how to divide a port among agents.
+Follow the [local test guide](testing.md) and [state-machine reviews](audits.md). The [roadmap](project/ROADMAP.md) and [log](project/LOG.md) record dependencies, fixes and remaining platform checks. The [porting lessons](../Porting_lessons.md) explain how to divide a port among agents.
 
 See the [five-size measurements](../benchmarks/qualification/matrix/README.md), [corpus replays](../benchmarks/corpora/README.md) and [platform checks](portability.md). The [initial comparison](comparison.md) and [earlier scale study](scale.md) preserve failures that shaped the current checks.
 
 ## Attribution
 
-See the notices for [GeistFabrik fixtures](../fixtures/GEISTFABRIK-LICENSE), [grammars](../grammars/LICENSE), [Unicode](tokenizer-unicode-license.txt), [oneDNN](ONEDNN-LICENSE) and [scikit-learn](SCIKIT-LEARN-LICENSE). These notices cover their respective materials. The repository has no project-wide license file.
+See the notices for [GeistFabrik fixtures](../tests/fixtures/GEISTFABRIK-LICENSE), [grammars](../grammars/LICENSE), [Unicode](tokenizer-unicode-license.txt), [oneDNN](ONEDNN-LICENSE) and [scikit-learn](SCIKIT-LEARN-LICENSE). These notices cover their respective materials. The repository has no project-wide license file.

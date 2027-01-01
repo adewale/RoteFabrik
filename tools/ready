@@ -44,4 +44,4 @@ END {
     for (j=1;j<=count;j++) visit(ids[j])
     if (invalid) exit 1
     for (j=1;j<=count;j++) if (ready[ids[j]]) print ids[j], goal[ids[j]]
-}' "${1:-ROADMAP.md}"
+}' "${1:-docs/project/ROADMAP.md}"

@@ -1,0 +1,11 @@
+namespace rotefabrik.cli
+
+test "journal keeps block identifiers stable and diff counts multiplicity" {
+    let item = rotefabrik.sdk.Suggestion { geist_id: "demo", notes: ["A"], text: "Remember [[A]]?" }
+    let day = std.time.parse_date("2024-02-29")?
+    let before: Vec<rotefabrik.sdk.Suggestion> = [item.clone(), item.clone()]
+    let after: Vec<rotefabrik.sdk.Suggestion> = [item.clone()]
+    let diff = difference(before, after)
+    assert diff.kept == 1 && diff.added.is_empty() && diff.removed == after
+    assert markdown(before, day, "raw").contains("## demo ^g20240229-002\nRemember [[A]]?")
+}

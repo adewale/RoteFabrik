@@ -39,7 +39,7 @@ showed that even a gap of 3.90 × 10⁻⁸ could decide the outcome.
   lanes. It combines three groups of 16 samples per lane and then combines
   the lane statistics. The learned scale and shift use one fused operation.
 * The pinned reference orders distinct uncached inputs by descending
-  character count with [NumPy's tie handling](../numpy_order.blood).
+  character count with [NumPy's tie handling](../src/clusters/numpy_order.blood).
   Each CPU batch of eight uses the longest tokenized width in that
   batch. The boundary between full 16-position groups and the scalar
   tail can therefore change with the other inputs. Masked keys
@@ -52,14 +52,14 @@ showed that even a gap of 3.90 × 10⁻⁸ could decide the outcome.
   and uses a tree reduction. It evaluates the value projection in
   eight-key blocks. The tile width is 32 below 192 positions and 64
   thereafter. Padding can turn a one-query tail into a larger tile.
-* The [Blood GELU implementation](../encoder_gelu.blood) uses binary32
+* The [Blood GELU implementation](../src/encoder/encoder_gelu.blood) uses binary32
   polynomial coefficients and five fused multiply-adds per interval.
   At the first layer of Field 01003 all 86,016 activation inputs
   matched. The previous scalar erf formula differed at 22,271 outputs.
   An independent probe of the reference CPU kernel and the new
   implementation matched bit for bit on 196,608 uniform inputs
   and 196,608 inputs around interval boundaries. The
-  [regression tests](../encoder_gelu_tests.blood) retain representative
+  [regression tests](../src/encoder/encoder_gelu_tests.blood) retain representative
   input and output bits.
 * Mean pooling combines partial sums of 16 token states, including the
   last partial block, before dividing by the number of real tokens.
@@ -86,7 +86,7 @@ order within each output.
 
 ## Evidence
 
-Ordinary tests exercise SIMD projections against exact scalar products, including incomplete groups of four, population variance, stable softmax, GELU, uniform attention and masked pooling. `tools/check-encoder` verifies the input and [reference digests](../fixtures/embeddings/README.md), builds a release binary, then re-encodes all 21 notes. It requires finite vectors, squared norms within 0.00001 of one, cosine at least 0.99999 and absolute component error at most 0.0001. All 20 neighbours of each note must remain in the same order with ties resolved by earlier path. No pair may change sides of the 0.30, 0.50 or 0.85 cosine cutoffs. These are diagnostic thresholds, including GeistFabrik's default 0.85 similarity threshold.
+Ordinary tests exercise SIMD projections against exact scalar products, including incomplete groups of four, population variance, stable softmax, GELU, uniform attention and masked pooling. `tools/check-encoder` verifies the input and [reference digests](../tests/fixtures/embeddings/README.md), builds a release binary, then re-encodes all 21 notes. It requires finite vectors, squared norms within 0.00001 of one, cosine at least 0.99999 and absolute component error at most 0.0001. All 20 neighbours of each note must remain in the same order with ties resolved by earlier path. No pair may change sides of the 0.30, 0.50 or 0.85 cosine cutoffs. These are diagnostic thresholds, including GeistFabrik's default 0.85 similarity threshold.
 
 On Linux x86-64 with Blood 0.0.29 and Clang 19 the RF-273 probe recorded
 a minimum cosine of 0.9999999999996483 and a largest absolute component

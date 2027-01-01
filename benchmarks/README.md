@@ -8,7 +8,7 @@ The benchmark script is separate from the offline compatibility suite. It
 does not install a model, fetch software or regenerate reference answers.
 
 Requirements include Node.js 22.13+ for transcript checking, GNU time, GNU date, bash, jq, diff and a filesystem with
-the [captured input ordering](../fixtures/invocations/README.md). Linux tmpfs
+the [captured input ordering](../tests/fixtures/invocations/README.md). Linux tmpfs
 works. Supply RF_MODEL for RoteFabrik and materialize the same model in the
 reference installation. Use a quiet host and keep CPU affinity, thread
 budgets, timezone and input metadata the same.

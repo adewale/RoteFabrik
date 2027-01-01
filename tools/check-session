@@ -26,10 +26,10 @@ jq -e '.novelty < .quality and .selected <= 3' "$d/summary"
 "$rf" invoke "$v" --date 2024-02-01 --json --full > "$d/later"
 jq -e --slurpfile j "$d/full" 'all(.[]; .text as $t | all($j[0][]; .text != $t))' "$d/later"
 echo 'Verified nearest, YAML count, count override, full journal replay and next-day history filtering.'
-(cd fixtures/history; sha256sum --check --quiet SHA256SUMS)
+(cd tests/fixtures/history; sha256sum --check --quiet SHA256SUMS)
 compare() {
     jq -r '.[] | "## " + .geist_id, .text, "_Notes: " + (.notes|map("[[" + . + "]]")|join(", ")) + "_"' "$1" > "$d/actual"
-    diff -u "fixtures/history/$2.rows" "$d/actual"
+    diff -u "tests/fixtures/history/$2.rows" "$d/actual"
 }
 compare "$d/full" 2024-01-31
 compare "$d/later" 2024-02-01

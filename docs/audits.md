@@ -12,23 +12,23 @@ Follow it with the assigned scope and role. Use separate worktrees for writers. 
 
 1. **Mapper, read only.** Trace callers, database schemas, callbacks and error paths. List states, initial facts, actors, guards, old and new values, side effects, lock scope and durability boundaries. Cite commit-pinned lines. Cover both ordinary and failed transitions.
 2. **Adversarial reviewer, read only.** Starting independently from the same code, find the shortest schedule that would break the promise. Consider stale reads, two CLI invocations, lost replies, repeated writes, cancellation and restart. Identify the existing guard or test that could disprove each claim. Do not assume every possible interleaving is reachable.
-3. **Model author.** Reconcile the two maps. Encode the smallest relevant system in `models/<Name>.tla`. Only collapse operations proven indivisible or irrelevant to this property. Include a domain invariant, safety property, terminal handling, explicit bounds and a deliberately weaker configuration. Add progress properties only with justified fairness assumptions. Check both configurations, including the exact expected invariant failure, in [tools/check-models](../tools/check-models).
+3. **Model author.** Reconcile the two maps. Encode the smallest relevant system in `verification/models/<Name>.tla`. Only collapse operations proven indivisible or irrelevant to this property. Include a domain invariant, safety property, terminal handling, explicit bounds and a deliberately weaker configuration. Add progress properties only with justified fairness assumptions. Check both configurations, including the exact expected invariant failure, in [tools/check-models](../tools/check-models).
 4. **Replay reviewer.** Try to falsify the model assumptions. Drive the real implementation through the witness with controlled barriers or a fake clock. Record state at each change, compare it with the safe spec, and persist the smallest regression. Return the evidence to the coordinator before proposing a fix.
 
 Each review record names its scope, property, revision, source anchors, transition table, assumptions, excluded behaviours, witness, classification, test command, result and follow-up ID. Classify as **hypothesis**, **model counterexample**, **reproduced implementation failure**, **disproved** or **unresolved**. A source hypothesis and a model counterexample can coexist. Only an implementation run can confirm a product defect.
 
 ## Check and replay
 
-Run `tools/check-models`. For a new counterexample, use `everystate -json -config models/Journal.unsafe.cfg models/Journal.tla` as a template. Exit 12 must name the intended invariant. A parse failure, timeout or unexplored state is inconclusive. Record state counts and bounds. For large domains keep a small exhaustive case and separately report any seeded simulation.
+Run `tools/check-models`. For a new counterexample, use `everystate -json -config verification/models/Journal.unsafe.cfg verification/models/Journal.tla` as a template. Exit 12 must name the intended invariant. A parse failure, timeout or unexplored state is inconclusive. Record state counts and bounds. For large domains keep a small exhaustive case and separately report any seeded simulation.
 
 For trace conformance, emit one JSON line for the initial snapshot and one for each accepted transition. Record the action name, parameters and resulting state. Include attempt IDs and durable generations. Use synthetic opaque identifiers and omit note text and private paths. Assert the trace reached its expected end before checking it. An empty log or a short legal prefix can miss the failure.
 
 ```sh
 blood run rotefabrik.trace.main > /tmp/rote-attempt.jsonl
-everystate conform -trace /tmp/rote-attempt.jsonl models/Attempt.tla
+everystate conform -trace /tmp/rote-attempt.jsonl verification/models/Attempt.tla
 ```
 
-The [driver](../attempt_trace.blood) dispatches five events into the real [serialized reducer](../attempt.blood). A timeout for the successful attempt is ignored, so the trace contains four transitions and the initial state. It logs phases, writes and the failure counter. Timer membership is implicit in the phase. No real process, persistence or host arbitration is involved. A deliberately corrupted final transition must exit 20. Keep hidden steps and stuttering off unless their use is explained. Finite trace matching does not check liveness.
+The [driver](../verification/attempt_trace.blood) dispatches five events into the real [serialized reducer](../src/plugins/attempt.blood). A timeout for the successful attempt is ignored, so the trace contains four transitions and the initial state. It logs phases, writes and the failure counter. Timer membership is implicit in the phase. No real process, persistence or host arbitration is involved. A deliberately corrupted final transition must exit 20. Keep hidden steps and stuttering off unless their use is explained. Finite trace matching does not check liveness.
 
 ## First review of GeistFabrik
 
@@ -36,7 +36,7 @@ Two independent sub-agents inspected [ca5ffd2](https://github.com/adewale/geist_
 
 ### J1 · A previous writer cleans up a later writer’s record
 
-[Journal transaction](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/journal_writer.py#L484-L591) · [Single-writer recovery test](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/tests/integration/test_journal_process_recovery.py#L49-L89) · [Model](../models/Journal.tla)
+[Journal transaction](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/journal_writer.py#L484-L591) · [Single-writer recovery test](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/tests/integration/test_journal_process_recovery.py#L49-L89) · [Model](../verification/models/Journal.tla)
 
 | State | Event | Effect |
 |---|---|---|
@@ -53,7 +53,7 @@ Bounds are two writers, one date, distinct content, starting just after A commit
 
 ### A1 · An attempt records success and timeout
 
-[Executor](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/geist_executor.py#L349-L421) · [Status tests](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/tests/unit/test_geist_status.py#L192-L234) · [Model](../models/Attempt.tla)
+[Executor](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/geist_executor.py#L349-L421) · [Status tests](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/tests/unit/test_geist_status.py#L192-L234) · [Model](../verification/models/Attempt.tla)
 
 | State | Event | Effect |
 |---|---|---|
@@ -76,7 +76,7 @@ Bounds are two already admitted attempts for one geist, starting at one failure,
 
 ## Imported history and native journals
 
-The [Shadow model](../models/Shadow.tla) covers a copied day and one new
+The [Shadow model](../verification/models/Shadow.tla) covers a copied day and one new
 native publication. A native journal for a date supersedes the imported
 session for novelty and evidence lookups. Each query order must return the
 version visible at its first read. The safe model visits 11 distinct states.
@@ -85,7 +85,7 @@ The independent reviewer reproduced a lost read in the two-connection
 implementation. Read native rows before publication, commit a native journal,
 then read imported rows. The new journal hides the imported day and the
 caller sees neither version. Reversing the reads can return both. The
-[unsafe control](../models/Shadow.unsafe.cfg) violates OneVersion at depth 4.
+[unsafe control](../verification/models/Shadow.unsafe.cfg) violates OneVersion at depth 4.
 RF-221 now reads both sources within one transaction per history window.
 The native tests also cover repeated imports, conflicting payloads, damaged
 digests and shadowing. These are per-query guarantees. They do not serialize

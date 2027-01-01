@@ -1,0 +1,10 @@
+namespace rotefabrik.cli
+
+test "reject invalid dates and unavailable modes before touching a vault" {
+    assert (try options(["invoke", "a","--force"])) is .Err(.Usage)
+    assert (try options(["invoke", "a", "--no-filter", "--date", "2023-02-29"])) is .Err(.Date)
+    assert (try options(["invoke", "a", "--no-filter", "--geist", "made_up"])) is .Err(.Unsupported)
+    assert (try options(["invoke", "a", "--no-filter", "--plugin", "relative"])) is .Err(.Usage)
+    let opts = options(["invoke", "a", "--no-filter", "--date", "2024-02-29"])?
+    assert opts.date == "2024-02-29"
+}

@@ -1,7 +1,7 @@
 namespace corpora
 
 // Input adapter for GeistFabrik ca5ffd26 scripts/generate_{temporal,narrative}_corpus.
-// Upstream licence in ../../fixtures/GEISTFABRIK-LICENSE. Emit a sequence of
+// Upstream licence in ../../tests/fixtures/GEISTFABRIK-LICENSE. Emit a sequence of
 // edits, never write to the caller's vault. Each line is one complete step.
 @derive(std.Json)
 struct Step { date: str, changed: Map<str,str>, removed: Vec<str> }

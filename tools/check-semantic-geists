@@ -10,6 +10,6 @@ case "$1" in
 esac
 cd "$(dirname "$0")/.."
 tools/check-fixtures
-(cd fixtures/clusters && sha256sum --check --quiet SHA256SUMS)
-(cd fixtures/semantic-geists && sha256sum --check --quiet SHA256SUMS)
+(cd tests/fixtures/clusters && sha256sum --check --quiet SHA256SUMS)
+(cd tests/fixtures/semantic-geists && sha256sum --check --quiet SHA256SUMS)
 exec blood run --release --frozen rotefabrik.semantic_geists_probe.main -- "$model"

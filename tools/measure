@@ -39,11 +39,11 @@ for rep in 1 2 3; do
             node benchmarks/scale/rows.cjs "$file.txt" "$phase" > "$file.rows"
             if [ "$phase" != graph ]; then
                 jq -r '.[] | "## " + .geist_id, .text, "_Notes: " + (.notes|map("[[" + . + "]]")|join(", ")) + "_"' \
-                    "fixtures/invocations/$sample-default.json" > "$temp/golden"
+                    "tests/fixtures/invocations/$sample-default.json" > "$temp/golden"
                 diff -u "$temp/golden" "$file.rows"
             fi
         done
-        diff -r -x _geistfabrik -x _rotefabrik "fixtures/$sample/input" "$vault"
+        diff -r -x _geistfabrik -x _rotefabrik "tests/fixtures/$sample/input" "$vault"
         du -b "$vault"/_*fabrik/*.db | cut -f1 > "$out/$sample-$rep.dbsize"
     done
 done

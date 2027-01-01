@@ -1,0 +1,16 @@
+namespace rotefabrik.filter
+
+test "rejected B cannot suppress C when only adjacent vectors are similar" {
+    let rows: Vec<Vec<f32>> = [[1.0,0.0],[0.8660254,0.5],[0.5,0.8660254]]
+    let (novel, kept) = choose(rows, 3, 0.85)?
+    let expected: Vec<u64> = [0,2]
+    assert novel == 3 && kept == expected
+    let (n, ids) = choose(rows, 2, 0.85)?
+    assert n == 1 && ids.len() == 1 && ids[0] == 0
+}
+
+test "equality at threshold removes duplicates from the history window first" {
+    let rows: Vec<Vec<f32>> = [[1.0,0.0],[1.0,0.0],[0.0,1.0],[0.0,1.0]]
+    let (novel, kept) = choose(rows, 3, 1.0)?
+    assert novel == 2 && kept.len() == 1 && kept[0] == 0
+}

@@ -1,0 +1,70 @@
+namespace rotefabrik.filter
+
+fn row(text: str, names: Vec<str>) -> rotefabrik.sdk.Suggestion {
+    rotefabrik.sdk.Suggestion { text: text.clone(), notes: names.clone(), geist_id: "x" }
+}
+
+test "one hidden identity vetoes a public title, including aliases and fragments" {
+    let ns = rotefabrik.notes.parse("Root.md", "[[A]]")?
+    for path in ["A.md", "Private/A.md", "Private/D.md", "Folder/B.md"] {
+        let extra = rotefabrik.notes.parse(path, "Hello")?
+        ns.push(extra[0].clone())
+    }
+    let items: Vec<rotefabrik.sdk.Suggestion> = [
+        row("one", ["Root","A|Link"]), row("two", ["A#section"]), row("three", ["B"]),
+        row("four", ["Unknown"]), row("five", ["Folder/B#section"]), row("six", ["Root^block"]),
+        row("seven", ["Private/../Private/D"])
+    ]
+    let allowed = rotefabrik.resolved.boundary(ns, ["Private/"], items)
+    assert allowed.len() == 3
+    assert allowed[0].text == "three" && allowed[1].text == "five" && allowed[2].text == "six"
+}
+
+test "quality counts Unicode scalars, strips for deduplication and keeps input order" {
+    let items: Vec<rotefabrik.sdk.Suggestion> = [
+        row("ééééééééé", ["a"]), row(" 0123456789 ", ["a"]), row("0123456789", ["b"]),
+        row("Not referenced", []), row("Another note", ["z"])
+    ]
+    let out = quality(items)
+    assert out.len() == 2 && out[0] == items[1] && out[1] == items[4]
+}
+
+test "quality is idempotent on repeated candidates" (seed: u64, mut t: std.Tape) {
+    let items: Vec<rotefabrik.sdk.Suggestion> = []
+    for _ in 0..t.pick(40) {
+        let id = t.pick(10)
+        items.push(row("Suggestion $id", ["A"]))
+    }
+    let first = quality(items)
+    assert quality(first) == first
+    assert first.len() <= 10
+}
+
+@tag("native")
+test "Mara preserves all twenty-five raw candidates through boundaries and quality" {
+    provide { std.sys.Host } {
+        let vault = rotefabrik.notes.read("tests/fixtures/mara-01/input")?
+        let doc = std.json.Doc.parse(std.sys.Fs.read_text("tests/fixtures/mara-01/expected.json")?)?
+        let .Some(raw) = doc.root().get("raw") else { assert false; return }
+        let rows = std.json.decode_bytes<Vec<rotefabrik.sdk.Suggestion>>(raw.raw_bytes())?
+        assert rows.len() == 25
+        assert quality(rotefabrik.resolved.boundary(vault, [], rows)) == rows
+    }
+}
+
+test "backslash and dot segments cannot conceal an excluded source" {
+    let ns = rotefabrik.notes.parse("Other\\..\\Private\\X.md", "---\ntitle: Public\n---\nBody")?
+    assert rotefabrik.resolved.build(ns, ["Private/"]).eligible.is_empty()
+    assert rotefabrik.resolved.boundary(ns, ["Private/"], [row("Hello", ["Public"])]).is_empty()
+}
+
+test "prose links in a quoted passage only trigger additional checks with path exclusions" {
+    let ns = rotefabrik.notes.parse("Public.md", "[[Unknown]]")?
+    let hidden = rotefabrik.notes.parse("Private/Hidden.md", "secret")?
+    ns.push(hidden[0].clone())
+    let passages: Vec<rotefabrik.sdk.Suggestion> = [row("If you believe [[Unknown]], then...", ["Public"]),
+                    row("Also read [[Private/Hidden]].", ["Public"])]
+    assert rotefabrik.resolved.boundary(ns, [], passages) == passages
+    assert rotefabrik.resolved.boundary(ns, ["Private/"], passages).is_empty()
+    assert rotefabrik.resolved.boundary(ns, [], [row("Unresolved citation", ["Unknown"])]).is_empty()
+}

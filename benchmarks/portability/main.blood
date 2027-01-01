@@ -83,9 +83,3 @@ pub fn main() needs { std.sys.Stdio, std.sys.Env }
     frame.push_str(reply)
     std.sys.Stdio.write_out(frame.view_of())?
 }
-
-test "custom providers compose and may abstain" {
-    assert answer("words_1", r#"["catalogue","short"]"#, "")? == "[100,0]"
-    assert answer("hubs_1", r#"[{"words":100,"backlinks":3}]"#, "")? == "[]"
-    assert answer("hubs_1", r#"[{"words":99,"backlinks":3}]"#, "")? == "[0]"
-}

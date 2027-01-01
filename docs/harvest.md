@@ -2,7 +2,7 @@
 
 These eight compiled Blood built-ins port the extraction and voice-analysis
 rules in GeistFabrik `ca5ffd26b09b4ad006852ac87ab82192a3d041ae`. The source
-and prompt text are covered by the [upstream license](../fixtures/GEISTFABRIK-LICENSE).
+and prompt text are covered by the [upstream license](../tests/fixtures/GEISTFABRIK-LICENSE).
 
 Use `rotefabrik.harvest.ids()` for the ordered registry. Call
 `rotefabrik.harvest.one(id, notes, graph, day, mut stream)` once per selected
@@ -34,12 +34,12 @@ and shell tools. It needs no model or reference installation.
 To reproduce the existing receipts with the separately installed reference
 CLI in offline mode, run the following for each input. The IDs are ordered
 because sampling advances the same stream across geists. The files in
-`fixtures/harvest` omit the final blank line of standard output.
+`tests/fixtures/harvest` omit the final blank line of standard output.
 
 ```sh
 export TZ=UTC
 ids=claim_harvester,definition_harvester,hypothesis_harvester,question_harvester,quote_harvester,sentence_variance,todo_harvester,uncertainty_mapper
-for root in fixtures/mara-01/input fixtures/harvest/input; do
+for root in tests/fixtures/mara-01/input tests/fixtures/harvest/input; do
     d=$(mktemp -d)
     cp -R "$root" "$d/vault"
     find "$d/vault" -type f -exec touch -d '2024-01-31 12:00:00 UTC' {} +

@@ -1,0 +1,14 @@
+namespace rotefabrik.cli
+
+test "recent comparisons use directional longest contiguous matches and strict thresholds" {
+    assert ratio(codepoints("tide"),matcher("diet")) == 0.25
+    assert ratio(codepoints("diet"),matcher("tide")) == 0.5
+    assert recent_label(updated_similarity(codepoints("abcd"),matcher("abzz"),0.0)) == "New"
+    assert recent_label(updated_similarity(codepoints("abcdé"),matcher("abcdf"),0.0)) == "Somewhat similar"
+    assert recent_label(updated_similarity(codepoints("abcd🙂é"),matcher("abcd🙂f"),0.0)) == "Similar to recent"
+    assert recent_label(updated_similarity([],matcher(""),0.0)) == "Similar to recent"
+    let repeated = ""
+    for _ in 0..199 { repeated.push("x") }
+    assert ratio(codepoints("A$repeated"),matcher("B$repeated")) == 0.0
+    assert ratio(codepoints("${repeated}A"),matcher("${repeated}B")) == 0.995
+}

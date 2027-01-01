@@ -14,7 +14,7 @@ fail() {
     if (( status!=expected )); then echo "Wanted $expected, got $status for $*" >&2; exit 1; fi
 }
 v="$d/with spaces"
-cp -R fixtures/density/input "$v"
+cp -R tests/fixtures/density/input "$v"
 mkdir -p "$v/.obsidian" "$v/nested/path"
 for cmd in init invoke test test-all stats validate; do
     "$rf" "$cmd" --help 2>&1 | grep -q "$cmd"
@@ -62,7 +62,7 @@ fail 1 "$d/broken/rf" validate "$v" --geist "$id" --format json
 jq -e '.failed==1' "$d/out" >/dev/null
 day=2024-01-31
 "$rf" test "$id" "$v" --date "$day" --timeout 5 --json >"$d/test"
-jq -e --slurpfile expected fixtures/density/expected.json \
+jq -e --slurpfile expected tests/fixtures/density/expected.json \
     'length==3 and .==[$expected[0][]|select(.geist_id=="link_density_analyser")]' "$d/test" >/dev/null
 (cd "$v/nested"; "$rf" invoke --date "$day" --geist "$id" --no-filter --json) | cmp - "$d/test"
 "$rf" invoke "$v" --date "$day" --geist "$id" --no-filter --quiet >"$d/quiet"
@@ -91,17 +91,17 @@ printf 'default_geists: {what_if: true}\n' >"$d/rng/_rotefabrik/config.yaml"
 # A disabled registry differs from a healthy session in which all abstain.
 saved="$v/geist journal/$day.md"
 cp "$saved" "$d/prior"
-{ echo 'default_geists:'; sed 's/^/  /;s/$/: false/' fixtures/invocations/ids; } >"$v/_rotefabrik/config.yaml"
+{ echo 'default_geists:'; sed 's/^/  /;s/$/: false/' tests/fixtures/invocations/ids; } >"$v/_rotefabrik/config.yaml"
 "$rf" invoke "$v" --date "$day" --write --force --json | jq -e '.==[]' >/dev/null
 cmp "$d/prior" "$saved"
 "$rf" invoke "$v" --date 2024-02-01 --write --no-filter |grep -q 'No geists are enabled'
 test ! -e "$v/geist journal/2024-02-01.md"
 "$rf" test "$id" "$v" --date "$day" --json | cmp - "$d/test"
-diff -r fixtures/density/input "$v" -x _rotefabrik -x 'geist journal' -x .obsidian -x nested
+diff -r tests/fixtures/density/input "$v" -x _rotefabrik -x 'geist journal' -x .obsidian -x nested
 # Trigger the failure threshold. Ordinary invocation must stay blocked until
 # the repaired plugin passes a fresh, explicit test in another process.
 mkdir -p "$d/repair/_rotefabrik"
-cp -R fixtures/density/input/. "$d/repair"
+cp -R tests/fixtures/density/input/. "$d/repair"
 printf 'geist_execution: {max_failures: 1}\n' >"$d/repair/_rotefabrik/config.yaml"
 for peer in "$id" words_1 hubs_1; do
     case "$peer" in

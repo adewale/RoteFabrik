@@ -1,6 +1,6 @@
 # Moving from GeistFabrik
 
-RoteFabrik implements the six public commands in [GeistFabrik 5466be6](https://github.com/adewale/geist_fabrik/tree/5466be6e710a17036e8c592317b383c2b4fb9643) and the [45 bundled geists](../fixtures/invocations/ids). The supported target is Linux x86-64. The two CLIs have different storage, extension and output formats. Keep separate vault copies for comparisons.
+RoteFabrik implements the six public commands in [GeistFabrik 5466be6](https://github.com/adewale/geist_fabrik/tree/5466be6e710a17036e8c592317b383c2b4fb9643) and the [45 bundled geists](../tests/fixtures/invocations/ids). The supported target is Linux x86-64. The two CLIs have different storage, extension and output formats. Keep separate vault copies for comparisons.
 
 ## Command guide
 
@@ -35,4 +35,4 @@ Code geists are linked Blood functions. The three Tracery files use a [bounded d
 
 [The measured results](../benchmarks/qualification/features/README.md) cover 29 live command pairs and 451 replayed output positions across five vault sizes. The [live feature test](../tools/check-feature-pair) uses separate copies of the nine-note density vault. It checks statuses, ordered prompts and references, filter counts before and after writing, journal blocks, diff classifications, validation and shared statistics. The verifier deliberately swaps two zero-output generators and must reject that result. See [the rerun instructions](testing.md#live-command-comparison).
 
-The [recorded sessions](../fixtures/invocations/README.md), [upstream histories](../benchmarks/qualification/minilm-v3/README.md) and [five-size study](../benchmarks/qualification/matrix/README.md) answer different questions. Each report gives its own inputs and revisions. Matching a session on one fixture cannot establish arbitrary plugin support, numerical identity on other hardware or identical terminal output.
+The [recorded sessions](../tests/fixtures/invocations/README.md), [upstream histories](../benchmarks/qualification/minilm-v3/README.md) and [five-size study](../benchmarks/qualification/matrix/README.md) answer different questions. Each report gives its own inputs and revisions. Matching a session on one fixture cannot establish arbitrary plugin support, numerical identity on other hardware or identical terminal output.

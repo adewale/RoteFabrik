@@ -1,6 +1,6 @@
 #!/bin/sh
 # Native and imported history, retained vectors and corrupt imports have
-# separate native tests in cli_stats_tests.blood. This tests CLI routing.
+# separate native tests in src/cli/cli_stats_tests.blood. This tests CLI routing.
 set -eu
 cd "$(dirname "$0")/.."
 rf=${1:-"$PWD/build/rf"}
@@ -32,7 +32,7 @@ echo 'plain' >"$tmp/graph/C.md"
 echo 'Whole-vault graph metrics and legacy eligible graph counts passed.'
 
 v="$tmp/vault"
-cp -R fixtures/density/input "$v"
+cp -R tests/fixtures/density/input "$v"
 "$rf" init "$v" >/dev/null
 "$rf" invoke "$v" --geist link_density_analyser --plugin "$peer" --no-filter --write --date 2024-01-31 >/dev/null
 "$rf" stats "$v" --date 2024-01-30 --json > "$tmp/before"

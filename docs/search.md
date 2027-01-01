@@ -33,7 +33,7 @@ The [reference reduction](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b
 
 ## Verification
 
-Native tests cover rollback, stale input, delete and re-add, virtual entries and [21 independently captured session digests](../fixtures/temporal/README.md). A generated property compares bounded ranking with a stable full sort. The model check below uses a fresh temporary copy, queries both days, rejects stale input, changes one file and then removes it. It compares all 420 directed neighbours and 1,260 threshold decisions against rankings on the independent semantic vectors, with score error at most 0.00001.
+Native tests cover rollback, stale input, delete and re-add, virtual entries and [21 independently captured session digests](../tests/fixtures/temporal/README.md). A generated property compares bounded ranking with a stable full sort. The model check below uses a fresh temporary copy, queries both days, rejects stale input, changes one file and then removes it. It compares all 420 directed neighbours and 1,260 threshold decisions against rankings on the independent semantic vectors, with score error at most 0.00001.
 
 ```sh
 tools/check-search /path/to/all-MiniLM-L6-v2

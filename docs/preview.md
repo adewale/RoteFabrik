@@ -33,7 +33,7 @@ This writes `geist journal/2024-01-31.md` and saves the corresponding suggestion
 
 ## Repeat the comparison
 
-`tools/check-preview` creates and tears down a fresh temporary vault. It checks a rejected date before side effects, cold and warm counts, raw ordered output, content-free diagnostics, source preservation, a write, overwrite refusal, replay and a self-diff. `tools/check-kepano` verifies a second sample against [the captured reference](../fixtures/kepano/README.md). `tools/check-density` additionally runs the plugin on the empty January case.
+`tools/check-preview` creates and tears down a fresh temporary vault. It checks a rejected date before side effects, cold and warm counts, raw ordered output, content-free diagnostics, source preservation, a write, overwrite refusal, replay and a self-diff. `tools/check-kepano` verifies a second sample against [the captured reference](../tests/fixtures/kepano/README.md). `tools/check-density` additionally runs the plugin on the empty January case.
 
 ## Dates, filters and migration
 

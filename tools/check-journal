@@ -55,7 +55,7 @@ for cut in prepared installed committed; do
     jq -es --arg v "$expected" '.[-1].action == "Recover" and
         .[-1].state == {a:"done", b:"recovered", db:$v, file:$v, pending:"none", backup:"none"}' \
         "$work/trace" >/dev/null
-    everystate conform -trace "$work/trace" models/Journal.tla
+    everystate conform -trace "$work/trace" verification/models/Journal.tla
 done
 
 # B already committed [] and markdown B. A forced re-publication of B

@@ -19,17 +19,17 @@ undeclared modification date falls back to file time.
 ## Independent comparisons
 
 `tools/check-metadata` compares the complete ordered core suggestion JSON.
-[Mara](../fixtures/metadata/mara.json) yields four suggestions and four
-abstentions. The [workshop](../fixtures/metadata/workshop.json) uses two
+[Mara](../tests/fixtures/metadata/mara.json) yields four suggestions and four
+abstentions. The [workshop](../tests/fixtures/metadata/workshop.json) uses two
 old, high-diversity vocabulary controls, a three-task outlier, twenty notes
 and a tiny stub with two backlinks. All six geists fire, producing seven
 suggestions. The probe substitutes the fixed capture date for absent mtimes.
 
 The receipts were projected from the unmodified, offline GeistFabrik CLI at
 `ca5ffd26b09b4ad006852ac87ab82192a3d041ae`
-([license](../fixtures/GEISTFABRIK-LICENSE)). To repeat the reference run
-with that separate installation, use each of `fixtures/mara-01/input` and
-`fixtures/metadata/input` as `$root`. The projection retains embedded newlines
+([license](../tests/fixtures/GEISTFABRIK-LICENSE)). To repeat the reference run
+with that separate installation, use each of `tests/fixtures/mara-01/input` and
+`tests/fixtures/metadata/input` as `$root`. The projection retains embedded newlines
 and the trailing space before the structure prompt's paragraph break.
 
 ```sh

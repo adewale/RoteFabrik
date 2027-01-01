@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$0")/../fixtures/mara-01"
+cd "$(dirname "$0")/../tests/fixtures/mara-01"
 jq -e '.format == 1 and .kind=="recorded" and .snapshot.index==0 and .real_embeddings and
        (.snapshot.files|length)==21 and (.config.default_geists|length)==45' manifest.json >/dev/null
 # Use only reviewed relative Markdown paths for checksum input.

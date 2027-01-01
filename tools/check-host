@@ -7,7 +7,7 @@ mkdir "$d/state" "$d/other"
 blood build --dev --frozen rotefabrik.host.main -o "$d/probe"
 "$d/probe" "$d/state" trace >"$d/process.jsonl"
 jq -se 'length == 5 and .[-1].state == {phase:["done","done"],writes:[1,1],failures:1}' "$d/process.jsonl" >/dev/null
-everystate conform -trace "$d/process.jsonl" models/Attempt.tla
+everystate conform -trace "$d/process.jsonl" verification/models/Attempt.tla
 "$d/probe" "$d/state" retry
 "$d/probe" "$d/state" diagnose
 "$d/probe" "$d/state" recover

@@ -1,9 +1,9 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-# Direct transcription of the targets in fixtures/parsed/mara-01.json.
+# Direct transcription of the targets in tests/fixtures/parsed/mara-01.json.
 # IDs are zero-based row numbers. The last two rows are templates.
-blood run rotefabrik.resolved.main -- fixtures/mara-01/input | jq -e '
+blood run rotefabrik.resolved.main -- tests/fixtures/mara-01/input | jq -e '
     .eligible == [range(19)] and
     .outgoing == [[17],[0],[4],[11,4],[11],[6],[9],[],[9],[10],[9],[16],[],[],[10,9],[10],[11],[0],[16],[],[]] and
     .incoming == [[1,17],[],[],[],[2,3],[],[5],[],[],[6,8,10,14],[9,14,15],[3,4,16],[],[],[],[],[11,18],[0],[],[],[]] and

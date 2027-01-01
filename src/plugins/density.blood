@@ -1,0 +1,101 @@
+namespace rotefabrik.density
+
+// Port of GeistFabrik's link_density_analyser (tests/fixtures/GEISTFABRIK-LICENSE).
+pub const ID: str = "link_density_analyser"
+
+@derive(std.Json)
+pub struct Row {
+    name: str, words: u64, written: u64, outgoing: u64, backlinks: u64, orphan: bool
+}
+@derive(std.Json)
+pub struct Input { rows: Vec<Row>, seed: u64 }
+
+/// Only release eligible labels and aggregates to the compiled plugin.
+pub fn request(notes: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, seed: u64) -> Input {
+    let orphans: Set<u64> = Set.new()
+    for id in g.orphans { let _ = orphans.insert(id) }
+    let rows: Vec<Row> = []
+    for i in g.eligible {
+        if notes[i].words < 50 { continue }
+        rows.push(Row { name: notes[i].link_text.clone(), words: notes[i].words,
+            written: g.written[i], outgoing: g.outgoing[i].len(),
+            backlinks: g.incoming[i].len(), orphan: orphans.contains(i) })
+    }
+    Input { rows, seed }
+}
+
+fn rate(count: u64, words: u64) -> f64 { count.to_f64() * 100.0 / words.to_f64() }
+fn fmt(value: f64) -> str { std.text.fmt_f64_fixed_ties_even(value, 1) }
+
+fn median(mut values: Vec<f64>) -> f64 {
+    values.sort()
+    let mid = values.len() / 2
+    if values.len() % 2 == 1 { values[mid] } else { (values[mid - 1] + values[mid]) / 2.0 }
+}
+
+fn plural(n: u64, noun: str) -> str {
+    if n == 1 { "1 $noun" } else { "$n ${noun}s" }
+}
+
+fn individual(r: Row, text: str) -> rotefabrik.sdk.Suggestion {
+    rotefabrik.sdk.Suggestion { geist_id: ID, text: text.clone(), notes: [r.name.clone()] }
+}
+
+pub fn suggest(input: Input) -> Vec<rotefabrik.sdk.Suggestion> {
+    let rng = rotefabrik.rng.seeded(input.seed)
+    suggest_with_rng(input.rows, mut rng)
+}
+
+pub fn suggest_with_rng(rows: Vec<Row>, mut rng: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> {
+    let written: Vec<f64> = []
+    let outgoing: Vec<f64> = []
+    for r in rows {
+        if r.words < 50 { continue }
+        written.push(rate(r.written, r.words))
+        outgoing.push(rate(r.outgoing, r.words))
+    }
+    let result: Vec<rotefabrik.sdk.Suggestion> = []
+    if written.is_empty() { return result }
+    let wm = median(mut written)
+    let om = median(mut outgoing)
+    let candidates: Vec<rotefabrik.sdk.Suggestion> = []
+    let isolated: Vec<u64> = []
+    for i in 0..rows.len() {
+        let r = rows[i]
+        if r.words < 50 || r.orphan { continue }
+        let density = rate(r.written, r.words)
+        if density > 5.0 && density >= wm {
+            let text = "[[${r.name}]] has ${r.written} links in ${r.words} words (${fmt(density)} per 100 words; the median among your notes of 50+ words is ${fmt(wm)}). Is it a hub spreading through your vault, or is the density hiding which links matter?"
+            candidates.push(individual(r, text))
+            continue
+        }
+        let connected = rate(r.outgoing, r.words)
+        if r.words > 200 && connected < 0.5 && connected <= om && r.backlinks <= 1 {
+            if r.outgoing + r.backlinks <= 1 { isolated.push(i) }
+            let links = plural(r.outgoing, "other note")
+            let back = plural(r.backlinks, "note")
+            let verb = if r.backlinks == 1 { "links" } else { "link" }
+            let text = "What if [[${r.name}]] needs more connections? Its ${r.words} words link to $links in your vault (${fmt(connected)} per 100 words; the median among your notes of 50+ words is ${fmt(om)}), and $back $verb back to it."
+            candidates.push(individual(r, text))
+        }
+    }
+    let group: Vec<str> = []
+    if isolated.len() >= 3 {
+        let text = "What do these have in common?"
+        for k in rotefabrik.rng.sample(mut rng, isolated.len(), 3) {
+            let r = rows[isolated[k]]
+            group.push(r.name.clone())
+            text.push("\n- [[${r.name}]] (${r.words} words)")
+        }
+        text.push("\n\nEach is over 200 words and links to or from at most one other note in your vault. What pattern does this reveal?")
+        result.push(rotefabrik.sdk.Suggestion { geist_id: ID, text, notes: group.clone() })
+    }
+    let rest: Vec<u64> = []
+    for i in 0..candidates.len() {
+        if !group.contains(candidates[i].notes[0]) { rest.push(i) }
+    }
+    for k in rotefabrik.rng.sample(mut rng, rest.len(), 3 - result.len()) {
+        result.push(candidates[rest[k]].clone())
+    }
+    result
+}

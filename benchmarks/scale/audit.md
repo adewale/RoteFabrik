@@ -27,7 +27,7 @@ the difference between implementing RF/1 and supporting arbitrary plugins.
 
 ## Reproduced product differences
 
-**Passage extraction.** [RF](../../burst_geist.blood#L27-L65) returns a
+**Passage extraction.** [RF](../../src/geists/burst/burst_geist.blood#L27-L65) returns a
 whole visible sentence when short enough and truncates from its beginning.
 [GF](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/lexical_index.py#L374-L394)
 keeps at most six words on each side of the matched term and trims at word
@@ -39,16 +39,16 @@ and multiword terms.
 
 **Labels and membership.** On the narrative input all six persisted groups
 agreed on membership and three on their names. At 512 and 1,024 notes,
-membership also differed. The [feature cutoff](../../cluster_labels.blood#L94-L116)
+membership also differed. The [feature cutoff](../../src/clusters/cluster_labels.blood#L94-L116)
 uses lexical order among tied frequencies, while the reference depends on
-scikit-learn and NumPy ordering. RF also uses a [short-array ordering](../../cluster_order.blood)
+scikit-learn and NumPy ordering. RF also uses a [short-array ordering](../../src/clusters/cluster_order.blood)
 for linkage distances. Inspect candidate vocabulary, rank ties and partitions
 independently before attributing every difference to one sort. The reference
 [changes clustering strategy](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/vault_context.py#L1340-L1348)
 above 5,000 notes. A 10,000-note density test does not cover that branch.
 
 **Session history.** [GF](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/commands/base.py#L378-L393)
-computes session embeddings before geist selection. [RF](../../cli.blood#L197-L239)
+computes session embeddings before geist selection. [RF](../../src/cli/cli.blood#L197-L239)
 allows density to run without any model. A user who later asks for temporal
 suggestions can have different historical inputs. Decide explicitly whether
 a model-free preview should be able to opt into a historical snapshot.
@@ -58,20 +58,20 @@ a model-free preview should be able to opt into a historical snapshot.
 The observations below are from code review. Establish their individual
 costs with profiling before changing algorithms.
 
-1. The note encoder, [cluster labeller](../../cluster_keybert.blood#L16-L28)
-   and [filter](../../pipeline_cache.blood#L25-L38) can independently load
+1. The note encoder, [cluster labeller](../../src/clusters/cluster_keybert.blood#L16-L28)
+   and [filter](../../src/session/pipeline_cache.blood#L25-L38) can independently load
    the same model. Check the number of actual loads and time spent validating
    and decoding weights. Consider sharing an immutable model within a process.
-2. [Tokenization](../../tokenizer.blood#L134-L150) pads inputs to a common
-   width and the [encoder](../../encoder.blood#L239-L278) trims padding for
+2. [Tokenization](../../src/encoder/tokenizer.blood#L134-L150) pads inputs to a common
+   width and the [encoder](../../src/encoder/encoder.blood#L239-L278) trims padding for
    individual sentences dispatched in up to four chunks. GF uses different
    batching and deduplication. Matching CPU affinity and thread ceilings
    still permits different amounts of CPU work.
-3. [Clustering](../../clusters.blood#L38-L77) and [semantic ranking](../../semantic_math.blood#L77-L126)
+3. [Clustering](../../src/clusters/clusters.blood#L38-L77) and [semantic ranking](../../src/search/semantic_math.blood#L77-L126)
    include quadratic scans. Measure these separately from the cost of
    reading and checking files. Preserve tie order and discrete decisions
    when evaluating any optimization.
-4. [Temporal history](../../storage/temporal.blood) can grow across sessions.
+4. [Temporal history](../../storage/src/history/temporal.blood) can grow across sessions.
    Measure edits, deletions, several days of accumulated vectors, varied
    document lengths and multiple vault layouts. One-day prefixes cannot
    predict that cost. Keep stale-input protections intact.

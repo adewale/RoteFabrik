@@ -4,7 +4,7 @@ const assert = require('node:assert/strict')
 const {join} = require('node:path')
 const {read,parse} = require('./rows.cjs')
 
-const roster = read(join(__dirname,'../../fixtures/invocations/ids'))
+const roster = read(join(__dirname,'../../tests/fixtures/invocations/ids'))
 const ids = Object.freeze(roster.trimEnd().split('\n'))
 assert.equal(ids.length,45)
 assert.equal(new Set(ids).size,45)

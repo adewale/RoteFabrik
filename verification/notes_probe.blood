@@ -1,0 +1,10 @@
+namespace rotefabrik.notes
+
+pub fn main() fails { std.sys.IoError, std.Malformed, Limit } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() != 1 { std.sys.Stdio.eprintln("usage: notes VAULT"); fail std.Malformed { at: 0 } }
+        let result = read(args[0])?
+        std.sys.Stdio.write_out(std.json.encode(result))?
+    }
+}

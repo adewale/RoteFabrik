@@ -25,7 +25,7 @@ Reproduce the question above on nine sample notes. This example needs no model.
 
 ```sh
 vault=$(mktemp -d)
-cp -R fixtures/density/input/. "$vault/"
+cp -R tests/fixtures/density/input/. "$vault/"
 build/rf init "$vault"
 build/rf invoke "$vault" --date 2024-01-31 --geist link_density_analyser --no-filter
 ```

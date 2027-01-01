@@ -9,7 +9,7 @@ assert(root && process.argv.length===3,'usage: node tools/feature-pair.cjs OUTPU
 const get = (engine,name) => read(join(root,engine,name))
 const gf = key => get('gf',key+'.out')
 const rf = key => get('rf',key+'.out')
-const ids = read(join(__dirname,'../fixtures/invocations/ids')).trimEnd().split('\n')
+const ids = read(join(__dirname,'../tests/fixtures/invocations/ids')).trimEnd().split('\n')
 const density = 'link_density_analyser'
 const orders = [density+',contradictor','contradictor,'+density,'what_if,contradictor',
     'contradictor,what_if','what_if,contradictor,what_if']
@@ -99,7 +99,7 @@ function preview(k,date,n,executed,mode='json') {
 const single = JSON.parse(rf('test'))
 const quiet = preview('quiet',day,3,1,'text')
 assert.deepEqual(single,quiet)
-assert.deepEqual(single,JSON.parse(read(join(__dirname,'../fixtures/density/expected.json'))))
+assert.deepEqual(single,JSON.parse(read(join(__dirname,'../tests/fixtures/density/expected.json'))))
 assert.match(gf('test'),/^Executing geist: link_density_analyser$/m)
 const numbered = single.map((r,i)=>(i+1)+'. '+r.text+'\n   Notes: '+r.notes.map(x=>'[['+x+']]').join(', '))
 assert(gf('test').includes('Generated 3 suggestion(s):\n\n'+numbered.join('\n\n')+'\n\nStatus: Success\n'))

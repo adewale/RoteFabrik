@@ -9,6 +9,6 @@ case "$sample" in
     *) exit 2 ;;
 esac
 test ! -e "$dest" && test ! -L "$dest" || exit 2
-cp -R "fixtures/$sample/input" "$dest"
-diff -r "fixtures/$sample/input" "$dest"
+cp -R "tests/fixtures/$sample/input" "$dest"
+diff -r "tests/fixtures/$sample/input" "$dest"
 find "$dest" -type f -exec touch -d 2024-01-31T12:00:00Z {} +

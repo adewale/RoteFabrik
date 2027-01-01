@@ -1,6 +1,6 @@
 # Working on RoteFabrik
 
-Use [ROADMAP.md](ROADMAP.md) to choose work and [LOG.md](LOG.md) to resume. The application, plugins and behavioural tests are pure Blood. No Python in builds, execution, tests or fixture generation here. Shell orchestration and EveryState are developer tools. Keep vaults, models, build caches, credentials and private traces out of Git.
+Use [ROADMAP.md](docs/project/ROADMAP.md) to choose work and [LOG.md](docs/project/LOG.md) to resume. The application, plugins and behavioural tests are pure Blood. No Python in builds, execution, tests or fixture generation here. Shell orchestration and EveryState are developer tools. Keep vaults, models, build caches, credentials and private traces out of Git.
 
 Run verification locally with `tools/check` and record results in the task log. Do not add or run GitHub Actions workflows.
 
@@ -19,8 +19,6 @@ Run verification locally with `tools/check` and record results in the task log. 
 - Stage only assigned files. Use `RF-### <imperative summary>`. Report the exact SHA, tests run, failing seeds or traces, scope changes and next step. Never rewrite another worker’s history. Ask the coordinator for an interface change before working across task boundaries.
 - End a session with a clean handoff. Do not include raw personal notes, generated build outputs or credentials in the log.
 
-## Suggested first allocation
+## Layout
 
-With a coordinator and three workers, start RF-010 (fixtures), RF-030 (plugin lifecycle) and RF-040 (storage). Queue RF-020 (MiniLM weights) for the first free slot or run it concurrently with a fourth worker. Have a reviewer rotate onto another worker’s candidate once it is pinned. If ownership overlaps, serialize the work. The SDK contract, fixture format and storage boundary deserve early review because downstream tasks inherit their decisions.
-
-This is an operating procedure for staffed sessions. No recurring background job is installed.
+Keep application code in `src/` and the storage package in `storage/src/`. Follow [Blood’s style guide](https://github.com/anomalyco/blood/blob/v0.0.29/docs/style.md) and put `*_tests.blood` beside its subject. Use `tests/fixtures/` for recorded inputs and outputs. Keep runnable probes in `verification/` and EveryState models in `verification/models/`. Read the [test guide](tests/README.md) before changing verification or moving a file.

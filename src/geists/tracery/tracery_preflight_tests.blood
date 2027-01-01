@@ -1,0 +1,10 @@
+namespace rotefabrik.tracery
+
+test "check unchosen grammar branches without reading notes" {
+    let prefix = "type: geist-tracery\nid: demo\ncount: 1\ntracery:\n  origin: "
+    let source = "${prefix}['ok','#missing#']"
+    assert preflight(source,"demo")?.len() == 1
+    assert (try preflight("${prefix}['Try $$vault.example(#origin#)']","demo")).is_err()
+    assert (try preflight(source,"other")).is_err()
+    assert (try preflight("${prefix}['ok','#broken']","demo")).is_err()
+}

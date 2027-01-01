@@ -12,11 +12,11 @@ unset RF_AVX512 RF_OBSERVED_DAY
 mkdir -- "$out"
 sha256sum "$cli" >"$out/binary.sha256"
 tools/check-fixtures
-(cd fixtures/embeddings && sha256sum --check --quiet SHA256SUMS)
+(cd tests/fixtures/embeddings && sha256sum --check --quiet SHA256SUMS)
 v=$out/vault
 mkdir -p "$v/Learning"
 for path in Journal.md "Learning/Permission to stop.md" "Learning/Waiting time.md"; do
-    cp -- "fixtures/mara-01/input/$path" "$v/$path"
+    cp -- "tests/fixtures/mara-01/input/$path" "$v/$path"
     touch -d '2024-01-31 12:00 UTC' "$v/$path"
 done
 rf=("$@" "$cli")
@@ -44,7 +44,7 @@ assert(isAbsolute(cli) && process.env.RF_MODEL)
 const read=p=>fs.readFileSync(p)
 const digest=p=>createHash('sha256').update(read(p)).digest('hex')
 const parse=p=>JSON.parse(read(p))
-const list=parse('fixtures/embeddings/paths.json')
+const list=parse('tests/fixtures/embeddings/paths.json')
 const ids=[7,12,13], names=ids.map(i=>list[i])
 const vault=join(out,'vault')
 const facts={cli:digest(cli),notes:names,components:0,minCosine:1,maxAbsError:0,rankedPaths:0,maxScoreError:0}
@@ -54,7 +54,7 @@ const vec=b=>{
 }
 const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0)
 const cosine=(a,b)=>dot(a,b)/Math.sqrt(dot(a,a)*dot(b,b))
-const expected=ids.map(i=>vec(read('fixtures/embeddings/'+i+'.f32')))
+const expected=ids.map(i=>vec(read('tests/fixtures/embeddings/'+i+'.f32')))
 for(const [key,i] of [['cold',0],['one',1],['two',2]]){
   const got=parse(join(out,key+'.json'))
   const want=names.map((path,k)=>({path,score:cosine(expected[i],expected[k])}))
@@ -79,7 +79,7 @@ try {
     facts.minCosine=Math.min(facts.minCosine,cosine(got,want))
     facts.maxAbsError=Math.max(facts.maxAbsError,...got.map((x,j)=>Math.abs(x-want[j])))
     facts.components+=got.length
-    assert(read(join('fixtures/mara-01/input',r.path)).equals(read(join(vault,r.path))))
+    assert(read(join('tests/fixtures/mara-01/input',r.path)).equals(read(join(vault,r.path))))
   }
 } finally {db.close()}
 assert.equal(facts.cli,digest(cli))

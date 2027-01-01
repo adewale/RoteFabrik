@@ -1,5 +1,5 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-(cd fixtures/season && sha256sum --check --quiet SHA256SUMS)
-exec blood test --engine native --frozen season_tests.blood
+(cd tests/fixtures/season && sha256sum --check --quiet SHA256SUMS)
+exec blood test --engine native --frozen src/geists/temporal/season_tests.blood

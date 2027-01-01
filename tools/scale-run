@@ -19,7 +19,7 @@ if [[ $mode == audited ]]; then
     [[ $sample =~ ^[0-9]+$ ]] || { echo 'Use a generated workload for audited runs' >&2; exit 2; }
     "$rf" list >"$out/rf-ids.txt" 2>"$out/rf-ids.err"
     test ! -s "$out/rf-ids.err"
-    cmp "$(dirname "$0")/../fixtures/invocations/ids" "$out/rf-ids.txt"
+    cmp "$(dirname "$0")/../tests/fixtures/invocations/ids" "$out/rf-ids.txt"
 fi
 if [[ $sample =~ ^[0-9]+$ ]]; then
     "$(dirname "$0")/scale-vault" "$sample" "$src"

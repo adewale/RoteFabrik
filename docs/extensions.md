@@ -82,7 +82,7 @@ outside this subset.
 
 `tools/check-extensions` runs the Blood driver on a fixed snapshot of the Mara
 fixture. It checks the six ordered IDs, questions and wikilinks against
-[the captured session](../fixtures/tracery/session.txt). Then it compares
+[the captured session](../tests/fixtures/tracery/session.txt). Then it compares
 the complete JSON results using the compiled peers together and separately
 with the in-process results. This check requires Blood, jq and a POSIX shell.
 
@@ -93,7 +93,7 @@ the Blood checks does not require that CLI.
 ```sh
 export TZ=UTC
 d=$(mktemp -d)
-cp -R fixtures/mara-01/input "$d/vault"
+cp -R tests/fixtures/mara-01/input "$d/vault"
 find "$d/vault" -type f -exec touch -d '2024-01-31 12:00:00 UTC' {} +
 gf init "$d/vault"
 gf invoke "$d/vault" --geists contradictor,hub_explorer,what_if \
@@ -106,7 +106,7 @@ The committed receipt omits the final blank line. The test driver supplies
 that fixed modification time when a note has no explicit timestamp, so
 checkout times cannot affect the ordering.
 
-The second [reference](../fixtures/tracery/reverse.txt) repeats this on a
+The second [reference](../tests/fixtures/tracery/reverse.txt) repeats this on a
 fresh copy with `--geists what_if,hub_explorer,contradictor`. Its original
 stdout SHA-256 was
 `d7e5272051d751c371ed54b50d134e643ec4e6f37f837bbfafc5e1c1c062c7c7`.

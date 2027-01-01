@@ -13,7 +13,7 @@ A frame is a nonzero unsigned 64-bit attempt ID followed by an unsigned 32-bit *
 
 ## Compiled example
 
-See [plugin_graph.blood](../plugin_graph.blood) for a complete implementation. The host sends `{"outgoing":[4,2,4],"backlinks":[3,2,1,3]}` under ID `graph_1` and expects `[4,2,3,1]`. Run `tools/check-plugins` for the round trip and negative controls.
+See [plugin_graph.blood](../verification/plugin_graph.blood) for a complete implementation. The host sends `{"outgoing":[4,2,4],"backlinks":[3,2,1,3]}` under ID `graph_1` and expects `[4,2,3,1]`. Run `tools/check-plugins` for the round trip and negative controls.
 
 The CLI accepts an external suggestion executable only for `--geist link_density_analyser` as the sole selection. Use the exact ID `link_density_analyser` in the handshake and the returned suggestion rows. Mixed selections run the linked implementation and reject `--plugin`. The lower-level transport accepts other IDs when the calling host implements their schemas. See the [standalone peer](../benchmarks/portability/README.md) for an example built independently of the SDK.
 

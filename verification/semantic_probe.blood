@@ -1,0 +1,86 @@
+namespace rotefabrik.semantic_probe
+
+// The probe only edits files in its own disposable copy of the fixture.
+priv fn copy_vault(root: str) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let src = "tests/fixtures/mara-01/input"
+    for name in rotefabrik.notes.paths(src)? {
+        let to = std.path.join(root, name)
+        let parent = std.path.parent_view(to) ?? root
+        if !std.sys.Fs.exists(parent)? { std.sys.Fs.create_dir(parent)? }
+        let raw = std.sys.Fs.read_regular_bounded_nofollow(std.path.join(src, name), 1048576)?
+        std.sys.write_text(to, raw.to_str()?)?
+    }
+}
+
+priv fn recorded(dir: str, day: str) -> Map<str, Vec<u8>>
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    let store = storage.Store.open(dir)?
+    defer storage.Store.close(move store)
+    store.session_vectors(day)?
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs }
+    fails { std.sys.IoError, bsqlite.Error, std.Malformed, std.json.Bad, std.NotFound,
+            rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer,
+            rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector, rotefabrik.notes.Limit } {
+    provide { std.tasks.PoolTasks } {
+        let args = std.os.args()
+        if args.len() != 1 { return 2 }
+        let tmp = std.r#test.TempDir.with_prefix("rf-search")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        copy_vault(root)?
+        let dir = rotefabrik.sync.managed_dir(root)?
+        let day = std.time.parse_date("2024-01-31")?
+        let next = std.time.parse_date("2024-02-01")?
+        let synced = rotefabrik.sync.refresh_with_dates(root, false)?
+        rotefabrik.time_notes.populate(root, mut synced.notes)?
+        let first = rotefabrik.semantic.refresh(dir, root, args[0], synced.notes, day)?
+        if first.changed != 21 || first.unchanged != 0 { return 1 }
+        let again = rotefabrik.semantic.refresh(dir, root, "$root/absent", synced.notes, next)?
+        if again.changed != 0 || again.unchanged != 21 { return 1 }
+        let before = recorded(dir, "2024-01-31")?
+        let after = recorded(dir, "2024-02-01")?
+        let expected: Vec<Vec<f32>> = []
+        for i in 0..synced.notes.len() {
+            let path = synced.notes[i].path
+            let old = first.vectors[i]
+            let fresh = again.vectors[i]
+            if old.len() != 387 || old[..384] != fresh[..384] || old[384] == fresh[384] { return 1 }
+            if before.get(path)? != rotefabrik.semantic.pack(old) ||
+               after.get(path)? != rotefabrik.semantic.pack(fresh) { return 1 }
+            let raw = std.sys.Fs.read_regular_bounded("tests/fixtures/embeddings/$i.f32", 1536)?
+            expected.push(rotefabrik.semantic.combine(rotefabrik.semantic.unpack(raw)?, day, day)?)
+        }
+        let idx = rotefabrik.semantic.prepare(again.vectors)?
+        let expected_idx = rotefabrik.semantic.prepare(expected)?
+        for i in 0..21u64 {
+            let a = idx.nearest(i, 20)?
+            let b = expected_idx.nearest(i, 20)?
+            for j in 0..20u64 {
+                if a[j].index != b[j].index || std.f64.abs(a[j].score - b[j].score) > 0.00001 { return 1 }
+                for threshold in [0.3f64, 0.5f64, 0.85f64] {
+                    if (a[j].score >= threshold) != (b[j].score >= threshold) { return 1 }
+                }
+            }
+        }
+        let changed = synced.notes[0].path
+        let file = std.path.join(root, changed)
+        let content = std.sys.Fs.read_text(file)?
+        std.sys.write_text(file, "$content\nA new paragraph changed this note.\n")?
+        let stale: Option<rotefabrik.semantic.Snapshot> = try rotefabrik.semantic.refresh(dir, root, args[0], synced.notes, next)
+        if stale.is_some() { return 1 }
+        let current = rotefabrik.sync.refresh_with_dates(root, false)?
+        let edited = rotefabrik.semantic.refresh(dir, root, args[0], current.notes, next)?
+        if edited.changed != 1 || edited.unchanged != 20 { return 1 }
+        if recorded(dir, "2024-01-31")?.get(changed)? != before.get(changed)? { return 1 }
+        if recorded(dir, "2024-02-01")?.get(changed)? == after.get(changed)? { return 1 }
+        std.sys.Fs.remove(file)?
+        let final = rotefabrik.sync.refresh_with_dates(root, false)?
+        let pruned = rotefabrik.semantic.refresh(dir, root, "$root/absent", final.notes, next)?
+        if pruned.changed != 0 || pruned.unchanged != 20 { return 1 }
+        if recorded(dir, "2024-01-31")?.contains(changed) { return 1 }
+        std.sys.Stdio.write_out("cold=21 warm=21 neighbours=420 thresholds=1260 stale_rejected=1 edited=1 pruned=1\n")?
+        0
+    }
+}

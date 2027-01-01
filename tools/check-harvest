@@ -5,12 +5,12 @@ dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 blood build --dev --frozen rotefabrik.harvest.main -o "$dir/harvest"
 check() {
-    grep -E '^## |^_Notes:|^.*\[\[' "fixtures/harvest/$1.txt" >"$dir/reference"
+    grep -E '^## |^_Notes:|^.*\[\[' "tests/fixtures/harvest/$1.txt" >"$dir/reference"
     "$dir/harvest" "$2" >"$dir/out.json"
     jq -er '.[] | "## " + .geist_id, .text, "_Notes: " + (.notes|map("[[" + . + "]]")|join(", ")) + "_"' \
         "$dir/out.json" >"$dir/out"
     diff -u "$dir/reference" "$dir/out"
 }
-check mara fixtures/mara-01/input
-check stations fixtures/harvest/input
+check mara tests/fixtures/mara-01/input
+check stations tests/fixtures/harvest/input
 echo "Checked eight text geists on two vaults, including abstentions."

@@ -1,0 +1,62 @@
+namespace rotefabrik.semantic_geists_probe
+
+priv fn copy_input(src: str, root: str, rotate: bool)
+    needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let names = rotefabrik.notes.paths(src)?
+    for i in 0..names.len() {
+        let target = std.path.join(root, names[i])
+        let parent = std.path.parent_view(target) ?? root
+        if !std.sys.Fs.exists(parent)? { std.sys.Fs.create_dir(parent)? }
+        // The 19 non-templates precede both templates in this fixture.
+        let origin = if rotate && i < 19 { (i + 7) % 19 } else { i }
+        std.sys.write_text(target, std.sys.Fs.read_text(std.path.join(src, names[origin]))?)?
+    }
+}
+
+priv fn check(id: str, root: str, model: str, when: str)
+    needs { std.tasks.Tasks, std.sys.Stdio, std.sys.Fs }
+    fails { rotefabrik.clusters.Invalid, bsqlite.Error, std.sys.IoError, std.Malformed,
+            std.json.Bad, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.notes.Limit,
+            rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding,
+            rotefabrik.semantic.InvalidVector } {
+    let expected = std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(
+        std.sys.Fs.read_text("tests/fixtures/semantic-geists/$id.json")?)?
+    let snapshot = rotefabrik.sync.refresh(root)?
+    let graph = rotefabrik.resolved.build(snapshot.notes, [])
+    let dir = rotefabrik.sync.managed_dir(root)?
+    let day = std.time.parse_date(when)?
+    if day.year < 1 || day.year > 9999 { fail rotefabrik.clusters.Invalid.Value }
+    let stream = rotefabrik.rng.seeded(rotefabrik.session_seed(day))
+    let rows = rotefabrik.semantic.refresh(dir, root, model, snapshot.notes, day)?
+    let found = rotefabrik.semantic_geists.one(id, snapshot.notes, graph, day, mut stream, dir, model, rows.vectors)?
+    if expected.len() != 1 || expected != found {
+        std.sys.Stdio.eprintln("Mismatch in $id\nExpected $expected\nActual $found")
+        fail rotefabrik.clusters.Invalid.Value
+    }
+    std.sys.Stdio.write_out("Matched $id on $when with ${found[0].notes.len()} references\n")?
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env }
+    fails { rotefabrik.clusters.Invalid, bsqlite.Error, std.sys.IoError, std.Malformed,
+            std.json.Bad, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.notes.Limit,
+            rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding,
+            rotefabrik.semantic.InvalidVector } {
+    provide { std.tasks.PoolTasks } {
+        let args = std.os.args()
+        if args.len() != 1 { return 2 }
+        let tmp = std.r#test.TempDir.with_prefix("rf-semantic-geists")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        let groups = "$root/groups"
+        let mara = "$root/mara"
+        std.sys.Fs.create_dir(groups)?
+        std.sys.Fs.create_dir(mara)?
+        copy_input("tests/fixtures/clusters/input", groups, false)?
+        check("cluster_mirror", groups, args[0], "2024-01-31")?
+        copy_input("tests/fixtures/mara-01/input", mara, false)?
+        check("surprisal", mara, args[0], "2024-02-01")?
+        copy_input("tests/fixtures/mara-01/input", mara, true)?
+        check("attention_shift", mara, args[0], "2025-02-01")?
+        0
+    }
+}

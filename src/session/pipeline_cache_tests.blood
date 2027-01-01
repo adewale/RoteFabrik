@@ -1,0 +1,7 @@
+namespace rotefabrik.filter
+
+test "exact history matches are removed even when the embedding has zero norm" {
+    let row = rotefabrik.sdk.Suggestion { geist_id:"a", notes:["B"], text:"An earlier thought." }
+    assert fresh([row.clone()],["An earlier thought."]).is_empty()
+    assert fresh([row.clone()],["A different thought."]).len() == 1
+}

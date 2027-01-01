@@ -1,0 +1,126 @@
+namespace rotefabrik.config
+fn refused(path: str) -> bool needs { std.sys.Fs } {
+    let cfg: Option<Config> = try load(path)
+    !cfg.is_some()
+}
+
+test "empty settings and comments retain the reference defaults" {
+    for source in ["","# No configuration\n","{}","null"] {
+        let cfg = parse(source)?
+        assert cfg.count == 5 && cfg.timeout_ns == 30000000000 && cfg.max_failures == 3
+        assert cfg.boundary && cfg.split_dates && cfg.excluded.is_empty()
+        assert cfg.novelty_days == 60 && cfg.min_length == 10 && cfg.max_length == 2000
+        assert cfg.burst.directions.len() == 2 && cfg.lexical_excluded[0] == "Templates/"
+    }
+}
+
+test "default geists preserve order, disabled IDs are removed and extras retain registry order" {
+    let cfg = parse("default_geists: {what_if: true, missing: true, a: false, b: true}")?
+    let registry: Vec<str> = ["z","b","a","c","what_if"]
+    let ordered: Vec<str> = ["what_if","b","z","c"]
+    assert select(cfg,registry) == ordered
+    assert select(Config {},registry) == registry
+    assert cfg.geists.len() == 4 && cfg.disabled.len() == 1
+}
+
+test "a partial order preserves code discovery before unlisted Tracery grammars" {
+    let cfg = parse("default_geists: {what_if: true}")?
+    let registry: Vec<str> = ["link_density_analyser","contradictor","what_if"]
+    let expected: Vec<str> = ["what_if","link_density_analyser","contradictor"]
+    assert select(cfg,registry) == expected
+}
+
+test "lexical indexing requires both the index and word burst regardless of YAML order" {
+    for index in [false,true] {
+        for enabled in [false,true] {
+            let a = "lexical_analysis: {enabled: $index}"
+            let b = "default_geists: {word_burst: $enabled}"
+            for source in ["$a\n$b","$b\n$a"] {
+                let cfg = parse(source)?
+                assert cfg.lexical_enabled == (index && enabled)
+            }
+        }
+    }
+    assert parse("default_geists: {what_if: false}")?.lexical_enabled
+}
+
+@tag("native")
+test "discovery prefers local config and validation never creates a directory" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/vault")?
+        assert load("/vault")?.count == 5
+        assert !std.sys.Fs.exists("/vault/_rotefabrik")?
+        std.sys.Fs.create_dir("/vault/_geistfabrik")?
+        let original = "session: {default_suggestions: 4}"
+        std.sys.write_text("/vault/_geistfabrik/config.yaml",original)?
+        assert load("/vault/")?.count == 4
+        std.sys.Fs.create_dir("/vault/_rotefabrik")?
+        std.sys.write_text("/vault/_rotefabrik/config.yaml","session: {default_suggestions: 7}")?
+        assert load("/vault")?.count == 7
+        std.sys.write_text("/vault/_rotefabrik/config.yaml","session: {default_suggestions: 0}")?
+        assert refused("/vault")
+        assert std.sys.Fs.read_text("/vault/_geistfabrik/config.yaml")? == original
+        assert !std.sys.Fs.exists("/vault/_rotefabrik/rote.db")?
+    }
+}
+
+@tag("native")
+test "config refuses symlink roots, directories and files" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/vault")?
+        std.sys.Fs.create_dir("/other")?
+        std.sys.Fs.symlink("/vault","/link")?
+        assert refused("/link/")
+        std.sys.Fs.symlink("/other","/vault/_rotefabrik")?
+        assert refused("/vault")
+        std.sys.Fs.remove("/vault/_rotefabrik")?
+        std.sys.Fs.create_dir("/vault/_rotefabrik")?
+        std.sys.write_text("/other/config.yaml","{}")?
+        std.sys.Fs.symlink("/other/config.yaml","/vault/_rotefabrik/config.yaml")?
+        assert refused("/vault")
+    }
+}
+
+test "invalid types, ranges, nested keys, aliases and duplicate properties fail closed" {
+    for source in [
+        "[]", "unknown: {}", "filtering: {unrecognized: {}}", "session.default_suggestions: 5",
+        "default_geists: []", "default_geists: {a: 1}", "default_geists: {a: 'true'}",
+        "session: {default_suggestions: 1001}", "session: {default_suggestions: '4'}",
+        "session: {default_suggestions: 4.0}", "session: true", "geist_execution: {timeout: true}",
+        "geist_execution: {timeout: 3601}", "geist_execution: {max_failures: 0}",
+        "filtering: {boundary: {exclude_paths: [private, 1]}}", "filtering: {novelty: {threshold: .inf}}",
+        "filtering: {quality: {min_length: 10, max_length: 9}}", "session_embedding_retention: -1",
+        "clustering: {labeling_method: none}", "vector_search: {backends: {sqlite_vec: {index_type: other}}}",
+        "lexical_analysis: {ngram_max: 4}", "word_burst: {directions: [rising,rising]}",
+        "word_burst: {s: 1}", "session: {}\nsession: {}", "session: &x {}\nclustering: *x",
+        "session: {}\n---\nsession: {}"
+    ] { assert (try parse(source)) is .Err(_) }
+}
+
+test "all permitted count values and timeout boundaries survive parsing" (seed: u64, mut t: std.Tape) {
+    let count = t.pick(1000)+1
+    let timeout = t.pick(3600)+1
+    let cfg = parse("session: {default_suggestions: $count}\ngeist_execution: {timeout: $timeout}")?
+    assert cfg.count == count && cfg.timeout_ns == timeout*1000000000
+}
+
+@tag("native")
+test "the unmodified reference template and local overrides both parse" {
+    provide { std.sys.SystemFs } {
+        let file = std.sys.Fs.read_text("tests/fixtures/config/default.yaml")?
+        let cfg = parse(file)?
+        assert cfg.geists.len() == 45 && cfg.disabled.is_empty()
+        assert cfg.geists[0] == "assumption_challenger" && cfg.geists[44] == "what_if"
+        assert cfg.retention == 730 && cfg.burst.min_documents == 50
+        let custom = parse(std.sys.Fs.read_text("tests/fixtures/config/custom.yaml")?)?
+        assert custom.count == 9 && custom.timeout_ns == 12000000000 && custom.max_failures == 4
+        assert custom.excluded.len() == 2 && custom.excluded[0] == "Private/"
+        assert custom.novelty_days == 15 && custom.novelty_threshold == 0.9 && custom.diversity_threshold == 0.8
+        assert !custom.split_dates && custom.disabled[0] == "quote_harvester"
+    }
+}
+
+test "reject unsupported lexical globs before any command can synchronize" {
+    let bad: Option<Config> = try parse("lexical_analysis: {exclude_paths: ['Private/[abc]*']}")
+    assert bad.is_none()
+}

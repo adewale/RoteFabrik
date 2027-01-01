@@ -50,7 +50,7 @@ Test the riskiest dependency assumption early. Our database package accepted a r
 
 Record the source revision, actual executable, **installed** dependency versions, lockfile, model hashes, locale, time zone, file order, timestamps, initial database, seed, thread limits and CPU quota. For a launcher, check which checkout it imports.
 
-Ask each coding agent to read the guidance shipped with the installed toolchain and report which instructions affected the work. In this project the [task log](LOG.md) records when we read the Blood 0.0.29 skill. Having a compiler installed tells you little about which guidance a worker followed.
+Ask each coding agent to read the guidance shipped with the installed toolchain and report which instructions affected the work. In this project the [task log](docs/project/LOG.md) records when we read the Blood 0.0.29 skill. Having a compiler installed tells you little about which guidance a worker followed.
 
 Our [reference installation](benchmarks/qualification/large/reference-packages.txt) used CPU PyTorch 2.16.0, scikit-learn 1.10.0 and NumPy 2.6.0. Its [lockfile](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/uv.lock) specified 2.9.0, 1.7.2 and 2.3.4 respectively. We kept the installed baseline for continuity. If users deploy the locked versions, run that configuration separately and label both results.
 
@@ -71,7 +71,7 @@ Have the coordinator record the digest, schema, session IDs, row counts and gene
 
 ## 3. Give the swarm independent jobs
 
-A small team can rotate roles. One coordinator owns shared interfaces, the [dependency graph](ROADMAP.md) and [task log](LOG.md). One agent captures expectations, one implements, and one tries to disprove the result. Keep reference answers outside the implementer's write scope.
+A small team can rotate roles. One coordinator owns shared interfaces, the [dependency graph](docs/project/ROADMAP.md) and [task log](docs/project/LOG.md). One agent captures expectations, one implements, and one tries to disprove the result. Keep reference answers outside the implementer's write scope.
 
 Copy this assignment into each worker's context.
 
@@ -106,7 +106,7 @@ For recovery, run two writes with identical rows and different file contents. Pu
 
 We had executed all 45 geists on large vaults. We had never asked the same grammar to run twice in one invocation. This four-step exercise exposed two bugs.
 
-1. Use `tools/stage-sample density "$vault"` with a fresh path to copy [the nine notes](fixtures/density/input) and set their modification time to noon UTC on January 31, 2024. Set `TZ=UTC`. Configure only `what_if` and leave the other IDs unspecified.
+1. Use `tools/stage-sample density "$vault"` with a fresh path to copy [the nine notes](tests/fixtures/density/input) and set their modification time to noon UTC on January 31, 2024. Set `TZ=UTC`. Configure only `what_if` and leave the other IDs unspecified.
 2. Run `invoke "$vault" --date 2024-01-31 --no-filter --geists what_if,contradictor`, reverse the list, then try `what_if,contradictor,what_if` on a fresh copy.
 3. Check both the text and the ordered references. The last run should mention Fir, Gum and Dogwood in the three `what_if` prompts. Our port chose Birch, Cedar and Alder.
 4. Track the lifetime of each piece of state. Preserving the grammar's random stream fixed the wording. Two notes still differed because the port resampled its note pool. Keeping the first pool for that grammar fixed the remaining mismatches.
@@ -179,7 +179,7 @@ Run this sequence with an input large enough to cross the storage library's limi
 3. Compare the stored data after the last query to a detached reference. Measure disk size separately from memory use.
 4. Edit a file, reload it and compare the next observation. Include paths with multiple derived records.
 
-We reused the locked snapshot of the notes and loaded one stored payload per path. Keeping the old path order mattered. The same input in a different iteration order can change a seeded decision. [The large regression](benchmarks/corpora/terms/reopen) covers steps 1–3. [Small history tests](lexical_tests.blood) exercise edits and virtual sections.
+We reused the locked snapshot of the notes and loaded one stored payload per path. Keeping the old path order mattered. The same input in a different iteration order can change a seeded decision. [The large regression](benchmarks/corpora/terms/reopen) covers steps 1–3. [Small history tests](src/lexical/lexical_tests.blood) exercise edits and virtual sections.
 
 ### Check that your comparison preserves identity
 
@@ -221,7 +221,7 @@ Keep the failing inputs until a reviewer can trace a wrong output back to the ar
 
 An optimization flag may change the executable before a runtime switch is evaluated. Our first whole-program AVX-512 build returned all the expected suggestions. Every vector passed tolerance. One note left its cluster at 4,096 notes. Switching the fast path off inside that executable left the vector mismatch intact. At 5,001 notes three groups differed even with the portable build. A single build flag explained only the first case.
 
-Use [three separate runs](benchmarks/qualification/check-encoder-builds) with empty caches. Compare a portable build, an optimized build with the feature off, and the same optimized build with it on. If the last two agree and the first disagrees, investigate compiler flags and surrounding code. Limit the optimization to the intended functions and check the final user-visible decision again. Keep [failed benchmark blocks](benchmarks/qualification/global-v4/) with their failure reasons. Never use an epsilon to excuse a changed decision.
+Use [three separate runs](benchmarks/qualification/check-encoder-builds) with empty caches. Compare a portable build, an optimized build with the feature off, and the same optimized build with it on. If the last two agree and the first disagrees, investigate compiler flags and surrounding code. Limit the optimization to the intended functions and check the final user-visible decision again. Keep [failed benchmark blocks](benchmarks/qualification/global-v4) with their failure reasons. Never use an epsilon to excuse a changed decision.
 
 Verify optimized code at two levels. Compare the optimized and portable implementations component by component. Then inspect what the compiler actually emitted. Selecting an AVX-512 target still produced 256-bit arithmetic in an early trial. Keep the portable path available, record the compiler flags and do a paired end-to-end benchmark before publishing a speed claim.
 

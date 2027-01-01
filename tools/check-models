@@ -6,13 +6,13 @@ dir=$(mktemp -d)
 trap 'rm -f "$dir/attempt.jsonl" "$dir/invalid.jsonl" "$dir/log"; rmdir "$dir"' EXIT
 
 check_model() {
-    spec="models/$1.tla"
+    spec="verification/models/$1.tla"
     echo "Checking $1 and its unsafe control"
     everystate -json "$spec" >"$dir/log"
     cat "$dir/log"
     jq -e '.status == "ok" and .queue == 0 and .distinct > 1' "$dir/log" >/dev/null
     status=0
-    everystate -json -config "models/$1.unsafe.cfg" "$spec" >"$dir/log" || status=$?
+    everystate -json -config "verification/models/$1.unsafe.cfg" "$spec" >"$dir/log" || status=$?
     if [ "$status" != 12 ] || ! jq -e --arg inv "$2" \
         '.status == "invariant" and .name == $inv and (.trace|length)>1' "$dir/log" >/dev/null; then
         cat "$dir/log" >&2
@@ -29,12 +29,12 @@ blood run rotefabrik.trace.main >"$dir/attempt.jsonl"
 # Never accept a truncated prefix as evidence that both attempts completed.
 jq -se 'length == 5 and .[-1].state.phase == ["done","done"] and
         .[-1].state.writes == [1,1]' "$dir/attempt.jsonl" >/dev/null
-everystate conform -trace "$dir/attempt.jsonl" models/Attempt.tla
+everystate conform -trace "$dir/attempt.jsonl" verification/models/Attempt.tla
 # Swap the final return for an illegal extra timeout for the winning attempt.
 sed '$d' "$dir/attempt.jsonl" >"$dir/invalid.jsonl"
 echo '{"action":"Timeout","params":[1],"state":{"writes":[2,1]}}' >>"$dir/invalid.jsonl"
 status=0
-everystate conform -trace "$dir/invalid.jsonl" models/Attempt.tla >"$dir/log" 2>&1 || status=$?
+everystate conform -trace "$dir/invalid.jsonl" verification/models/Attempt.tla >"$dir/log" 2>&1 || status=$?
 if [ "$status" != 20 ]; then
     cat "$dir/log" >&2
     echo "Expected trace mismatch (20), got $status" >&2

@@ -14,9 +14,9 @@ file and the read refuses symlinks. These checks assume a stable directory tree
 as described in [sync](sync.md).
 
 An example for a small selection of overrides is available as
-[custom.yaml](../fixtures/config/custom.yaml). The [default template](../fixtures/config/default.yaml)
+[custom.yaml](../tests/fixtures/config/custom.yaml). The [default template](../tests/fixtures/config/default.yaml)
 is the byte-for-byte output of `gf init` at GeistFabrik
-`ca5ffd26b09b4ad006852ac87ab82192a3d041ae` under the [upstream license](../fixtures/GEISTFABRIK-LICENSE).
+`ca5ffd26b09b4ad006852ac87ab82192a3d041ae` under the [upstream license](../tests/fixtures/GEISTFABRIK-LICENSE).
 Its SHA-256 is `8b2cb3adae3ff851dcf66560e401e20fda9a38fca964de75adab2c03eb45b6b7`.
 
 ## Selection
@@ -65,9 +65,9 @@ YAML 1.2 numeric rules, plus common YAML 1.1 boolean spellings. Ambiguous
 octal spellings, numeric underscores, timestamps and unusual YAML tags can
 differ from the upstream loader.
 
-Run `blood test --engine native config_tests.blood` to exercise both
+Run `blood test --engine native src/config/config_tests.blood` to exercise both
 templates and negative controls. The seeded count and timeout property also
-runs with `blood test --engine vm --seeds 0:1000 config_tests.blood`.
+runs with `blood test --engine vm --seeds 0:1000 src/config/config_tests.blood`.
 
 ## CLI application
 

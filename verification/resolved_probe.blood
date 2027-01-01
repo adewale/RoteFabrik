@@ -1,0 +1,10 @@
+namespace rotefabrik.resolved
+
+pub fn main() fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() != 1 { fail std.Malformed { at: 0 } }
+        let notes = rotefabrik.notes.read(args[0])?
+        std.sys.Stdio.write_out(std.json.encode(build(notes, [])))?
+    }
+}

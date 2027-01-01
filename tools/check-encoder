@@ -10,6 +10,6 @@ case "$1" in
 esac
 cd "$(dirname "$0")/.."
 tools/check-fixtures
-(cd fixtures/embeddings && sha256sum --check --quiet SHA256SUMS)
-jq -e --slurpfile m fixtures/mara-01/manifest.json '. == ($m[0].snapshot.files | keys)' fixtures/embeddings/paths.json >/dev/null
+(cd tests/fixtures/embeddings && sha256sum --check --quiet SHA256SUMS)
+jq -e --slurpfile m tests/fixtures/mara-01/manifest.json '. == ($m[0].snapshot.files | keys)' tests/fixtures/embeddings/paths.json >/dev/null
 exec blood run --release rotefabrik.encoder_probe.main -- "$model"

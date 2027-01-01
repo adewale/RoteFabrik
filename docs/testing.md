@@ -12,15 +12,15 @@
 
 The original source expectations use [GeistFabrik ca5ffd26b09b4ad006852ac87ab82192a3d041ae](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae).
 
-[Combined sessions](../fixtures/invocations/README.md), [two-day history](../fixtures/history/README.md) and [leap day](../fixtures/calendar/README.md) were captured again from GeistFabrik 03ead346 after fixing creation bursts. Use `tools/check-nested` on each executable for opposite file creation orders. Run `tools/check-burst-pair "$GF" "$RF"` for the 100, 101 and 102 boundaries. The [state-machine audit](audits.md) tracks both implementations' recovery and deadline tests.
+[Combined sessions](../tests/fixtures/invocations/README.md), [two-day history](../tests/fixtures/history/README.md) and [leap day](../tests/fixtures/calendar/README.md) were captured again from GeistFabrik 03ead346 after fixing creation bursts. Use `tools/check-nested` on each executable for opposite file creation orders. Run `tools/check-burst-pair "$GF" "$RF"` for the 100, 101 and 102 boundaries. The [state-machine audit](audits.md) tracks both implementations' recovery and deadline tests.
 
 | Blood case | Independent expectation | Scope |
 |---|---|---|
-| [Neighbour ordering](../graph_tests.blood) | [A, B, C, D reference vault](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/tests/unit/test_vault_context_helpers.py#L14-L34) and [ordering contract](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/vault_context.py#L1571-L1599) | Adapted to resolved IDs. A links to B, B and C link to A, D is isolated. Generated lists compare first-occurrence scanning against set insertion. Link parsing is out of scope. |
-| [Session seed](../session_tests.blood) | [Calendar fields](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/session_time.py#L6-L20) | Round-trip each field from the decimal seed, including fixed leap-day and calendar limits. Matching the seed alone does not match the sampler. |
-| [Attempt arbitration](../attempt_tests.blood) | First accepted result or timeout wins, exactly one status write if driven to completion | Proposed RoteFabrik policy. Duplicate and reordered callbacks go through the Blood reducer. [Trace driver](../attempt_trace.blood) checks one two-attempt schedule against TLA+. |
+| [Neighbour ordering](../src/vault/graph_tests.blood) | [A, B, C, D reference vault](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/tests/unit/test_vault_context_helpers.py#L14-L34) and [ordering contract](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/vault_context.py#L1571-L1599) | Adapted to resolved IDs. A links to B, B and C link to A, D is isolated. Generated lists compare first-occurrence scanning against set insertion. Link parsing is out of scope. |
+| [Session seed](../src/session/session_tests.blood) | [Calendar fields](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/session_time.py#L6-L20) | Round-trip each field from the decimal seed, including fixed leap-day and calendar limits. Matching the seed alone does not match the sampler. |
+| [Attempt arbitration](../src/plugins/attempt_tests.blood) | First accepted result or timeout wins, exactly one status write if driven to completion | Proposed RoteFabrik policy. Duplicate and reordered callbacks go through the Blood reducer. [Trace driver](../verification/attempt_trace.blood) checks one two-attempt schedule against TLA+. |
 
-These first two cases are source-derived. Recorded cross-engine runs now include the [Kepano sample](../fixtures/kepano/README.md), [density edge cases](../fixtures/density/README.md), [semantic vectors](../fixtures/embeddings/README.md) and [temporal snapshots](../fixtures/temporal/README.md). The [native process trace](host.md) and [journal crash cuts](journal.md) test the proposed durability contracts. A replay with recorded candidates tests only the stages after generation.
+These first two cases are source-derived. Recorded cross-engine runs now include the [Kepano sample](../tests/fixtures/kepano/README.md), [density edge cases](../tests/fixtures/density/README.md), [semantic vectors](../tests/fixtures/embeddings/README.md) and [temporal snapshots](../tests/fixtures/temporal/README.md). The [native process trace](host.md) and [journal crash cuts](journal.md) test the proposed durability contracts. A replay with recorded candidates tests only the stages after generation.
 
 ## Reproduce and shrink
 
@@ -85,7 +85,7 @@ If you kept the original paired run, supply its matching closed `gf-post-timing.
 
 Run `tools/check` with the locked packages fetched and EveryState on PATH.
 Then run `tools/build` and `RF_MODEL=/path/to/all-MiniLM-L6-v2 tools/check-compat`.
-The [six-session recording](../fixtures/invocations/README.md) covers the
+The [six-session recording](../tests/fixtures/invocations/README.md) covers the
 45-ID registry, a raw session and a default session on three vaults. Every
 raw and selected suggestion is compared by geist ID, exact text and ordered
 references. The test replays each default session a second time, checks
@@ -107,6 +107,6 @@ extra prompt leaves the final count unchanged. The Mara linkage-tie regression
 shows why ordered early stages need separate checks.
 
 Use `RF_MODEL=/path/to/all-MiniLM-L6-v2 tools/check-session` for the
-[two-day replay](../fixtures/history/README.md). It checks nearest search,
+[two-day replay](../tests/fixtures/history/README.md). It checks nearest search,
 YAML count, CLI count precedence, a full write, session replay and the next
 day's novelty window against 31 independently recorded suggestions.

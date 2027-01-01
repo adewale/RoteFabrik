@@ -1,0 +1,18 @@
+namespace rotefabrik.cluster_probe
+
+@tag("native")
+test "captured vectors reproduce both partitions, TF-IDF labels and representatives" {
+    provide { std.sys.SystemFs } {
+        let dir = "tests/fixtures/clusters"
+        let rows = std.json.decode<Vec<Expected>>(std.sys.Fs.read_text("$dir/expected.json")?)?
+        let notes = rotefabrik.notes.read("$dir/input")?
+        let raw = std.sys.Fs.read_regular_bounded("$dir/session.f32", 18576)?
+        assert raw.len() == 18576 && notes.len() == 12 && rows.len() == 12
+        let vectors: Vec<Vec<f32>> = []
+        for i in 0..12u64 {
+            assert notes[i].path == rows[i].path
+            vectors.push(decode(raw, i)?)
+        }
+        assert matches(rotefabrik.clusters.analyse(notes, vectors)?, rows, vectors, false)?
+    }
+}

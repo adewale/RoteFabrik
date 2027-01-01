@@ -1,0 +1,81 @@
+namespace rotefabrik.cluster_probe
+
+@derive(std.Json)
+struct Expected { path: str, keybert: str, tfidf: str }
+
+priv fn decode(bytes: [u8], i: u64) -> Vec<f32> fails { rotefabrik.semantic.InvalidVector } {
+    rotefabrik.semantic.unpack(bytes[1548*i..1548*(i+1)])?
+}
+
+fn matches(groups: Vec<rotefabrik.clusters.Cluster>, rows: Vec<Expected>, full: Vec<Vec<f32>>, guided: bool)
+    -> bool fails { rotefabrik.clusters.Invalid, rotefabrik.semantic.InvalidVector } {
+    if groups.len() != 2 { return false }
+    // Indices transcribed from the two captured cluster_mirror replies.
+    let references: Vec<Vec<u64>> = [[1, 2, 0], [6, 9, 8]]
+    for i in 0..groups.len() {
+        let g = groups[i]
+        if g.members.len() != 6 { return false }
+        for j in 0..6u64 {
+            let p = g.members[j]
+            if p != i*6 + j { return false }
+            if guided && g.label != rows[p].keybert { return false }
+            if !guided && g.label != rows[p].tfidf { return false }
+        }
+        if rotefabrik.clusters.representatives(g, full)? != references[i] { return false }
+    }
+    true
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env }
+    fails { rotefabrik.clusters.Invalid, bsqlite.Error, std.sys.IoError, std.Malformed, std.json.Bad,
+            std.NotFound, rotefabrik.notes.Limit, rotefabrik.minilm.InvalidWeights,
+            rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding,
+            rotefabrik.semantic.InvalidVector } {
+    provide { std.tasks.PoolTasks } {
+        let args = std.os.args()
+        if args.len() != 1 { return 2 }
+        let source = "tests/fixtures/clusters"
+        let rows = std.json.decode<Vec<Expected>>(std.sys.Fs.read_text("$source/expected.json")?)?
+        let tmp = std.r#test.TempDir.with_prefix("rf-cluster")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        for path in rotefabrik.notes.paths("$source/input")? {
+            std.sys.write_text("$root/$path", std.sys.Fs.read_text("$source/input/$path")?)?
+        }
+        let snapshot = rotefabrik.sync.refresh(root)?
+        let dir = rotefabrik.sync.managed_dir(root)?
+        let day = std.time.parse_date("2024-01-31")?
+        let next = std.time.parse_date("2024-03-31")?
+        if snapshot.notes.len() != 12 || rows.len() != 12 { return 1 }
+        let allowed: Vec<u64> = []
+        for i in 0..12u64 {
+            if snapshot.notes[i].path != rows[i].path { return 1 }
+            allowed.push(11-i)
+        }
+        let a = rotefabrik.semantic.refresh(dir, root, args[0], snapshot.notes, day)?
+        let guided = rotefabrik.clusters.Settings {}
+        let x = rotefabrik.clusters.classify(dir, args[0], snapshot.notes, a.vectors, allowed, day, guided)?
+        if !matches(x, rows, a.vectors, true)? { return 1 }
+        // A verified hit needs no second model load. A miss cannot obtain
+        // the two captured KeyBERT labels from this missing directory.
+        let warm = rotefabrik.clusters.classify(dir, "$root/missing", snapshot.notes, a.vectors, allowed, day, guided)?
+        if !matches(warm, rows, a.vectors, true)? { return 1 }
+        let b = rotefabrik.semantic.refresh(dir, root, "", snapshot.notes, next)?
+        let plain = rotefabrik.clusters.Settings { method: .TfIdf }
+        let y = rotefabrik.clusters.classify(dir, "", snapshot.notes, b.vectors, allowed, next, plain)?
+        if !matches(y, rows, b.vectors, false)? { return 1 }
+        let changes = rotefabrik.clusters.history(dir, snapshot.notes, next)?
+        if changes.len() != 12 { return 1 }
+        let store = storage.Store.open(dir)?
+        defer storage.Store.close(move store)
+        let old = store.cluster_labels("2024-01-31", rotefabrik.clusters.policy(guided))?
+        let new = store.cluster_labels("2024-03-31", rotefabrik.clusters.policy(plain))?
+        for row in rows {
+            let change = changes.get(row.path)?
+            if change.drift != 0.0 || change.churn != 0.0 { return 1 }
+            if old.get(row.path)? != row.keybert || new.get(row.path)? != row.tfidf { return 1 }
+        }
+        std.sys.Stdio.write_out("notes=12 clusters=2 labels=24 representatives=12 unchanged_trajectories=12\n")?
+        0
+    }
+}

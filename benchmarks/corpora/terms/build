@@ -6,11 +6,11 @@ root=$(cd "$here/../../.." && pwd)
 cd "$1"
 cp "$here/probe.blood.in" main.blood
 printf 'Package { name: "rotefabrik" }\n' >package.blood
-cp "$root"/lexical_{terms,markup,unicode,unicode_data}.blood .
+cp "$root"/src/lexical/lexical_{terms,markup,unicode,unicode_data}.blood .
 # Keep the actual policy and fence scanner without pulling in sync, YAML or storage.
-sed -n '1,/^}/p' "$root/lexical.blood" >policy.blood
+sed -n '1,/^}/p' "$root/src/lexical/lexical.blood" >policy.blood
 grep -q '^pub struct Policy ' policy.blood
 printf 'namespace rotefabrik.notes\n' >notes.blood
-sed -n '/^fn prose_lines(/,/^}/p' "$root/notes.blood" >>notes.blood
+sed -n '/^fn prose_lines(/,/^}/p' "$root/src/vault/notes.blood" >>notes.blood
 grep -q '^fn prose_lines(' notes.blood
 BLOOD_OFFLINE=1 blood build --release rotefabrik.lexical.main -o extract
