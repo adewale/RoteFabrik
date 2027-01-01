@@ -33,3 +33,18 @@ RF_AVX512=1 benchmarks/qualification/replay-scale "$ARCHIVE_ROOT" "$PWD/build/rf
 ```
 
 For the larger replays, generate a fresh directory with `tools/scale-vault` at the specified size. Use an empty `.obsidian` directory for the 10,000-note case. Run `init` followed by `invoke` on 2026-01-31, then repeat with `--no-filter` and, at 10,000 notes, `--full`. Use [compare-index.cjs](../../scale/compare-index.cjs) on the closed reference and candidate vaults. Only the separately timed runs support speed claims.
+
+## Replayed upstream histories
+
+The [corpus harness](../../corpora/README.md) checked all six manifests, all recorded days, every comparison and each individual executable digest. Both monthly cases used the guarded CLI. Weekly calls used the separate production-code probe. The large lexical comparison used the [pinned live projection](../large-current.json) in place of the obsolete archive.
+
+| Profile | Recorded steps | Matched comparisons |
+| --- | ---: | ---: |
+| [Smoke](smoke.json) | 32 weeks | 448/448 |
+| [Standard](standard.json) | 32 weeks | 448/448 |
+| [Large lexical](large.json) | 32 weeks | 64/64 |
+| [Large semantic prefix](large-prefix.json) | 2 weeks | 28/28 |
+| [Mara dated cohorts](dated_cohorts.json) | 24 months | 96/96 |
+| [Mara observed additions](observed_additions.json) | 24 months | 96/96 |
+
+These add up to 1,180 comparisons. Each monthly case includes 24 read-backs of saved selections. The underlying upstream oracle provides two weeks of semantic results at 10,000 initial notes. The lexical run supplies a separate 32 weeks of results. Neither represents a timed, full-registry invocation.

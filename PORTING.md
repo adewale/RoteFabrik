@@ -173,3 +173,13 @@ A byte-for-byte replay proves that the recorded data reproduce the calculation. 
 Directory order can affect seeded output. It can also fool the reviewer. Our first 10,000-note attempt stopped because the two GNU `find` lists differed at 6,566 positions. Direct directory reads matched on all 10,000 names. The ten references in a date-based suggestion followed that raw sequence. The manifest tool had introduced a difference the application never saw.
 
 Record names and times before each invocation and hash content separately. Identify the enumeration API the application uses. Cross-check its order against a user-visible result. Our [audited workload](tools/scale-run) generates both copies in numeric order and checks both manifests before timing. The [independent preview verifier](benchmarks/scale/check-preview.cjs) reads the retained directories with `opendir` and checks the complete ordered citation list for the selected date against the source files.
+
+### When a tolerance passes and a decision changes
+
+Keep the failing inputs until a reviewer can trace a wrong output back to the arithmetic. In the [10,000-note case](benchmarks/qualification/large-v2/README.md), all 95 output rows agreed, all vectors were within tolerance and all 9,999 tree edges had the same endpoints. Two notes still went from assigned to noise. A comparison between two distances that differed by about 39 billionths changed how a later sort handled ties.
+
+1. Record the decision, its inputs and their ordering. Trace both executions to the first divergent comparison.
+2. Compare intermediate tensors at each operation, starting with a single real input. Use the reference library as a development oracle. We found exact equality through the first 86,016 intermediate projection values, then 22,271 differences at the activation.
+3. Give independent agents different hypotheses and the same holdout set. Check one operator at a time. Direct tests let us leave layer normalization alone, correct the activation and pooling arithmetic, and reproduce a separate one-query attention path.
+4. Recompute smaller workloads independently. A change to the set of cache misses can alter the batch shape and move the end of a vectorized loop. Our earlier shortcut of computing the largest input once and slicing it into prefixes missed that effect.
+5. Version the affected caches. Run both an upgrade from a real old binary and a fresh installation. Compare stored decisions, not just vector error. Publish the old failure alongside the corrected result.
