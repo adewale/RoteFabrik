@@ -114,7 +114,7 @@ pub fn observe_snapshot(root: str, day: str, policy: Policy, dates: rotefabrik.n
     fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit, bsqlite.Error, std.json.Bad, Error } {
     let now = calendar(day)?
     let normalized = canonical(policy)?
-    let key = digest("terms-v2/${std.json.encode(normalized)}")
+    let key = digest("terms-v3/${std.json.encode(normalized)}")
     if !dates.enabled || dates.min_sections != 2 || dates.date_threshold != 0.5 || !dates.exclude_files.is_empty() {
         key = digest("$key/${std.json.encode(dates)}")
     }
