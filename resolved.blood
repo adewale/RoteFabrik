@@ -34,7 +34,7 @@ fn index(notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>) -> Index {
         let path = n.path.replace("\\", "/")
         let source = n.source.replace("\\", "/")
         idx.paths.push_entry(path.clone(), i)
-        idx.visible.push(visible(path, excluded) && visible(source, excluded))
+        idx.visible.push(visible(std.path.normalize(path), excluded) && visible(std.path.normalize(source), excluded))
         idx.parents.push(parent(source))
         let names: Set<str> = Set.new()
         let _ = names.insert(path.clone())
@@ -119,14 +119,18 @@ fn resolve(idx: Index, source: rotefabrik.notes.Note, dir: str, raw: str) -> Mat
     file
 }
 
-pub fn build(notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>) -> Graph {
+fn normalize_prefixes(excluded: Vec<str>) -> Vec<str> {
     let prefixes: Vec<str> = []
     for prefix in excluded {
         let p = prefix.replace("\\", "/")
         let n = std.path.normalize(p)
         prefixes.push(if p.is_empty() { "" } else if p.ends_with("/") { "$n/" } else { n.clone() })
     }
-    let idx = index(notes, prefixes)
+    prefixes
+}
+
+pub fn build(notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>) -> Graph {
+    let idx = index(notes, normalize_prefixes(excluded))
     let g = Graph { eligible: [], outgoing: [], incoming: [], written: [], orphans: [], hubs: [] }
     let linked: Vec<bool> = Vec.filled(notes.len(), false)
     for i in 0..notes.len() {

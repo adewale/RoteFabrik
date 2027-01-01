@@ -1,0 +1,47 @@
+namespace rotefabrik.resolved
+
+// Citation checks intentionally collect all identities. A unique preferred
+// destination in the graph does not prove that a name is safe to display.
+fn allowed(idx: Index, label: str) -> bool {
+    let raw = std.text.splitn(label, "|", 2)[0].clone()
+    let path = raw.replace("\\", "/").trim()
+    let parts = std.text.splitn(path, "^", 2)
+    let base = std.text.trim_bytes(parts[0], { c => c == 35 || std.text.is_ascii_space(c) })
+    let target = if path.starts_with("#") { path.clone() } else { base }
+    if target.is_empty() { return false }
+    let keys: Vec<str> = [raw.clone(), path.clone(), target.clone()]
+    let pair = std.text.splitn(target, "#", 2)
+    let file = pair[0]
+    if !file.is_empty() {
+        for candidate in [file.clone(), std.path.normalize(file)] {
+            keys.push(candidate.clone())
+            if pair.len() == 2 {
+                keys.push("$candidate#${pair[1]}")
+                let date = rotefabrik.notes.heading_date(pair[1])
+                if date != "" { keys.push("$candidate#$date") }
+            }
+        }
+    }
+    let found = false
+    for key in keys {
+        if idx.forms.get_view(key) is .Some(ids) {
+            for id in ids { if !idx.visible[id] { return false } }
+            found = true
+        }
+    }
+    found
+}
+
+pub fn boundary(notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>,
+    items: Vec<rotefabrik.sdk.Suggestion>) -> Vec<rotefabrik.sdk.Suggestion> {
+    let idx = index(notes, normalize_prefixes(excluded))
+    let out: Vec<rotefabrik.sdk.Suggestion> = []
+    for item in items {
+        let keep = true
+        for label in item.notes {
+            if !allowed(idx, label) { keep = false; break }
+        }
+        if keep { out.push(item.clone()) }
+    }
+    out
+}
