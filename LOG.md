@@ -199,3 +199,8 @@ RF-225 claimed by coordinator from 4187fb5 on rf/225-retention. Own storage/vect
 RF-226 claimed by coordinator from 2526583 on rf/226-shadow. Own models/Shadow* tools/check-models docs/audits.md. Check in at first green example or 30 minutes.
 
 RF-226 in review at 6390861. Read native then publish then read imported violates OneVersion under the unsafe model. Safe exploration completed with 17 generated, 11 distinct and queue zero.
+
+RF-170, RF-180, RF-190 and RF-201 through RF-209 verification. At the integrated 243e3e3 source tree (matching the staged a5549c8 apart from the two coordinator files), tools/check passed 132 VM and 166 native cases. Resuming after the seeded runner correction passed 19 properties × 1,000 seeds. The native-only burst objective also ran its independent 100-seed check. The reference compares at family level are recorded above. RF-210 and RF-212 own combined dispatch and cross-family consequences of linkage ordering. Continue the remaining executable probes and repeat the gates on the release tree.
+RF-226 verification. The safe Shadow model explored 11 states and the unsafe control lost a day. The reviewer verified the RF-221 fix captures both rows in one database transaction.
+
+RF-210 claimed by coordinator from 50c9e00 on rf/210-registry. Own cli*.blood, tools/check-compat, fixtures/invocations, pipeline*.blood except cache. Integrate full registry first, then add settings and cache in RF-220.. Check in at first green example or 30 minutes.
