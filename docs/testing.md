@@ -18,16 +18,16 @@ All source expectations use [GeistFabrik ca5ffd26b09b4ad006852ac87ab82192a3d041a
 | [Session seed](../session_tests.blood) | [Calendar fields](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/session_time.py#L6-L20) | Round-trip each field from the decimal seed, including fixed leap-day and calendar limits. Matching the seed alone does not match the sampler. |
 | [Attempt arbitration](../attempt_tests.blood) | First accepted result or timeout wins, exactly one status write if driven to completion | Proposed RoteFabrik policy. Duplicate and reordered callbacks go through the Blood reducer. [Trace driver](../attempt_trace.blood) checks one two-attempt schedule against TLA+. |
 
-The first two are source-derived cases. No recorded cross-engine run has passed yet. The third is a proposed strengthening of failure semantics.
+These first two cases are source-derived. Recorded cross-engine runs now include the [Kepano sample](../fixtures/kepano/README.md), [density edge cases](../fixtures/density/README.md), [semantic vectors](../fixtures/embeddings/README.md) and [temporal snapshots](../fixtures/temporal/README.md). The [native process trace](host.md) and [journal crash cuts](journal.md) test the proposed durability contracts. A replay with recorded candidates tests only the stages after generation.
 
 ## Reproduce and shrink
 
 Use the [Blood 0.0.29 testing guide](https://github.com/anomalyco/blood/blob/v0.0.29/docs/guide/testing.md). Run both fixed and seeded lanes. A seed sweep skips fixed tests.
 
 ```sh
-blood test --engine vm
+blood test --engine vm --skip-tag native
 blood test --engine native
-blood test --seeds 0:1000
+blood test --skip-tag native --seeds 0:1000
 blood test --seed 37
 ```
 

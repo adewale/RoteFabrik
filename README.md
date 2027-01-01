@@ -1,38 +1,51 @@
 # RoteFabrik
 
-A local-first divergence engine for Obsidian vaults, written in Blood. It aims to ask surprising, reproducible questions about your notes while keeping the source files untouched.
+A local divergence engine for Obsidian vaults, written in Blood. It reads Markdown and suggests connections between notes. The compatibility target is [GeistFabrik ca5ffd2](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae).
 
-**Stage — verification prototype.** The target is behavioural compatibility with [GeistFabrik at ca5ffd2](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae). There is no vault CLI yet. Do not point experiments at personal vaults.
+**Development build. Use a scratch copy.** RoteFabrik stores its own index, receipts and saved sessions under `_rotefabrik/`. It does not import the existing GeistFabrik database. Both applications use the same journal filenames. Preview is the default. Only use `--write` on a copy where you intend to create a journal.
 
-## Design
+## Build locally
 
-- Keep application code, inference, indexing, tests of application behaviour and executable plugins in Blood. No Python step in the build, tests or runtime. Use the existing MiniLM weights as data.
-- Link built-in geists into the engine. Run independently compiled Blood plugins as versioned, trusted executables. The host owns timeouts, sampling, query services and persistence. A separate process contains failures but does not sandbox a plugin.
-- Keep YAML Tracery grammars as data. Preserve the three extension roles of geists, metadata providers and vault functions. Existing Python plugins need rewriting.
-- Distinguish previews (which may update managed state) from journal writes. Keep source notes read-only. Import historical evidence from a copy before choosing a storage migration.
-- Use developer tooling for coordination and verification outside the shipped application. Pin the pre-alpha compiler and review upgrades against fixed tests.
-
-## First useful milestone
-
-Use a tiny synthetic vault to reproduce the ordered graph and link-density suggestions for a fixed session. Compare raw candidates before filtering. An end-to-end default preview also needs inference for semantic filters.
-
-The independent feasibility experiments are MiniLM inference from safetensors, durable database recovery, and compiled plugin lifecycle handling. Each needs evidence before it becomes a dependency of a release.
-
-## Run the prototype
-
-Install [Blood 0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29), Clang 16 or later for native builds and [EveryState 0.4.14](https://www.npmjs.com/package/everystate/v/0.4.14). Put `blood` and `everystate` on PATH. The verification scripts use a POSIX shell, awk, sed, mktemp and jq. With those tools installed, run the checks locally and offline before integrating each change.
+Install [Blood 0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and Clang 16 or later. This build was tested on Linux x86-64 with Clang 19. The pinned package graph includes YAML and bsqlite. Fetch it once, then build offline.
 
 ```sh
-tools/check              # graph checks, VM and native tests, seed sweep and models
-tools/ready              # work whose prerequisites are complete
-blood run rotefabrik.trace.main  # JSON Lines from two competing attempts
+blood pkg fetch --frozen
+export BLOOD_OFFLINE=1
+tools/build
+build/rf --help
 ```
 
-The prototype contains calendar seeds, ordered graph neighbourhoods, and a serialized attempt handler. Fixed examples cover two source-derived GeistFabrik contracts. Recorded differential testing and full vault processing are still ahead.
+Keep the compiled plugins beside `build/rf`. The application, plugins, model inference and tests of their behaviour are pure Blood. No Python interpreter, model service or GitHub Actions runner is needed. The local developer tools use shell, awk, jq, GNU core utilities and [EveryState 0.4.14](https://www.npmjs.com/package/everystate/v/0.4.14).
 
-| Start here | Purpose |
+## Try a reproducible session
+
+```sh
+vault=$(mktemp -d)
+cp -R fixtures/density/input/. "$vault/"
+build/rf init "$vault"
+build/rf invoke "$vault" --date 2024-01-31 --geist link_density_analyser --no-filter
+build/rf stats "$vault" --json
+build/rf validate "$vault"
+```
+
+Expect three suggestions. The first groups Alder, Dogwood and Birch. The next two name Gum and Cedar. The first invocation reads nine files and launches the compiled link-density analyser. It uses the calendar date for deterministic sampling. The [preview guide](docs/preview.md) explains managed writes, JSON output, replay and safety limits.
+
+## Verification
+
+```sh
+tools/check                     # combined offline verification
+tools/ready                     # unclaimed tasks with all prerequisites met
+tools/check-encoder "$MODEL"    # optional local MiniLM directory
+tools/check-search "$MODEL"     # cold, warm, edit, stale and deletion checks
+```
+
+The model directory needs the pinned `model.safetensors` and `tokenizer.json` data files. They are never fetched by the application. See [weights](docs/weights.md), [tokenization](docs/tokenizer.md), [inference](docs/encoder.md) and [search](docs/search.md). The raw density preview needs neither file.
+
+| Guide | What it covers |
 |---|---|
-| [Roadmap](ROADMAP.md) and [task log](LOG.md) | Inspect dependencies, owners, completed work and evidence |
-| [Agent instructions](AGENTS.md) | Claim work, coordinate branches, checkpoint and review |
-| [Testing](docs/testing.md) | Generate and shrink cases, capture fixtures and decide compatibility |
-| [State-machine audits](docs/audits.md) | Use the audit prompt, replay two failure schedules and interpret model bounds |
+| [Roadmap](ROADMAP.md) and [task log](LOG.md) | Dependency graph, branch claims and evidence |
+| [Agent instructions](AGENTS.md) | Swarm worktrees, checkpoints, review and integration |
+| [Compatibility testing](docs/testing.md) | Reference fixtures, seeded properties and known gaps |
+| [State-machine audits](docs/audits.md) | EveryState models, counterexamples and trace replay |
+| [Storage](docs/storage.md), [sync](docs/sync.md) and [journal](docs/journal.md) | Schema decision, cache invalidation, crash cuts and recovery |
+| [Plugin API](docs/sdk.md) and [process host](docs/host.md) | RF/1, reply validation, deadlines and receipt semantics |
