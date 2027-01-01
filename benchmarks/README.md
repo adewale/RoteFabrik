@@ -1,6 +1,6 @@
 # Measuring the local CLIs
 
-Start with the [five-size comparison](qualification/matrix-7e416fe/metrics.md) on Blood 0.0.30. The [full-registry procedure](qualification/matrix-7e416fe/README.md#reproduce) covers both CLIs, all 45 geists and the checks behind each row. The instructions below cover the original small vaults.
+Start with the [five-size comparison](qualification/matrix-0bc1fe3/metrics.md) on Blood 0.0.30. The [full-registry procedure](qualification/matrix-0bc1fe3/README.md#reproduce) covers both CLIs, all 45 geists and the checks behind each row. The instructions below cover the original small vaults.
 
 Use the absolute paths of an installed GeistFabrik checkout at ca5ffd26 and a
 release build of RoteFabrik. Neither repository calls the other at runtime.

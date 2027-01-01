@@ -1,5 +1,7 @@
 # Replaying the upstream corpora
 
+See the [0.0.1 candidate results](../qualification/matrix-0bc1fe3/README.md#six-corpus-profiles) and [archive verification instructions](../../docs/release-0.0.1.md#recheck-a-final-archive).
+
 Use a clean [GeistFabrik checkout at ca5ffd26](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae), materialized [model files](../../docs/weights.md), the [Blood toolchain](../../README.md#build), Node 24, Bash, Git, jq and xz. Give the runner a new path with several GiB free. The Linux runner writes disposable vaults and diagnostics there. It never executes the reference program or modifies its checkout.
 
 ```sh

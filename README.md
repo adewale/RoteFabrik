@@ -58,16 +58,16 @@ Median seconds for GeistFabrik (GF) and RoteFabrik (RF), three pairs per generat
 
 | Notes | First run (GF → RF) | Speedup | Repeat (GF → RF) | Speedup |
 | ---: | ---: | ---: | ---: | ---: |
-| 128 | 18.556 → 2.769 | 6.70× | 9.271 → 0.062 | 149.96× |
-| 1,024 | 30.525 → 13.175 | 2.32× | 10.179 → 0.525 | 19.38× |
-| 4,096 | 77.492 → 46.877 | 1.65× | 16.498 → 1.885 | 8.75× |
-| 5,001 | 94.678 → 56.302 | 1.68× | 26.585 → 2.399 | 11.08× |
-| 10,000 | 198.205 → 117.924 | 1.68× | 71.843 → 5.663 | 12.69× |
+| 128 | 18.697 → 2.822 | 6.62× | 9.416 → 0.067 | 140.56× |
+| 1,024 | 29.918 → 12.651 | 2.36× | 10.303 → 0.500 | 20.60× |
+| 4,096 | 71.957 → 46.366 | 1.55× | 15.873 → 1.946 | 8.16× |
+| 5,001 | 96.400 → 55.901 | 1.72× | 27.005 → 2.166 | 12.47× |
+| 10,000 | 199.848 → 116.597 | 1.71× | 69.401 → 5.114 | 13.57× |
 
-All 45 geists ran and all 1,353 ordered results matched, including repeats. At 10,000 notes, RoteFabrik used 45.1% less peak memory on the first run and 7.6% more database space.
+All 45 geists ran and all 1,353 ordered results matched, including repeats. At 10,000 notes, RoteFabrik used 45.3% less peak memory on the first run and 7.6% more database space.
 
-[All phases, CPU, memory and disk](benchmarks/qualification/matrix-7e416fe/metrics.md) · [Method and raw data](benchmarks/qualification/matrix-7e416fe/README.md)
+[All phases, CPU, memory and disk](benchmarks/qualification/matrix-0bc1fe3/metrics.md) · [Method and raw data](benchmarks/qualification/matrix-0bc1fe3/README.md)
 
-We compared GF `5466be6` and RF `7e416fe` on the same four Linux CPUs using RF’s [optional AVX-512 build](docs/encoder.md#optional-avx-512-projections).
+We compared GF `5466be6` and RF `0bc1fe3` on the same four Linux CPUs using the candidate’s [optional AVX-512 projections](docs/encoder.md#optional-avx-512-projections).
 
 [User guide](docs/README.md) · [Report a bug](https://github.com/adewale/RoteFabrik/issues/new/choose) · [Contribute](.github/CONTRIBUTING.md) · [Porting lessons](Porting_lessons.md) · [Release checklist](docs/release-0.0.1.md) · [MIT license](LICENSE) · [Notices](docs/README.md#attribution)

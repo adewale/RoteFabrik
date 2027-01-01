@@ -1,28 +1,53 @@
-# Preparing RoteFabrik 0.0.1
+# RoteFabrik 0.0.1 release checklist
 
-**Proposed scope** — a Linux x86-64 command-line preview, built from source, with optional prebuilt binaries. No 0.0.1 release has been published. The [specification](project/SPEC.md) sets the compatibility and performance requirements. The [roadmap](project/ROADMAP.md) records what still needs hardware.
+**Linux candidate, unpublished.** [Source 8ea8f85](https://github.com/adewale/RoteFabrik/tree/8ea8f8593222dad0a2ef4364834bda303e5d02a7) reports `RoteFabrik 0.0.1`. The [qualification report](../benchmarks/qualification/matrix-0bc1fe3/README.md) identifies the tested archive, toolchain, six corpus replays, live checks and timings.
 
-## Evidence already available
+## Release notes for review
 
-The [five-size study](../benchmarks/qualification/matrix-7e416fe/README.md) passed on `7e416fe` with Blood 0.0.30. A local test extracted the standard build into a read-only directory and ran it from a separate working directory. It passed the 45-generator diagnostic, explicit plugin tests, preview, write, replay and missing-asset checks. That executable needs x86-64-v3 and glibc 2.38. This was a test archive without release notices. Repeat the checks on the final artifact.
+Generate up to five suggestions from a Markdown vault, inspect individual generators and optionally save a dated journal. The CLI and three plugin executables run offline. The [sample](../README.md#try-it) works without the model. A full preview needs [two MiniLM files](weights.md). Models, databases and notes are separate from the archive.
 
-## Decide the scope and terms
+- The tested archive requires **Linux x86-64-v3 and glibc 2.38 or newer**. The highest required GLIBC symbol version was 2.38 for `rf` and 2.34 for the peers. Optional [AVX-512 projections](encoder.md#optional-avx-512-projections) require explicit opt-in. Timings use this mode.
+- Keep the executables and `grammars/` together. Use a disposable copy before upgrading. Back up the vault and closed database. Follow the [history guide](import.md) for existing sessions.
+- A preview updates `_rotefabrik/`. A write uses the same journal path as GeistFabrik. Review existing entries before using `--force`. If [recovery](journal.md) reports conflicting files, preserve them for manual reconciliation. Trust each external executable individually. Tests exercise the [three plugin contracts](extensions.md).
+- The [six-profile runner](../benchmarks/corpora/README.md) uses a benchmark-only command to reproduce shared weekly state. It updates history using fixed settings. Use it only on disposable corpora.
 
-- [ ] Choose a project license and confirm redistribution rights. [Third-party notices](README.md#attribution) apply to individual materials. They do not license the whole port. Review the [sort implementation](clusters.md), the compiled Blood runtime, SQLite, YAML and other linked code before distributing binaries.
-- [ ] Set the supported CPU and libc requirements for each deliverable. Keep the guarded AVX-512 benchmark separate from claims about the default build. Record the minimum CPU features and highest required GLIBC symbol version in the release notes.
-- [ ] Decide whether to ship a Linux-only preview or complete [RF-266 and RF-270](project/ROADMAP.md) first. Native ARM, additional operating systems and recovery on those hosts are open. Emulation and testing three [plugin contracts](extensions.md) give narrower evidence.
+## Verified on the licensed candidate
 
-## Qualify the exact candidate
+- [x] Build a clean, versioned archive with Blood 0.0.30, Clang 19.1.7, the MIT license and third-party notices. Check the archive digest, build identity and every file hash before and after testing.
+- [x] Test a read-only extraction under an ordinary account from another directory. Run the README, all 45 geists, an explicit plugin, journal write and replay. Verify that a missing grammar and a non-executable peer fail, and that the source notes are unchanged.
+- [ ] Run the [local qualification suite](../tools/qualify), closed v15 import, persistent lexical checks, sync, feature tests and Blood lint. Zero warnings. Blood also reports 34 advice items.
+- [ ] Check the installed CLI with acceleration off and on. Compare the portable control and both modes on the encoder fixtures. Run [all six upstream profiles](../benchmarks/qualification/matrix-0bc1fe3/README.md#six-corpus-profiles) on the same installed binary.
+- [ ] Compare 29 live command pairs and match the four executable and three grammar hashes to the build timed in three full-registry pairs per size. Check the [release criteria](project/PLAN.md#release-checks) against the [raw samples](../benchmarks/qualification/matrix-0bc1fe3/samples.csv).
 
-- [ ] Pin one clean commit. Record `0.0.1` in package metadata and the CLI version output, update release notes, build with Blood 0.0.30 and record the compiler, flags and SHA-256 digests. A source move can change a binary. Check hashes before reusing measurements.
-- [ ] Set `RF_MODEL` and `RF_IMPORT_MARA_DB` to the [verified model](weights.md) and [closed v15 copy](../tests/fixtures/import/README.md). Run [tools/qualify](../tools/qualify), `tools/check-import`, `tools/check-features` and `tools/check-readme` locally. Verify the final release executable after any development builds.
-- [ ] Check [live command parity](../benchmarks/qualification/features/README.md) against the pinned reference, then replay [all six upstream profiles](../benchmarks/corpora/README.md). Require every recorded contract to pass, including saved journals, migrations, plugin recovery, lexical history and numeric tolerances. Keep historical replays separate from fresh comparisons.
-- [ ] Follow the [measurement protocol](../benchmarks/qualification/README.md) on an idle host. Run three pairs per size, including 10,000 notes. Confirm ordered outputs, generator accounting and database comparisons before using the numbers. Check every median against the [release gates](project/PLAN.md#release-checks). Publish the receipts, raw samples, memory and disk costs with the exact builds.
+## Recheck a final archive
 
-## Ship and verify
+Start from the intended clean commit. Put the pinned Blood compiler itself on PATH, with its distribution notices alongside it. Install the [dependencies](../README.md#build) and [test tools](testing.md). Set `RF_MODEL`, `RF_IMPORT_MARA_DB` and `GF_CORPUS` to absolute paths for the verified model directory, a [closed v15 copy](../tests/fixtures/import/README.md) and the [historical GeistFabrik checkout](../benchmarks/corpora/README.md).
 
-- [ ] For a binary release, put `rf`, `link_density_analyser`, `words_1`, `hubs_1` and `grammars/*.yaml` together with the license and notices. Do not bundle vaults, caches or MiniLM. Link to the [model setup](weights.md). Preserve executable permissions and produce archive checksums.
-- [ ] Extract into a clean directory and run as an ordinary user from a different working directory. Test the [sample](../README.md#try-it), all 45 geists, an explicit plugin, journal write and replay against a disposable vault. Check that a missing grammar fails validation. Remove execute permission on a disposable copy of the density plugin and check that `rf test link_density_analyser VAULT` fails. Registry validation alone only checks for a nonempty file. Check that the source notes remain unchanged.
-- [ ] Review the release notes, limitations and upgrade instructions. Publish tag `v0.0.1` on the verified commit and attach any tested artifacts and checksums. Retrieve the published files and repeat the smoke test. Link the release from the README.
+```sh
+set -eu
+export BLOOD_OFFLINE=1 TZ=UTC
+out=$(mktemp -d)
+name=RoteFabrik-0.0.1-linux-x86_64-v3
+tools/package-rc "$out/package"
+(cd "$out/package" && sha256sum -c "$name.tar.gz.sha256")
+tar -xzf "$out/package/$name.tar.gz" -C "$out"
+bin="$out/$name"
+test "$(awk '/^source / {print $2}' "$bin/BUILD.txt")" = "$(git rev-parse HEAD)"
+(cd "$bin" && sha256sum -c SHA256SUMS)
+chmod -R a-w "$bin"
+tools/qualify
+tools/check-import
+tools/check-lexical
+tools/check-sync
+blood lint --frozen
+tools/check-candidate "$bin" "$GF_CORPUS" "$out/checks"
+```
 
-For discoverability, the repository description could say “Generate daily questions and connections from an Obsidian vault, offline in Blood.” Suggested topics include `obsidian`, `markdown`, `personal-knowledge-management` and `blood-lang`. Keep setup instructions on the repository until there is a separate project homepage.
+`tools/qualify` rebuilds the ordinary CLI in `build/` as a separate control. Keep using the extracted `"$bin/rf"` for the [live checks](../benchmarks/qualification/features/README.md) and the [performance study](../benchmarks/qualification/matrix-0bc1fe3/README.md#reproduce). Repeat the checks on the final package after any change. If a measured executable, grammar or model differs, rerun its comparisons and timings.
+
+## Before publication
+
+- [ ] Complete the [redistribution review](README.md#attribution), including adapted algorithms and the compiled runtime. The [MIT license](../LICENSE) covers the original work. Third-party components retain their own terms.
+- [ ] Approve a Linux-only preview or finish [RF-266 and RF-270](project/ROADMAP.md). Native ARM, other operating systems and recovery on those hosts remain unverified.
+- [ ] Approve the exact archive and release notes. Keep the tested source revision distinct from later documentation commits. Rebuild and recheck the package if it changes.
+- [ ] Tag the verified revision `v0.0.1` once approved. Attach the archive and checksums, download them again, verify the hashes and smoke test before linking the release.

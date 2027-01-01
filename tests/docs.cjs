@@ -26,7 +26,7 @@ for (const file of files) {
 console.log('Checked '+links+' local Markdown links.')
 
 const readme = read('README.md')
-const study = 'benchmarks/qualification/matrix-7e416fe'
+const study = 'benchmarks/qualification/matrix-0bc1fe3'
 const report = file => read(path.join(study,file))
 const {checkPairs} = require('../benchmarks/qualification/check-pairs.cjs')
 const {details} = require('../benchmarks/qualification/compare-details.cjs')

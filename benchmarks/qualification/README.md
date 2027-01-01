@@ -4,7 +4,7 @@ This directory records separate experiments. Each result applies to the identifi
 
 ## Current comparison
 
-[RoteFabrik 7e416fe and GeistFabrik 5466be6](matrix-7e416fe/README.md) matched all 1,353 ordered output positions across 15 fresh pairs. The [phase tables](matrix-7e416fe/metrics.md) include all five sizes, CPU, memory and storage. See [the procedure](matrix-7e416fe/README.md#reproduce) for the Blood 0.0.30 build and [the separate command check](matrix-7e416fe/commands.json) for 29 live comparisons.
+[RoteFabrik 0bc1fe3 and GeistFabrik 5466be6](matrix-0bc1fe3/README.md) matched all 1,353 ordered output positions across 15 fresh pairs. The [phase tables](matrix-0bc1fe3/metrics.md) include all five sizes, CPU, memory and storage. See [the procedure](matrix-0bc1fe3/README.md#reproduce) for the Blood 0.0.30 build and [the separate command check](matrix-0bc1fe3/commands.json) for 29 live comparisons. The [six-profile report](matrix-0bc1fe3/README.md#six-corpus-profiles) separates the historical replays from live comparisons. The [previous Blood 0.0.30 study](matrix-7e416fe/README.md) predates the versioned candidate.
 
 ## Earlier results on Blood 0.0.29
 
