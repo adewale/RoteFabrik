@@ -81,3 +81,5 @@ RF-160 claimed by storage from 03c1384 on rf/160-lexical. Own lexical*.blood, st
 RF-140 in review at a3e1e44. Reviewed generation and digest branches, lease scope, content conflict checks, two-process cuts and limits (docs/journal.md). Independent writer crashes passed with 5, 6 and 7 observations.
 
 RF-110 in review at 8e9c3de. Storage reviewer verified thresholds, medians and ordering. Compiled output matched both the nonempty nine-file case and empty January run. Shared cross-geist RNG and custom word counts need integration.
+
+RF-145 claimed by coordinator from 35f59d5 on rf/145-cli. Own cli*.blood, tools/build, tools/check-preview. Check in at first green example or 30 minutes.
