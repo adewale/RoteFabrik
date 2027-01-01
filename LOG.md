@@ -242,3 +242,9 @@ RF-240 claimed by coordinator from e026ecf on rf/240-spec. Own SPEC.md, PLAN.md,
 RF-240 in review at 01772c9. Independent reviewers are checking the product contract and the delivery plan against the code, reference fixtures, task graph and release evidence.
 
 RF-240 revised candidate f8acc0e. The plan review passed at 01772c9. The specification reviewer flagged how the boundary handles multiple visible notes and how reference outputs are captured. The two subsequent commits changed only SPEC.md. The reviewer verified both corrections at f8acc0e.
+
+RF-240 verified at de4f737 in a fresh checkout. The [specification](SPEC.md) and [implementation plan](PLAN.md) cover the initial release, with all 49 implementation tasks mapped to milestones. The search and storage guides now describe the implemented vector retention and v15 history import. All local links in the five reviewed documents and roadmap resolved. Blood sources, tools, fixtures, grammars and models are unchanged from e026ecf.
+
+- Offline `tools/check` passed 143/143 VM tests, 191/191 native tests, 21 properties × 1,000 seeds, all three EveryState models and their negative controls. The copied v15 import preserved the source on retry.
+- `tools/check-compat` and `tools/check-session` matched 45 registry IDs, 112/112 ordered rows across eight recorded sessions and 15/15 additional warm rows.
+- Recalculation from the published raw CSV files confirmed all 36 timing and memory comparisons and all 12 sets of medians and deltas. No new timings were taken. The measured implementation remains 82f9ae5.

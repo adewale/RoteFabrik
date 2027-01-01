@@ -1,5 +1,7 @@
 # RoteFabrik roadmap
 
+The [product specification](SPEC.md) defines expected behaviour. The [implementation plan](PLAN.md) groups these tasks by milestone and describes the release checks.
+
 Run `tools/ready` to see unclaimed work with all prerequisites integrated. The table is the dependency graph. Edit it in the coordinator’s checkout. See [AGENTS.md](AGENTS.md) for claims and [LOG.md](LOG.md) for evidence. Each row is a reviewable outcome or a milestone to split into smaller rows before starting.
 
 | ID | State | Owner | Requires | Acceptance |
@@ -53,7 +55,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-213 | done | coordinator | RF-150 | Replay captured directory enumeration order on tmpfs and workspace filesystems, with fixed outputs. |
 | RF-220 | done | coordinator | RF-140,RF-210,RF-212,RF-213,RF-221,RF-222,RF-223,RF-224,RF-225,RF-226 | Check full CLI, config, validation, statistics, session diff, journal replay, history import and extension migration. |
 | RF-230 | done | coordinator | RF-220,RF-211 | Release candidate passes offline install, copy-only migration, audit replay, benchmarks and platform matrix. |
-| RF-240 | review | coordinator | RF-230 | Capture the product specification, implementation sequence, release criteria and verified limits. |
+| RF-240 | done | coordinator | RF-230 | Capture the product specification, implementation sequence, release criteria and verified limits. |
 
 ## Release evidence
 
