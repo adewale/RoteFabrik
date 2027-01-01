@@ -9,3 +9,4 @@ blood test --engine vm
 blood test --engine native
 blood test --seeds 0:1000
 tools/check-models
+tools/check-plugins

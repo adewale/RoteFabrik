@@ -10,7 +10,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-004 | done | coordinator | RF-002,RF-003 | Run an offline verification command and validate the task graph. |
 | RF-010 | done | coordinator | RF-004 | Define a versioned fixture format and import one independently recorded reference session with provenance. |
 | RF-020 | done | inference | RF-004 | Parse a bounded safetensors header and validate all MiniLM tensor names, offsets, shapes and dtypes. |
-| RF-030 | review | plugins | RF-004 | Specify the compiled plugin protocol and test handshake, unsupported versions and bounded frames with a tiny Blood executable. |
+| RF-030 | done | plugins | RF-004 | Specify the compiled plugin protocol and test handshake, unsupported versions and bounded frames with a tiny Blood executable. |
 | RF-040 | active | storage | RF-004 | Probe bsqlite on a synthetic v15 copy for triggers, durability, rollback and reopen. Record the migration decision. |
 | RF-050 | active | coordinator | RF-010 | Port Markdown, frontmatter and date collection parsing. Compare links, tags, body spans and virtual paths. |
 | RF-060 | active | plugins | RF-010 | Match reference RNG draws, shuffle, sample and ties including zero and full-sized samples. |

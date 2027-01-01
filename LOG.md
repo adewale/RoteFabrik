@@ -29,3 +29,5 @@ RF-010 integrated after independent comparison of all projected fields and diges
 RF-020 at 62beffd and RF-030 at b9ec316 entered review. The model and real plugin tests passed on their individual branches.
 
 RF-020 accepted at 62beffd after header, shape and bounds review and real weights test. Local tools/check passed. RF-070 assigned to inference from this merge in rf/070-tokens, owning tokenizer* and corresponding tests and docs, reporting at first smoke or 30 minutes.
+
+RF-030 accepted at b9ec316 after independent review, tools/check and compiled process tests. Follow up on exit and deadline behaviour under RF-130.
