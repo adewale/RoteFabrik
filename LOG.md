@@ -177,3 +177,5 @@ RF-224 claimed by storage from 083175e on rf/224-evidence. Own journal*.blood st
 RF-190 in review at c4b8915. Release encoder pipeline matched all 25 rows through four filters and 5 selected outputs, CLI passed six dated suggestions in raw order plus preview, writes, recovery, diff and Kepano. Duplicate IDs follow invoke.py execution and later overwrite semantics. Add early exact-text rejection in RF-210.
 
 RF-222 in review at 8971789. Reviewed default ordering and path checks. Seven native and 1000 generated settings passed. Hook into CLI in RF-220.
+
+RF-212 claimed by inference from 140f268 on rf/212-partition. Own clusters.blood cluster_mara*.blood docs/clusters.md. Check in at first green example or 30 minutes.
