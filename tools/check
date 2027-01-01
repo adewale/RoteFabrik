@@ -11,3 +11,4 @@ blood test --skip-tag native --seeds 0:1000
 tools/check-models
 tools/check-plugins
 tools/check-notes
+tools/check-graph

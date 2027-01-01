@@ -51,3 +51,5 @@ RF-070 candidate a56c315 entered review. Unicode classification, truncation and 
 RF-070 passed tools/check at c8604de (38 VM, 45 native) and 12 live tokenizer cases. RF-080 claimed by inference on rf/080-infer from this claim, owning encoder*, fixtures/embeddings, tools/check-encoder and docs/encoder.md. Next checkpoint at a vector or 30 minutes.
 
 RF-100 review at 3ba4418 assigned to plugins. Local graph checks exercised virtual dates, ambiguous paths and source exclusion.
+
+RF-100 reviewer identified an excluded date alias that bypassed the journal shortcut. Fixed and reviewed at 1de6812. Corrected the expected second empty template backlink row at ece5707, confirmed against the parsed fixture.
