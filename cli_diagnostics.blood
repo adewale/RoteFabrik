@@ -1,0 +1,41 @@
+namespace rotefabrik.cli
+
+@derive(std.Json)
+struct Trial { id: str, passed: bool, count: u64 }
+
+@derive(std.Json)
+struct Diagnostics { total: u64 = 0, success: u64 = 0, errors: u64 = 0, geists: Vec<Trial> = [] }
+
+fn record_trial(mut report: Diagnostics, id: str, passed: bool, count: u64, opts: Options, elapsed: u64)
+    needs { std.sys.Stdio } {
+    if opts.diagnostic {
+        report.total += 1
+        if passed { report.success += 1 } else { report.errors += 1 }
+        report.geists.push(Trial { id:id.clone(), passed, count })
+    }
+    if opts.debug || opts.verbose || !passed {
+        let status = if passed { "passed" } else { "failed" }
+        std.sys.Stdio.eprintln("$id $status ($count suggestions, $elapsed ms)")
+    }
+}
+
+fn report_tests(report: Diagnostics, json: bool) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    if json { std.sys.Stdio.write_out("${std.json.encode(report)}\n")?; return }
+    for row in report.geists {
+        let status = if row.passed { "passed" } else { "failed" }
+        std.sys.Stdio.write_out("${row.id} $status (${row.count} suggestions)\n")?
+    }
+    std.sys.Stdio.write_out("Total: ${report.total}\nSuccess: ${report.success}\nErrors: ${report.errors}\n")?
+}
+
+fn discover_vault() -> Option<str> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let path = std.sys.Fs.resolve(".")?
+    loop {
+        let marker = std.path.join(path,".obsidian")
+        if std.sys.Fs.exists(marker)? && std.sys.Fs.lstat(marker)?.kind is .Dir { return .Some(move path) }
+        let .Some(parent) = std.path.parent_view(path) else { break }
+        if parent.len() >= path.len() { break }
+        path = parent.to_owned()
+    }
+    .None
+}

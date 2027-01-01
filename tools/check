@@ -19,5 +19,7 @@ tools/check-preview
 tools/check-kepano
 tools/check-cli "$PWD/build/rf"
 tools/check-nested "$PWD/build/rf"
+tools/check-features "$PWD/build/rf"
+tools/check-stats "$PWD/build/rf"
 
 tools/check-extensions

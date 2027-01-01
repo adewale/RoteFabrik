@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Exercise the installed commands and the state a later process observes.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+rf=$(realpath -e "${1:-build/rf}")
+export TZ=UTC BLOOD_OFFLINE=1
+unset RF_MODEL RF_OBSERVED_DAY RF_AUDIT_GEISTS
+d=$(mktemp -d)
+trap 'rm -rf -- "$d"' EXIT
+fail() {
+    local expected=$1 status=0
+    shift
+    "$@" >"$d/out" 2>"$d/err" || status=$?
+    if (( status!=expected )); then echo "Wanted $expected, got $status for $*" >&2; exit 1; fi
+}
+v="$d/with spaces"
+cp -R fixtures/density/input "$v"
+mkdir -p "$v/.obsidian" "$v/nested/path"
+for cmd in init invoke test test-all stats validate; do
+    "$rf" "$cmd" --help 2>&1 | grep -q "$cmd"
+done
+fail 2 "$rf" test unknown "$v"
+fail 2 "$rf" invoke "$v" --quiet --verbose
+fail 2 "$rf" invoke "$v" --timeout 0
+fail 2 "$rf" test-all "$v" --timeout 3601
+fail 2 "$rf" import-history "$v" --source hidden --exclude Private/
+fail 2 "$rf" stats "$v" --history 36501
+fail 2 "$rf" validate "$v" --format table
+fail 2 "$rf" test-all "$v" --vault-plugin /invalid
+test ! -e "$v/_rotefabrik"
+"$rf" init "$v" >/dev/null
+"$rf" init "$v" --force --json | jq -e '.changed==9 and .notes==9' >/dev/null
+(cd "$v/nested/path"; "$rf" stats --json |jq -e '.notes==9' >/dev/null)
+(cd "$d"; fail 2 "$rf" stats)
+"$rf" validate "$v" --format json | jq -e '.total==45 and .passed==45 and .failed==0 and
+    (.geists|map(.id)|unique|length)==45' >/dev/null
+(cd "$v"; "$rf" validate --geist what_if --strict --format json |
+    jq -e '.total==1 and .passed==1 and .geists[0].id=="what_if"' >/dev/null)
+fail 1 "$rf" validate "$v" --geist nonexistent --format json
+jq -e '.total==0 and .geists==[]' "$d/out" >/dev/null
+
+# A parseable YAML file with an unreachable broken alternative must fail preflight.
+mkdir "$d/broken"
+cp "$rf" "$d/broken/rf"
+cp "$(dirname "$rf")/link_density_analyser" "$d/broken/"
+cp -R "$(dirname "$rf")/grammars" "$d/broken/"
+cat >"$d/broken/grammars/what_if.yaml" <<'EOF'
+type: geist-tracery
+id: what_if
+count: 1
+tracery:
+  origin: ["works", "#missing#"]
+EOF
+"$d/broken/rf" validate "$v" --geist what_if --format json | jq -e '.passed==1 and .geists[0].issues[0].severity=="warning"' >/dev/null
+fail 1 "$d/broken/rf" validate "$v" --geist what_if --strict --format json
+jq -e '.failed==1 and .geists[0].passed==false' "$d/out" >/dev/null
+"$d/broken/rf" validate "$v" --geist contradictor --format json | jq -e '.passed==1' >/dev/null
+
+id=link_density_analyser
+: > "$d/broken/$id"
+fail 1 "$d/broken/rf" validate "$v" --geist "$id" --format json
+jq -e '.failed==1' "$d/out" >/dev/null
+day=2024-01-31
+"$rf" test "$id" "$v" --date "$day" --timeout 5 --json >"$d/test"
+jq -e --slurpfile expected fixtures/density/expected.json \
+    'length==3 and .==[$expected[0][]|select(.geist_id=="link_density_analyser")]' "$d/test" >/dev/null
+(cd "$v/nested"; "$rf" invoke --date "$day" --geist "$id" --no-filter --json) | cmp - "$d/test"
+"$rf" invoke "$v" --date "$day" --geist "$id" --no-filter --quiet >"$d/quiet"
+test "$(grep -c '^## link_density_analyser$' "$d/quiet")" = 3
+test ! -e "$v/geist journal"
+"$rf" invoke "$v" --date "$day" --geist "$id" --no-filter --write --json >"$d/write"
+cmp "$d/write" "$d/test"
+"$rf" invoke "$v" --date "$day" --geist "$id" --no-filter --diff >"$d/same"
+if grep -q 'Similar to recent:' "$d/same"; then exit 1; fi
+"$rf" invoke "$v" --date 2024-03-31 --geist "$id" --no-filter --diff >"$d/in"
+grep -q 'Similar to recent:' "$d/in"
+"$rf" invoke "$v" --date 2024-04-01 --geist "$id" --no-filter --diff >"$d/outside"
+if grep -q 'Similar to recent:' "$d/outside"; then exit 1; fi
+"$rf" invoke "$v" --date "$day" --geists contradictor,contradictor --no-filter --debug --json >"$d/repeat" 2>"$d/debug"
+test "$(grep -c 'contradictor passed' "$d/debug")" = 2
+jq -e 'length==1 and .[0].geist_id=="contradictor"' "$d/repeat" >/dev/null
+diff -r fixtures/density/input "$v" -x _rotefabrik -x 'geist journal' -x .obsidian -x nested
+# Trigger the failure threshold. Ordinary invocation must stay blocked until
+# the repaired plugin passes a fresh, explicit test in another process.
+mkdir -p "$d/repair/_rotefabrik"
+cp -R fixtures/density/input/. "$d/repair"
+printf 'geist_execution: {max_failures: 1}\n' >"$d/repair/_rotefabrik/config.yaml"
+for peer in "$id" words_1 hubs_1; do
+    case "$peer" in
+        link_density_analyser) flag=--plugin; name=$id ;;
+        words_1) flag=--metadata-plugin; name=hub_explorer ;;
+        hubs_1) flag=--vault-plugin; name=hub_explorer ;;
+    esac
+    normal=("$rf" invoke "$d/repair" --date "$day" --geist "$name" --no-filter --json)
+    good=("$flag" "$(dirname "$rf")/$peer")
+    if "${normal[@]}" "$flag" /bin/false >"$d/out" 2>"$d/err"; then exit 1; fi
+    if "${normal[@]}" "${good[@]}" >"$d/out" 2>"$d/err"; then exit 1; fi
+    if "$rf" test "$name" "$d/repair" "$flag" /bin/false >"$d/out" 2>"$d/err"; then exit 1; fi
+    if "${normal[@]}" "${good[@]}" >"$d/out" 2>"$d/err"; then exit 1; fi
+    "$rf" test "$name" "$d/repair" --date "$day" --json "${good[@]}" >"$d/ok"
+    "${normal[@]}" "${good[@]}" | cmp - "$d/ok"
+done
+echo 'Verified discovery, argument rejection, forced refresh, named validation, diagnostics, quiet preview and the 60-day diff window.'

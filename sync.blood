@@ -86,7 +86,7 @@ pub fn refresh(root: str, dates: rotefabrik.notes.DatePolicy = rotefabrik.notes.
     refresh_locked(root,dir,directory,dates,mut store)?
 }
 
-pub struct Target { path: str = "", excluded: Vec<str> = [] }
+pub struct Target { path: str = "", excluded: Vec<str> = [], reparse: bool = false }
 
 // Caller owns the managed sync lease for the entire operation. This lets
 // lexical observation consume exactly the projections it requested.
@@ -103,7 +103,7 @@ fn refresh_locked(root: str, dir: str, directory: std.sys.Stat, dates: rotefabri
         let raw = std.sys.Fs.read_regular_bounded_nofollow(path, 16777216)?
         let digest = policy_fingerprint(raw, source, dates)
         let _ = observed.insert(source.clone(), digest.clone())
-        if before.get_view(source) is .Some(old) && old == digest {
+        if !target.reparse && before.get_view(source) is .Some(old) && old == digest {
             for row in store.projections(source)? { notes.push(restore(row, source)?) }
             continue
         }

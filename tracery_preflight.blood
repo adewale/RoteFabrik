@@ -1,0 +1,40 @@
+namespace rotefabrik.tracery
+
+// Parse all alternatives using the runtime grammar loader. Empty vault
+// queries contribute no authored symbols and never require actual notes.
+pub fn preflight(source: str, id: str) -> Vec<str> fails { Error } {
+    let stream = rotefabrik.rng.seeded(0)
+    let g = load(source,Pools {all:[],old:[],recent:[],hubs:[]},mut stream)?
+    if id != g.id { fail .Contract }
+    let warnings: Vec<str> = []
+    if g.count > 10 { warnings.push("High suggestion count (${g.count})") }
+    for name in g.symbols.keys_view() {
+        let .Some(rules) = g.symbols.get_view(name) else { fail .Grammar }
+        for rule in rules {
+            if rule.literal { continue }
+            if rule.text.contains("$$vault.") { fail .Grammar }
+            let pos = 0u64
+            while pos < rule.text.len() {
+                let .Ok(start) = try rule.text.find_from("#",pos) else { break }
+                let .Ok(end) = try rule.text.find_from("#",start+1) else { fail .Grammar }
+                let parts = std.text.splitn(rule.text[start+1..end].clone(),".",3)
+                if parts.is_empty() || parts[0].is_empty() || parts.len() > 2 { fail .Grammar }
+                if !g.symbols.contains(parts[0]) {
+                    warnings.push("Undefined symbol ${parts[0]} in $name")
+                }
+                if parts.len() == 2 { let _ = modify("example",parts[1])? }
+                pos = end+1
+            }
+        }
+    }
+    warnings
+}
+
+test "check unchosen grammar branches without reading notes" {
+    let prefix = "type: geist-tracery\nid: demo\ncount: 1\ntracery:\n  origin: "
+    let source = "${prefix}['ok','#missing#']"
+    assert preflight(source,"demo")?.len() == 1
+    assert (try preflight("${prefix}['Try $$vault.example(#origin#)']","demo")).is_err()
+    assert (try preflight(source,"other")).is_err()
+    assert (try preflight("${prefix}['ok','#broken']","demo")).is_err()
+}
