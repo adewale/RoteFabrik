@@ -1,0 +1,26 @@
+namespace rotefabrik.encoder
+
+// Preserve individual FMA rounding, lane assignments and the final horizontal sum.
+test "projection tiles preserve the exact sequential SIMD result on fractional inputs" {
+    for rows in [3u64, 4u64, 5u64, 8u64] {
+        for width in [2u64, 3u64, 4u64, 6u64] {
+            let cols = 24u64
+            let x: Vec<f32> = [(i%37).to_f32() / 17.0 - 1.0 for i in 0..rows*cols]
+            let w: Vec<f32> = [(i%29).to_f32() / 13.0 - 1.0 for i in 0..width*cols]
+            let b: Vec<f32> = [i.to_f32() / 9.0 for i in 0..width]
+            let y = Vec.filled<f32>(rows * width, 0.0)
+            project(x, w, b, mut y.view_of_mut())
+            for i in 0..rows {
+                for j in 0..width {
+                    let sum = std.simd.f32x8.splat(0.0)
+                    for p in 0..cols/8 {
+                        let a = std.simd.f32x8.load_slice(w, j*cols + p*8)
+                        let v = std.simd.f32x8.load_slice(x, i*cols + p*8)
+                        sum = std.simd.f32x8.fma(a, v, sum)
+                    }
+                    assert y[i*width+j] == std.simd.f32x8.reduce_add(sum) + b[j]
+                }
+            }
+        }
+    }
+}
