@@ -33,6 +33,7 @@ awk -v dir="$work/" '
     tools/stage-sample density "$HOME/Notes copy"
     source 3.sh >personal
     grep -q '^# RoteFabrik preview' personal
+    grep -q '^Graph density ' personal
     test ! -e "$vault/geist journal"
     build/rf invoke "$vault" --write >saved
     test -s "$vault/geist journal/"????-??-??.md

@@ -93,9 +93,9 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-293 | done | calendar | RF-286 | Compare fresh upstream CLI runs on identical copies and test the comparison itself. |
 | RF-291 | done | coordinator | RF-287,RF-288,RF-289,RF-290,RF-292,RF-293 | Run active feature tests and update the README and lessons. |
 | RF-294 | active | coordinator | RF-291 | Retime the full registry on five vault sizes using the current releases and publish checked data. |
-| RF-295 | active | coordinator | RF-291 | Organize sources, tests and project records by purpose and preserve all build and verification entry points. |
-| RF-296 | active | coordinator | RF-291 | Show a real note and its result, guide new users and document the 0.0.1 release gates. |
-| RF-297 | active | reporting | RF-291 | Keep footprint accounting accurate across historical and reorganized sources. |
+| RF-295 | review | coordinator | RF-291 | Organize sources, tests and project records by purpose and preserve all build and verification entry points. |
+| RF-296 | review | coordinator | RF-291 | Show a real note and its result, guide new users and document the 0.0.1 release gates. |
+| RF-297 | review | reporting | RF-291 | Keep footprint accounting accurate across historical and reorganized sources. |
 
 ## Release evidence
 

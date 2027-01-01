@@ -18,7 +18,7 @@
 ## Ship and verify
 
 - [ ] For a binary release, put `rf`, `link_density_analyser`, `words_1`, `hubs_1` and `grammars/*.yaml` together with the license and notices. Do not bundle vaults, caches or MiniLM. Link to the [model setup](weights.md). Preserve executable permissions and produce archive checksums.
-- [ ] Extract into a clean directory and run as an ordinary user from a different working directory. Test the [sample](../README.md#try-it), all 45 geists, an explicit plugin, journal write and replay against a disposable vault. Verify a missing grammar and a non-executable plugin produce errors. Check that the source notes remain unchanged.
+- [ ] Extract into a clean directory and run as an ordinary user from a different working directory. Test the [sample](../README.md#try-it), all 45 geists, an explicit plugin, journal write and replay against a disposable vault. Check that a missing grammar fails validation. Remove execute permission on a disposable copy of the density plugin and check that `rf test link_density_analyser VAULT` fails. Registry validation alone only checks for a nonempty file. Check that the source notes remain unchanged.
 - [ ] Review the release notes, limitations and upgrade instructions. Publish tag `v0.0.1` on the verified commit and attach any tested artifacts and checksums. Retrieve the published files and repeat the smoke test. Link the release from the README.
 
 For discoverability, the repository description could say “Generate daily questions and connections from an Obsidian vault, offline in Blood.” Suggested topics include `obsidian`, `markdown`, `personal-knowledge-management` and `blood-lang`. Keep setup instructions on the repository until there is a separate project homepage.
