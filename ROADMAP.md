@@ -62,7 +62,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-261 | active | groups | RF-250 | Trace and correct cluster membership, feature cutoffs and label ordering. Check the 512-note groups and all 99 reference groups at 4,096 notes. |
 | RF-262 | todo | - | RF-250 | Preserve within-day modification order for candidate selection. Match both 201-note bridge outputs after changing only N201 and retain the 200-note control. |
 | RF-263 | todo | - | RF-250 | Resolve graph-only history semantics without silently requiring a model. Compare the next temporal session after a fresh density preview. |
-| RF-264 | todo | - | RF-250 | Profile model loading, batching and pair searches. Demonstrate lower first and repeat median latency with equal outputs at 4,096 notes on a controlled host. |
+| RF-264 | active | speed | RF-250 | Profile model loading, batching and pair searches. Demonstrate lower first and repeat median latency with equal outputs at 4,096 notes on a controlled host. |
 | RF-265 | todo | - | RF-251 | Make the metadata size refusal actionable. Retain the 4 MiB limit tests and specify capability and admission checks for additional external roles. |
 | RF-266 | todo | - | RF-251 | Exercise native ARM and additional operating systems with full semantic, peer and recovery cases. Record unsupported targets and exact toolchains. |
 | RF-268 | active | coordinator | RF-250 | Guard failed queries and saved days, isolate generator failures, validate settings and close adversarial regressions. |
