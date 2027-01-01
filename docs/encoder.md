@@ -16,20 +16,69 @@ let vectors = rotefabrik.encoder.encode_batch(weights, tokenizer, texts)?
 
 Load both files once and reuse them. Pass a `Vec<str>` in the desired order. The result is a `Vec<Vec<f32>>` in the same order. Each string is a single input to the model. Empty input lists return no rows. The [reference encoder](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/embeddings.py#L656-L659) uses full note content.
 
-The implementation processes each row serially, omitting the right-padding suffix before the first transformer layer. Real tokens cannot attend to the omitted keys. Delimiters participate in attention and pooling. Each of the six encoder layers uses 12 attention heads of width 32, residuals, layer normalization and a 1,536-wide feed-forward layer with erf GELU. Dense projections reuse each eight-lane SIMD weight load across four tokens. Attention stores one softmax row at a time. The sentence vector is the mean of the final token states, normalized to unit length. Unusable norms fail explicitly.
+The encoder drops right padding before the first transformer layer. It
+retains delimiters for attention and pooling. Each of the six layers has
+12 attention heads of width 32, residual connections, layer normalization
+and a 1,536-wide feed-forward stage with erf GELU. The sentence vector is
+the normalized mean of the final token states. Invalid norms fail explicitly.
+
+## CPU floating-point behavior
+
+An encoder can pass a cosine tolerance yet change a cluster. For example,
+in the large vault comparison two distances separated by about 2 × 10⁻⁷
+changed order. That changed which equal-distance edges came first in the
+reference sort. The RF-273 encoder follows the observed CPU operation
+order to reduce this drift.
+
+* Dense projections accumulate each output independently with sequential
+  fused multiply-adds. Every 384 input components form a partial sum.
+  The output starts with the bias and receives the partials in order.
+  The 1,536-component projection therefore adds four partials.
+* Layer normalization uses Welford's recurrence with eight independent
+  lanes. It combines three groups of 16 samples per lane and then combines
+  the lane statistics. The learned scale and shift use one fused operation.
+* Each query and key dot product accumulates its 32 terms in order.
+  A softmax row stores the exponentials of scores shifted by the maximum.
+  The weighted value sum is multiplied by the reciprocal of the sum of
+  exponentials only after the value projection.
+* The pooled vector's squared norm uses four streams of eight lanes.
+  The streams combine in order, followed by the sum across lanes.
+
+The numerical references were the CPU build of PyTorch 2.16.0 and its
+linked MKL SGEMM. The Welford grouping follows
+`ATen/native/cpu/moments_utils.h`. The range reduction and degree-five
+polynomial coefficients for full 16-score groups follow `exp_u20` in
+`ATen/cpu/vec/vec512/vec512_float.h` ([PyTorch license](https://github.com/pytorch/pytorch/blob/main/LICENSE)).
+Scalar tails use binary64 exponential rounded to binary32. All of these
+operations execute in Blood. No PyTorch or MKL installation is required.
+
+The semantic cache now uses the `minilm-v2` signature. A previous
+`minilm-v1` cache needs the model files on the first refresh. Both CPU
+paths share the new signature because they preserve the same operation
+order within each output.
 
 ## Evidence
 
 Ordinary tests exercise SIMD projections against exact scalar products, including incomplete groups of four, population variance, stable softmax, GELU, uniform attention and masked pooling. `tools/check-encoder` verifies the input and [reference digests](../fixtures/embeddings/README.md), builds a release binary, then re-encodes all 21 notes. It requires finite vectors, squared norms within 0.00001 of one, cosine at least 0.99999 and absolute component error at most 0.0001. All 20 neighbours of each note must remain in the same order with ties resolved by earlier path. No pair may change sides of the 0.30, 0.50 or 0.85 cosine cutoffs. These are diagnostic thresholds, including GeistFabrik's default 0.85 similarity threshold.
 
-On Linux x86-64 with Blood 0.0.29 and Clang 19, the recorded minimum cosine was 0.9999999999994439. The largest absolute component error was about 2.12 × 10⁻⁷. All rankings and all 630 threshold decisions on the 210 pairs agreed. One shared-host run measured 1,012 ms to load, 8,123 ms for the batch and 183,037,952 bytes peak process RSS. Another under concurrent compilation took 24,083 ms for the batch. Times exclude compilation and fixture comparison, and vary with host load. These observations apply only to this fixture and platform.
+On Linux x86-64 with Blood 0.0.29 and Clang 19 the RF-273 probe recorded
+a minimum cosine of 0.9999999999996483 and a largest absolute component
+error of 1.42143 × 10⁻⁷ against the stored reference. Both Blood paths
+agreed on all 8,064 components bit for bit. All rankings and all 630
+threshold decisions on the 210 pairs agreed with GeistFabrik. The
+reference can vary slightly with the batch, hardware and numerical
+libraries. These measurements cover the pinned fixture and host.
 
 ## Parallel execution
 
 The CLI provides Blood's task pool at entry. Note refresh, KeyBERT and the
 filter use ordered parallel encoding for batches of two or more. The encoder
 uses up to four chunks and returns vectors in input order. Scalar and tiled
-projections accumulate the dot product in the same order. The serial batch
+projections accumulate the dot product in the same order. The encoder
+packs each dense matrix into panels of 48 output columns once per batch
+and shares those panels across all workers. This costs about 41 MiB of
+extra working memory for the six layers. The portable kernel processes
+four tokens and 24 output columns at once. The serial batch
 API remains available. The model is loaded only on a cache miss within each
 phase. Separate phases may each load it during a cold invocation.
 
@@ -67,9 +116,9 @@ Compiling the whole program for v4 changed stored embeddings even when
 both paths in the v4 binary agreed. Use fresh vault copies for these
 checks because cached embeddings bypass inference.
 
-Blood exposes vector FMA up to eight f32 lanes. The paired kernel uses
-sixteen scalar `std.f32.fma` operations with the same eight-lane order
-in each half. The [adapter](../tools/cc-avx512) uses a temporary copy
+Blood exposes vector FMA up to eight f32 lanes. The wide kernel processes
+eight tokens and 48 output columns at once. Each 16-element
+`std.f32.fma` loop updates a different output column in each lane. The [adapter](../tools/cc-avx512) uses a temporary copy
 of Blood's LLVM output. It assigns a v4 CPU attribute to `wide_project`
 and `wide_fma`, prevents inlining into the v3 caller and attaches loop
 hints only to the sixteen-element FMA loop. It preserves Blood's arithmetic
