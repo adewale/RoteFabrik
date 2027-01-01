@@ -100,6 +100,14 @@ Test the original against the same expectation. Both implementations once failed
 
 For recovery, run two writes with identical rows and different file contents. Put a hand edit in the journal before the second write. Kill the writer either side of commit and recover twice. If the committed state is inferred from the suggestion rows, both outcomes look identical. The [journal tests](tools/check-journal) check which bytes survive. For deadlines, stall the host after accepting a result and check both the persistent status and the event log. See the [reproduced interleavings](docs/audits.md).
 
+### Test exceptions at the same boundaries as crashes
+
+Our earlier recipe missed a case. Killing a writer skips its exception handlers. An interruption that unwinds the stack can run cleanup code, including code that removes the only backup.
+
+We reproduced this in [GeistFabrik 5466be6](https://github.com/adewale/geist_fabrik/blob/5466be6e710a17036e8c592317b383c2b4fb9643/src/geistfabrik/journal_writer.py#L591-L655). On a disposable vault, let the real install operation publish the file, then raise before the wrapper returns control to the writer. The caller has not set its replacement flag. The database rolled back, but the new Markdown remained and the recovery files disappeared. A forced rewrite lost a handwritten annotation even when the old and new suggestion rows were identical. Four interruptions before publication preserved the old state. All six injected post-publication cases reproduced the defect, including a temporary-unlink error after link creation.
+
+Give one agent the job of failing **before** each side effect and another the job of failing **after** the effect but before the call returns. Run both a hard exit and a caught exception at each boundary. Reopen from a fresh process and check the bytes, database generation, pending record and backup. Repeat recovery. For an unknown file version, preserve the evidence and report a conflict. A generation number alone cannot tell you whether a file became visible. [RoteFabrik’s recovery rules](docs/journal.md) include the case that still needs manual intervention.
+
 ### Exercise the same component twice
 
 [Siren’s porting guide](https://github.com/adewale/siren/blob/main/Porting_lessons.md) describes an empty diagram that passed verification. Apply its test to each feature. Make one plausible mistake on purpose. Run the command you intend to publish. If it still passes, fix the comparison before adding examples.
@@ -167,6 +175,14 @@ Preserve **both clocks**. A replay may be viewed on Monday, cover a session date
 Freeze the port's output **before** asking a newer reference for answers. Our [large lexical replay](benchmarks/qualification/README.md#when-reference-versions-disagree) matched only nine empty calls against an older archive. We recorded an ordered digest for each suggestion, independently reran the pinned original and matched all 64 calls and 165 suggestions. Treat an old result as evidence for the exact version that produced it. Keep the disagreement visible even after explaining it.
 
 Report the time span, unit and entry point for each replay. Our [six upstream histories](benchmarks/qualification/minilm-v3/README.md#replayed-upstream-histories) yielded 1,180 comparisons, including 48 read-backs of saved selections. At 10,000 starting notes the reference covered 32 weeks of lexical behaviour and only two weeks of semantic behaviour. The weekly checks used a probe that called production functions. The monthly checks used the CLI. Timing the CLI took a separate experiment.
+
+### Make every profile identify the installed executable
+
+A full corpus pass once covered two programs. Four weekly profiles used a separate development driver built from production routines. Only the two monthly profiles exercised the CLI. Those results were useful for debugging. They did not qualify the shipped executable.
+
+Extract the exact archive into a read-only directory, change working directories, check the archive and installed hashes, and pass an absolute path into every worker. Keep the generator separate. Record the executable hash in every [profile summary](benchmarks/corpora/check-summary.cjs) and [reject a mixture of builds](benchmarks/corpora/check-candidate.cjs). Recheck the peers and data files after the last test. If a test needs to break a grammar, change permissions only on its disposable copy.
+
+Our weekly tests now use the CLI’s opt-in temporal snapshot command, which shares one observation and random stream across generators. The monthly tests use normal previews and saved sessions. Keep those distinctions in the report. Of 1,180 comparisons, 48 check the saved session against both the write response and the same reference selection. Count those as additional round trips, separate from the other 1,132 checks.
 
 ### Test the second process on the biggest data
 
@@ -301,6 +317,12 @@ The old report must fail on all three databases. The corrected report must pass.
 | Missing, malformed or contradictory evidence, or a process that never finished | Investigate the runner. Record the compatibility verdict as unknown. |
 
 These exit codes belong to this comparator. Another program might use exit 1 for an unhandled exception. Require both the status and the expected report structure. A failed logout hook [changed both 0 and 7 to 1](benchmarks/qualification/guarded/README.md#why-the-original-shell-returned-1) on our host. Replaying the calculation could verify the numbers, but the original child status was lost.
+
+### Fix the reason for a lint warning
+
+An export with no direct production caller might be a test helper, a documented API missing a real exercise or dead code. Classify it before changing its visibility. We made random draws private and compared the entire generator state in tests. For the public lexical API we [reopened a real database in three processes](tools/check-lexical), checked that incomplete work stayed hidden, resumed it and compared the cache with an independent full search. A dummy call would have silenced the warning without testing the promise.
+
+For negative tests, name the expected failure. A plugin that rejects a stale attempt must report that specific error. Accepting any error also accepts a broken decoder. Treat missing optional inputs as skips and require the real input for a release run.
 
 ## 9. Decide what can ship
 
