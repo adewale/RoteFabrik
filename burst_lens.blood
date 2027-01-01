@@ -59,7 +59,7 @@ fn escape_unit(mut out: str, x: u64) {
     }
 }
 
-fn ascii_json(value: str) -> str {
+pub fn ascii_json(value: str) -> str {
     let out = ""
     let encoded = std.json.encode(value)
     let i = 0u64
