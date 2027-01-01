@@ -1,7 +1,7 @@
 namespace rotefabrik.extensions
 
-/// Validate the entire selection before starting any peer. Like the
-/// reference, --geists filters a stable registry in discovery order.
+/// Validate the entire selection before starting any peer. Only final
+/// presentation follows the registry. Execution follows the request.
 priv fn selected(ids: Vec<str>, plugins: bool) -> Vec<str> fails { rotefabrik.tracery.Error } {
     let wanted: Set<str> = Set.new()
     for id in ids { let _ = wanted.insert(id.clone()) }
@@ -23,14 +23,19 @@ pub fn dispatch(directory: str, grammar_dir: str, metadata: str, query: str,
     let result: Vec<rotefabrik.sdk.Suggestion> = []
     if order.is_empty() { return result }
     let pools = external_pools(directory, metadata, query, attempt_id, notes, graph)?
-    for id in order {
+    let groups: Map<str,Vec<rotefabrik.sdk.Suggestion>> = Map.new()
+    for id in ids {
         let items = try {
             rotefabrik.tracery.bundled(grammar_dir, id, pools, seed, mut stream)?
         } catch {
             std.Malformed { .. } => fail rotefabrik.tracery.Error.Grammar,
             _ => ?
         }
-        for item in move items { result.push(move item) }
+        let _ = groups.insert(id.clone(), move items)
+    }
+    for id in order {
+        let .Some(items) = groups.get_view(id) else { fail rotefabrik.tracery.Error.Contract }
+        for item in items { result.push(item.clone()) }
     }
     result
 }

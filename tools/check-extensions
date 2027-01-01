@@ -8,10 +8,17 @@ trap 'rm -rf "$dir"' EXIT
 grep -E '^## |^_Notes:|^.*\[\[' fixtures/tracery/session.txt >"$dir/reference"
 blood build --dev --frozen rotefabrik.tracery.main -o "$dir/driver"
 "$dir/driver" >"$dir/native.json"
+render() {
 jq -er 'if length != 6 then error("missing suggestions") else
     .[] | "## " + .geist_id, .text, "_Notes: " + (.notes|map("[[" + . + "]]")|join(", ")) + "_"
-    end' "$dir/native.json" >"$dir/native"
+    end' "$1"
+}
+render "$dir/native.json" >"$dir/native"
 diff -u "$dir/reference" "$dir/native"
+grep -E '^## |^_Notes:|^.*\[\[' fixtures/tracery/reverse.txt >"$dir/reversed"
+"$dir/driver" reverse >"$dir/reverse.json"
+render "$dir/reverse.json" >"$dir/reverse"
+diff -u "$dir/reversed" "$dir/reverse"
 blood build --dev --frozen rotefabrik.words_peer.main -o "$dir/words"
 blood build --dev --frozen rotefabrik.hubs_peer.main -o "$dir/hubs"
 "$dir/driver" "$dir" "$dir/words" "$dir/hubs" >"$dir/external.json"

@@ -3,8 +3,9 @@
 `rotefabrik.extensions.dispatch` takes a managed state directory, grammar
 directory, metadata and vault executable paths, attempt ID, selected grammar
 IDs, notes, graph, seed and mutable session RNG. Invoke it after computing
-modification times and applying exclusions. It filters the registry in discovery
-order, ignoring duplicate selections and rejecting unknown IDs. Passing a
+modification times and applying exclusions. It executes grammars in the requested
+order and emits the last selection of each ID in registry order. It rejects
+unknown IDs. Passing a
 plugin path without selecting `hub_explorer` is an error.
 
 | ID | Maximum suggestions | Vault functions |
@@ -101,3 +102,10 @@ The captured stdout SHA-256 was
 The committed receipt omits the final blank line. The test driver supplies
 that fixed modification time when a note has no explicit timestamp, so
 checkout times cannot affect the ordering.
+
+The second [reference](../fixtures/tracery/reverse.txt) repeats this on a
+fresh copy with `--geists what_if,hub_explorer,contradictor`. Its original
+stdout SHA-256 was
+`d7e5272051d751c371ed54b50d134e643ec4e6f37f837bbfafc5e1c1c062c7c7`.
+The vault RNG now draws for `what_if` first. The output still places
+`contradictor` first, according to GeistFabrik's default configuration.

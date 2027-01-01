@@ -12,6 +12,10 @@ pub fn main() fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit, Er
         let stream = rotefabrik.rng.seeded(20240131)
         let args = std.os.args()
         let rows = if args.is_empty() { run("grammars", notes, graph, 20240131, mut stream)? }
+        else if args.len() == 1 && args[0] == "reverse" {
+            rotefabrik.extensions.dispatch("", "grammars", "", "", 1,
+                ["what_if","hub_explorer","contradictor"], notes, graph, 20240131, mut stream)?
+        }
         else {
             if args.len() != 3 { fail std.Malformed { at: 0 } }
             rotefabrik.extensions.dispatch(args[0], "grammars", args[1], args[2], 1,
