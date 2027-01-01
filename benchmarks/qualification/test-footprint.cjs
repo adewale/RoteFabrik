@@ -45,6 +45,19 @@ function check(source){
 const before=check(original),after=check(moved)
 assert.equal(after.all.files,before.all.files+2)
 for(const key of ['app','tests','probes','manifests'])assert.deepEqual(after[key],before[key])
+// Split the embedded test exactly as in the new source tree. Only the
+// sibling's namespace and blank line are new physical source lines.
+const split=new Map(moved)
+const header='namespace rotefabrik.cli\n\n'
+split.set('src/engine/nested/cli_args.blood',lines)
+split.set('src/engine/nested/cli_args_tests.blood',header+test)
+const {totals,subset}=measure({source:split},true)
+assert.equal(subset.embeddedTests.lines,0)
+assert.equal(subset.cli.lines,6)
+assert.deepEqual(totals.app,before.app)
+assert.equal(totals.all.files,after.all.files+1)
+assert.equal(totals.tests.lines,after.tests.lines+2)
+assert.equal(totals.tests.bytes,after.tests.bytes+Buffer.byteLength(header))
 assert.throws(()=>roster(reference,new Map([...moved,['density.blood','']])),/one application source/)
 assert.throws(()=>roster(reference,new Map([...moved,['fixtures/invocations/ids','']])),/one captured registry/)
 const extra=new Map([...moved,['verification/tools/cli_check.blood',main]])

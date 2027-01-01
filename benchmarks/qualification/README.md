@@ -24,6 +24,7 @@ Before measuring, run the local negative controls. The first two commands simula
 benchmarks/qualification/test-status
 benchmarks/qualification/test-paired
 node benchmarks/qualification/test-pairs.cjs
+node benchmarks/qualification/test-footprint.cjs
 node benchmarks/scale/rows.cjs --self-test
 node benchmarks/scale/registry.cjs --self-test
 node --no-warnings benchmarks/scale/compare-index.cjs --self-test

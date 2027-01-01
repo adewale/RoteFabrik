@@ -9,9 +9,13 @@ unset RF_TEST_FAULT RF_MODEL RF_OBSERVED_DAY
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
 mkdir "$d/package" "$d/source" "$d/source/Private"
-cp benchmarks/portability/{main,package}.blood "$d/package/"
+cp benchmarks/portability/{main,main_tests,package}.blood "$d/package/"
 peer="$d/independent peer"
-(cd "$d/package" && blood build --dev --frozen peer.main -o "$peer")
+(
+    cd "$d/package"
+    blood test --engine native --frozen main_tests.blood
+    blood build --dev --frozen peer.main -o "$peer"
+)
 
 # Only the 50-word visible question qualifies for the density projection.
 printf 'catalogue\n' > "$d/source/Anchor.md"
