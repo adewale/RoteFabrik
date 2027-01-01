@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
 # Replay every block after all processes have exited. Never run against live DBs.
 set -euo pipefail
+profile=()
+order=(--legacy-order)
+if [[ ${1:-} == --matrix ]]; then
+    profile=(--matrix)
+    order=()
+    shift
+fi
 if [[ $# != 3 ]]; then
-    echo 'usage: collect-large RAW_RESULTS PAIRED_STATUS_JSON NEW_PUBLIC_DIRECTORY' >&2
+    echo 'usage: collect-large [--matrix] RAW_RESULTS PAIRED_STATUS_JSON NEW_PUBLIC_DIRECTORY' >&2
     exit 2
 fi
 dir=$(realpath -e "$1")
@@ -10,7 +17,10 @@ receipt=$(realpath -e "$2")
 dest=$(realpath -m "$3")
 [[ ! -e $dest && ! -L $dest ]] || { echo 'Supply a new output directory.' >&2; exit 2; }
 cd "$(dirname "$0")/../.."
-blocks=("$dir"/10000-{1-gf,2-rf,3-gf}-audited)
+check=(node benchmarks/qualification/check-large.cjs "${profile[@]}")
+names=$("${check[@]}" --list-blocks)
+blocks=()
+while IFS= read -r name; do blocks+=("$dir/$name"); done <<<"$names"
 temp=$(mktemp -d "$(dirname "$dest")/.rf-collect.XXXXXXXX")
 trap 'rm -rf -- "$temp"' EXIT
 # Use a shell driver so a failed child, signal or sandbox error stops collection.
@@ -19,8 +29,8 @@ node --no-warnings tools/scale-compare "${blocks[@]}" >"$temp/evidence.json"
 cmp "$temp/evidence.json" "$dir/evidence.json"
 node benchmarks/scale/summary.cjs "$temp/evidence.json" >"$temp/deltas.csv"
 cmp "$temp/deltas.csv" "$dir/deltas.csv"
-node --no-warnings benchmarks/scale/check-preview.cjs "${blocks[@]}" >"$temp/preview.json"
-node benchmarks/qualification/check-large.cjs --collect "$dir" "$receipt" "$temp/output" "$temp"
+node --no-warnings benchmarks/scale/check-preview.cjs "${order[@]}" "${blocks[@]}" >"$temp/preview.json"
+"${check[@]}" --collect "$dir" "$receipt" "$temp/output" "$temp"
 # Publish only the complete verified directory, without overwriting a peer.
 mv -Tn -- "$temp/output" "$dest"
 [[ ! -d $temp/output ]]

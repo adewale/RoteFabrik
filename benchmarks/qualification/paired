@@ -2,15 +2,16 @@
 # Run on an idle machine after both builds have finished. Keep all observations.
 set -euo pipefail
 large=0
-if [[ ${1:-} == --large ]]; then
+if [[ ${1:-} == --large || ${1:-} == --matrix ]]; then
     large=1
+    if [[ $1 == --matrix ]]; then large=2; fi
     shift
     if [[ -z ${GF_CHECKOUT:-} ]]; then
-        echo 'Set GF_CHECKOUT to the clean GeistFabrik checkout for --large' >&2
+        echo 'Set GF_CHECKOUT to the clean GeistFabrik checkout for audited runs' >&2
         exit 2
     fi
 fi
-if [[ $# != 3 ]];then echo "usage: paired [--large] GF_CLI RF_CLI NEW_RESULTS_DIRECTORY" >&2; exit 2;fi
+if [[ $# != 3 ]];then echo "usage: paired [--large|--matrix] GF_CLI RF_CLI NEW_RESULTS_DIRECTORY" >&2; exit 2;fi
 : "${RF_MODEL:?Supply the same pinned model directory for both engines}"
 gf=$(realpath -e "$1")
 rf=$(realpath -e "$2")
@@ -79,7 +80,16 @@ JS
     if (( status==1 )); then mismatch=1; fi
     echo "Comparison for $sample pair $rep exited $status"
 }
-if (( large )); then
+if (( large==2 )); then
+    first=gf
+    second=rf
+    for size in 128 1024 4096 5001 10000; do
+        measure "$size" 1 "$first" audited
+        measure "$size" 2 "$second" audited
+        measure "$size" 3 "$first" audited
+        swap=$first; first=$second; second=$swap
+    done
+elif (( large )); then
     measure 10000 1 gf audited
     measure 10000 2 rf audited
     measure 10000 3 gf audited
@@ -113,7 +123,7 @@ node - "$out" "$large" "$status" <<'JS' || exit 2
 const {checkPairs}=require('./benchmarks/qualification/check-pairs.cjs')
 const {readFileSync}=require('node:fs'),assert=require('node:assert/strict')
 const [dir,large,status]=process.argv.slice(2)
-const report=checkPairs(name=>readFileSync(dir+'/'+name,'utf8'),large==='1')
+const report=checkPairs(name=>readFileSync(dir+'/'+name,'utf8'),large!=='0',large==='2')
 assert.equal(report.equal,status==='0','Independent check changed the compatibility verdict')
 JS
 exit "$status"

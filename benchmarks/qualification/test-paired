@@ -75,8 +75,8 @@ JS
 # The synthetic CLI fixture omits real index and measurement details. Model
 # both successful and failed independent validation of the completed tables.
 cat >benchmarks/qualification/check-pairs.cjs <<'JS'
-module.exports.checkPairs=(read,large)=>{
-  require('node:assert/strict').equal(read('samples.csv').trim().split('\n').length,large?4:7)
+module.exports.checkPairs=(read,large,matrix)=>{
+  require('node:assert/strict').equal(read('samples.csv').trim().split('\n').length,matrix?16:large?4:7)
   if(process.env.FAULT==='tables') throw Error('Invalid final CSVs')
   return {equal:process.env.FAULT!=='mismatch'}
 }
@@ -113,6 +113,14 @@ for fault in invalid multiple notBoolean falseSuccess falseFailure; do
 done
 GF_CHECKOUT= check missing-checkout 2 0 --large
 check large 0 3 --large
+check matrix 0 15 --matrix
+awk '{
+  size=int((NR-1)/3); rep=(NR-1)%3+1
+  split("128 1024 4096 5001 10000", sizes)
+  first=(size%2==(rep==2) ? "gf" : "rf")
+  if ($1!=sizes[size+1] || $2!=rep || $3!=first || $4!="audited") exit 1
+} END {if(NR!=15) exit 1}' matrix.calls
+check matrix-no-launch 2 0 --matrix --large
 check tables 2 3 --large
 check mismatch 1 3 --large
 for fault in lost changed reordered missing late wrongExit; do

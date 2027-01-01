@@ -9,6 +9,43 @@ const inventories = [
   {notes:5001,first:'rf',bytes:1032840,groups:98,input:'39cf7536c4f6e2d0e7714d1ca8c659fb05b8559fd729a9b6fc56e4ca2ed095ab'},
   {notes:10000,first:'gf',bytes:2066823,groups:290,assigned:7599,input:'fd6dc1b31c60b5eef3e1aff4a546d57ff21d19a75c9b4bc35111615a0c63cc7e'}
 ]
+// Fresh, audited cohorts on the same two executables. Expected sizes and
+// populations come from the earlier independent reference captures.
+const matrixProfiles=[
+  {notes:128,first:'gf',bytes:25588,groups:11,assigned:103,raw:38,full:26,
+    input:'f31fb6a9a5c034dcdb5b764a9022608c65503ae071b2ca585cad6bf2ff6491ca'},
+  {notes:1024,first:'rf',bytes:210262,groups:27,assigned:832,raw:46,full:29,
+    input:'6fb497fcf3e71aa0902ef29974bb72763e8147f32897e16f60513099b86addd0'},
+  {...inventories[0],assigned:3190,raw:50,full:33},
+  {...inventories[1],assigned:4072,raw:50,full:32},
+  {...inventories[2],raw:50,full:32},
+]
+// Count the ## headings in independent GF raw transcripts, in
+// fixtures/invocations/ids order. Balanced omissions can preserve the total.
+const counts10k=[
+  0,0,3,2,0,1,2,0,0,1,3,0,0,1,0,
+  3,0,3,0,3,0,2,3,1,0,3,0,1,0,0,
+  0,3,1,0,2,3,1,0,1,0,0,3,1,0,3
+]
+const referenceCounts={
+  128:[
+    0,0,3,2,0,1,2,0,0,0,3,0,0,0,0,
+    3,0,3,0,3,0,2,3,1,0,0,0,0,0,0,
+    0,3,1,0,0,3,1,0,0,0,0,0,1,0,3
+  ],
+  1024:[
+    0,0,3,2,0,1,2,0,0,0,1,0,0,2,0,
+    3,0,3,0,3,1,2,3,1,0,3,0,0,0,0,
+    0,3,1,0,1,3,1,0,1,0,0,2,1,0,3
+  ],
+  4096:counts10k,
+  5001:[
+    0,0,3,2,0,1,2,0,0,1,3,0,0,1,0,
+    3,0,3,0,3,1,2,3,1,0,3,0,0,0,0,
+    0,3,1,0,2,3,1,0,1,0,0,3,1,0,3
+  ],
+  10000:counts10k
+}
 const samplesHeader = 'sample,notes,rep,first,engine,phase,elapsed_ms,maxrss_kib,user_s,sys_s,status'
 const dbHeader = 'sample,rep,first,gf_bytes,rf_bytes'
 const deltasHeader = 'sample,notes,bytes,workload,phase,pairs,equalOutputs,gf_ms,rf_ms,delta_ms,time_pct,speedup,gf_maxrss_KiB,rf_maxrss_KiB,rss_pct,rf_faster'
@@ -70,10 +107,10 @@ function checkDatabase(db,{notes,groups,assigned}){
   assert.equal(db.equal,i.equal && v.equal && g.equal)
 }
 
-function checkRows(rows,phase,large){
+function checkRows(rows,phase,profile){
   integer(rows.gf)
   integer(rows.rf)
-  const expected={cold:5,repeat:5,graph:3,raw:50,...(large?{full:32}:{})}
+  const expected={cold:5,repeat:5,graph:3,raw:profile.raw??50,full:profile.full??32}
   if(Object.hasOwn(expected,phase)) assert.equal(rows.gf,expected[phase])
   digest(rows.gfDigest)
   digest(rows.rfDigest)
@@ -144,8 +181,9 @@ function checkDelta(blocks,phase,row){
   return {notes,phase,timePct:pct(gf,rf),rssPct:pct(gMem,rMem),wins,memWins}
 }
 
-function checkPairs(read,large=false){
-  const profiles=large?inventories.slice(2):inventories.slice(0,2)
+function checkPairs(read,large=false,matrix=false){
+  assert(!matrix||large,'A matrix requires every audited phase')
+  const profiles=matrix?matrixProfiles:large?inventories.slice(2):inventories.slice(0,2)
   const phases=['init','cold','repeat','raw',...(large?['full']:[]),'graph']
   const all=JSON.parse(read('evidence.json'))
   const n=profiles.length*3
@@ -193,7 +231,7 @@ function checkPairs(read,large=false){
         checkPhase(b,phase,records)
         if(phase==='init') continue
         const {rows}=b.phases[phase]
-        if(!checkRows(rows,phase,large)){
+        if(!checkRows(rows,phase,profile)){
           differences.push(notes+' pair '+b.rep+' '+phase)
           same=false
         }
@@ -207,14 +245,8 @@ function checkPairs(read,large=false){
       }
       if(large){
         require('../scale/registry.cjs').validateRegistry(b.registry)
-        // The fixed 10k reference run has a known result for every ID in
-        // fixtures/invocations/ids. Repetition alone cannot prove coverage.
-        assert.deepEqual(b.registry.counts,[
-          0,0,3,2,0,1,2,0,0,1,3,0,0,1,0,
-          3,0,3,0,3,0,2,3,1,0,3,0,1,0,0,
-          0,3,1,0,2,3,1,0,1,0,0,3,1,0,3
-        ],'Unexpected reference generator counts')
-        assert.deepEqual(b.registry.stages.map(s=>s.output),[50,50,50,32])
+        assert.deepEqual(b.registry.counts,referenceCounts[notes],'Unexpected reference generator counts')
+        if(notes===10000) assert.deepEqual(b.registry.stages.map(s=>s.output),[50,50,50,32])
         for(const [name,phase] of Object.entries({raw:'raw',filtered:'full',selected:'cold',graph:'graph'})){
           assert.equal(b.registry[name],b.phases[phase].rows.gf,'Unexpected '+name+' count')
         }
@@ -230,14 +262,15 @@ function checkPairs(read,large=false){
   return {equal:differences.length===0,differences,metrics,storage}
 }
 
-module.exports={checkPairs}
+module.exports={checkPairs,matrixProfiles}
 if(require.main===module) try {
   const args=process.argv.slice(2)
-  const large=args[0]==='--large'
+  const matrix=args[0]==='--matrix'
+  const large=matrix||args[0]==='--large'
   if(large) args.shift()
-  assert(args.length<=1 && !args[0]?.startsWith('-'),'Usage: check-pairs.cjs [--large] [DIRECTORY]')
-  const dir=args[0]||join(__dirname,large?'large':'guarded')
-  const result=checkPairs(name=>readFileSync(join(dir,name),'utf8'),large)
+  assert(args.length<=1 && !args[0]?.startsWith('-'),'Usage: check-pairs.cjs [--large|--matrix] [DIRECTORY]')
+  const dir=args[0]||join(__dirname,matrix?'matrix':large?'large':'guarded')
+  const result=checkPairs(name=>readFileSync(join(dir,name),'utf8'),large,matrix)
   for(const {notes,gf,rf} of result.storage) console.log(notes,'median database bytes GF / RF',gf,rf,pct(gf,rf)+'%')
   for(const m of result.metrics) console.log(m.notes,m.phase,'elapsed',m.timePct+'%',m.wins+'/3 faster','RSS',m.rssPct+'%',m.memWins+'/3 lower')
   if(!result.equal){
