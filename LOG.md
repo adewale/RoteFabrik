@@ -91,3 +91,5 @@ RF-145 in review at 2e5c658. Inference reviewer found a session-diff race betwee
 RF-120 in review at 7d6f80c. Reviewed semantic prefix, threshold comparators, recheck of parser fingerprints and pruning under the same transaction. All 420 directed neighbours and 1,260 threshold decisions matched the independent vectors. UTC estimates can still move after edits of undated files.
 
 RF-055 in review at 544c226. Kepano differential test failed at 12 links and 193 words in Evergreen. Revised projection includes five YAML links and the nonbreaking separator. Source fingerprint version incremented.
+
+RF-185 claimed by coordinator from 931aba7 on rf/185-boundary. Own boundary*.blood, quality*.blood, storage/history.blood and filter tests. Check in at first green example or 30 minutes.
