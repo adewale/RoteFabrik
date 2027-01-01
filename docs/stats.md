@@ -13,6 +13,25 @@ flat JSON fields such as `notes`, `changed` and `eligible` remain available.
 The additional note, word and tag counts include all indexed notes. A dated
 section split out of a physical Markdown file counts as one virtual note.
 
+## Graph measures
+
+For comparisons use the JSON `graph` object or the text summary. These match
+[GeistFabrik's graph definitions](https://github.com/adewale/geist_fabrik/blob/5466be6e710a17036e8c592317b383c2b4fb9643/src/geistfabrik/stats.py#L256-L284)
+across all indexed notes, including notes outside the suggestion boundary.
+
+- An orphan has no outgoing link and no resolved incoming link. A hub has
+  at least ten links, counting outgoing and resolved incoming occurrences.
+  Embeds and repeated references count. A self-link contributes one of each.
+- Density divides all written links by `N × (N − 1)`, or returns zero for
+  fewer than two notes. Repeated and unresolved references can push it above one.
+- The largest component counts notes connected by resolved links in either
+  direction. Each isolated note forms a component of size one.
+
+The original top-level JSON fields `edges`, `orphans` and `hubs` still describe
+the eligible graph used by geists. That graph drops self-links, deduplicates
+edges and lists every note with an incoming edge as a possible hub. For
+example, if A links once to B, `.hubs` is 1 and `.graph.hubs` is 0.
+
 ## Sessions
 
 The `sessions` object follows GeistFabrik's summary fields. A session date

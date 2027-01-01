@@ -16,8 +16,20 @@ done
 test ! -e "$tmp/empty/_rotefabrik"
 "$rf" stats "$tmp/empty" --json > "$tmp/blank"
 jq -e '.sources==0 and .notes==0 and .sessions.total==0 and .sessions.date_range==[]
+    and .graph=={orphans:0, orphan_pct:0, hubs:0, density:0, largest_component_size:0, largest_component_pct:0}
     and .sessions.recent_sessions==[] and .sessions.average_suggestions_per_session==0
     and .coverage.history_days==30 and .geists.total_enabled==45 and .temporal==null' "$tmp/blank" >/dev/null
+
+mkdir "$tmp/graph"
+echo '[[B]]' >"$tmp/graph/A.md"
+echo 'plain' >"$tmp/graph/B.md"
+"$rf" stats "$tmp/graph" --json | jq -e '.hubs==1 and .orphans==0 and .edges==1
+    and .graph=={orphans:0, orphan_pct:0, hubs:0, density:0.5, largest_component_size:2, largest_component_pct:100}' >/dev/null
+echo '[[B]] [[B]] [[B]] [[B]] [[B]] [[B]] [[B]] [[B]] ![[B]] [[missing]]' >"$tmp/graph/A.md"
+echo 'plain' >"$tmp/graph/C.md"
+"$rf" stats "$tmp/graph" --exclude B.md --json | jq -e '.eligible==2 and .hubs==0 and .edges==0
+    and .graph=={orphans:1, orphan_pct:33.3, hubs:1, density:1.6667, largest_component_size:2, largest_component_pct:66.7}' >/dev/null
+echo 'Whole-vault graph metrics and legacy eligible graph counts passed.'
 
 v="$tmp/vault"
 cp -R fixtures/density/input "$v"
