@@ -60,7 +60,7 @@ fn mean(idx: rotefabrik.semantic.Index, group: Vec<u64>) -> f64 fails { rotefabr
     let sum = 0.0f64
     let pairs = 0u64
     for i in 0..group.len() {
-        for j in i+1..group.len() { sum += idx.score(group[i],group[j])?; pairs += 1 }
+        for j in i+1..group.len() { sum += std.num.max(0.0f64, idx.score(group[i],group[j])?); pairs += 1 }
     }
     if pairs > 0 { sum / pairs.to_f64() } else { 0.0 }
 }
