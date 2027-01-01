@@ -65,11 +65,9 @@ fn hidden(path: str, policy: Policy) -> bool {
 }
 
 fn cohort(note: rotefabrik.notes.Note) -> i64 {
-    for text in [note.date.clone(), note.created.clone(), rotefabrik.notes.stem(note.path)] {
-        if text.len() < 10 || !text.is_char_boundary(10) { continue }
-        let parsed: Option<i64> = try calendar(text[..10])
-        if parsed is .Some(day) { return day }
-    }
+    if !note.date.is_empty() && (try calendar(note.date)) is .Ok(day) { return day }
+    if rotefabrik.time_notes.declared_day(note.created) is .Some(d) { return std.time.days_from_civil(d) }
+    if rotefabrik.time_notes.dated_name(note.path) is .Some(d) { return std.time.days_from_civil(d) }
     -719163
 }
 
@@ -95,7 +93,13 @@ fn record(mut entry: Entry, now: i64, lower: i64, counts: Vec<Count>) {
     }
     let terms = names.items()
     terms.sort()
-    let evidence = digest("$history${std.json.encode(entry.counts)}${std.json.encode(counts)}")
+    // Every indexed source has a raw digest, even for zero bytes. Keep
+    // the original digest recipe for new sources and nonempty baselines.
+    // An edit of a known termless source is a distinct revision history.
+    let before = if entry.counts.is_empty() && !entry.raw.is_empty() {
+        "existing-empty"
+    } else { std.json.encode(entry.counts) }
+    let evidence = digest("$history$before${std.json.encode(counts)}")
     let event = Event { key: entry.key.clone(), day: now, previous, terms, evidence }
     if index == entry.logs.len() { entry.logs.push(event) }
     else { entry.logs[index] = event }
