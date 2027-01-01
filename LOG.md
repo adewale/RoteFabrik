@@ -49,3 +49,5 @@ Branch base is the following claim. Report at the first working test or 30 minut
 RF-070 candidate a56c315 entered review. Unicode classification, truncation and mask handling were inspected against the independent tokenizer cases.
 
 RF-070 passed tools/check at c8604de (38 VM, 45 native) and 12 live tokenizer cases. RF-080 claimed by inference on rf/080-infer from this claim, owning encoder*, fixtures/embeddings, tools/check-encoder and docs/encoder.md. Next checkpoint at a vector or 30 minutes.
+
+RF-100 review at 3ba4418 assigned to plugins. Local graph checks exercised virtual dates, ambiguous paths and source exclusion.
