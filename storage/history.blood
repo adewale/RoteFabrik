@@ -9,7 +9,7 @@ pub fn Store.recent(mut store: Store, cutoff: str, day: str) -> Vec<str>
     if schema.is_empty() { return out }
     let rows = store.db.query_params("""
         SELECT suggestions_json FROM journals
-        WHERE day>=? AND day<? ORDER BY day
+        WHERE day>=? AND day<? ORDER BY day DESC
     """, [bsqlite.OwnedVal.text(cutoff), bsqlite.OwnedVal.text(day)])?
     for row in rows.rows { out.push(field(row.vals[0])?) }
     out

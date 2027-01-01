@@ -34,7 +34,7 @@ fn index(notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>) -> Index {
         let path = n.path.replace("\\", "/")
         let source = n.source.replace("\\", "/")
         idx.paths.push_entry(path.clone(), i)
-        idx.visible.push(visible(path, excluded) && visible(source, excluded))
+        idx.visible.push(visible(std.path.normalize(path), excluded) && visible(std.path.normalize(source), excluded))
         idx.parents.push(parent(source))
         let names: Set<str> = Set.new()
         let _ = names.insert(path.clone())

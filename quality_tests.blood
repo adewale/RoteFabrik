@@ -51,3 +51,9 @@ test "Mara preserves all twenty-five raw candidates through boundaries and quali
         assert quality(rotefabrik.resolved.boundary(vault, [], rows)) == rows
     }
 }
+
+test "backslash and dot segments cannot conceal an excluded source" {
+    let ns = rotefabrik.notes.parse("Other\\..\\Private\\X.md", "---\ntitle: Public\n---\nBody")?
+    assert rotefabrik.resolved.build(ns, ["Private/"]).eligible.is_empty()
+    assert rotefabrik.resolved.boundary(ns, ["Private/"], [row("Hello", ["Public"])]).is_empty()
+}
