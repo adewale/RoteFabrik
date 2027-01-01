@@ -189,3 +189,5 @@ RF-223 in review at f558728. Independent review checked H2 denominators, path ma
 RF-224 in review at 8ed9c32. Reviewer verified evidence publication and clearing in journal transaction. Recheck read-side snapshot for imported days in RF-221.
 
 RF-212 in review at 9f6f2f5. Reproduced independently with gf --geist cluster_mirror --explain. Healthy empty on Mara with 21 unlabeled rows. Eight VM and ten native cases including both positive and empty partitions passed.
+
+RF-221 in review at 56f9f34. Initial 4 native import tests passed on a populated v15 copy. Read reviewer detected shadowing race. Updated APIs capture imported and native results in a single transaction with digest verification.
