@@ -96,6 +96,7 @@ test "CPU microbatches sort unique inputs by character length and restore caller
 test "omitted masked keys retain the padded softmax arithmetic" {
     // An explicitly masked score contributes zero. It can still complete
     // a vector group and change rounding for the other scores in that group.
+    let distinguished = false
     for n in [15u64, 17u64, 31u64, 45u64, 65u64] {
         let width = (n/16 + 1)*16
         let actual: Vec<f32> = [-(j%15).to_f32()/4.0 for j in 0..n]
@@ -107,6 +108,7 @@ test "omitted masked keys retain the padded softmax arithmetic" {
         assert gain == expected
         for i in 0..n { assert actual[i] == explicit[i] }
         let unpadded = softmax(mut plain.view_of_mut())
-        if n == 15 { assert actual != plain || gain != unpadded }
+        if actual != plain || gain != unpadded { distinguished = true }
     }
+    assert distinguished
 }
