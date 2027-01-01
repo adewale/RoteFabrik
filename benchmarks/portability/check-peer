@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Build a standalone Blood peer outside the host package and exercise RF/1.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+rf=${1:-"$PWD/build/rf"}
+[[ $rf = /* && -x $rf ]] || { echo "Supply an absolute path to rf" >&2; exit 2; }
+export BLOOD_OFFLINE=1 TZ=UTC LC_ALL=C.UTF-8
+unset RF_TEST_FAULT
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+mkdir "$d/package" "$d/source" "$d/source/Private"
+cp benchmarks/portability/{main,package}.blood "$d/package/"
+peer="$d/independent peer"
+(cd "$d/package" && blood build --dev --frozen peer.main -o "$peer")
+
+# Only the 50-word visible question qualifies for the density projection.
+printf 'catalogue\n' > "$d/source/Anchor.md"
+for note in B C D; do printf '[[Anchor]]\n' > "$d/source/$note.md"; done
+printf 'word %.0s' {1..49} > "$d/source/Early?.md"
+printf 'word %.0s' {1..50} > "$d/source/Été?.md"
+cp "$d/source/Été?.md" "$d/source/Private/Another?.md"
+cp -R "$d/source" "$d/vault"
+invoke=("$rf" invoke "$d/vault" --date 2024-01-31 --no-filter --json --exclude Private/)
+density=(--geist link_density_analyser --plugin "$peer")
+hub=(--geist hub_explorer)
+metadata=(--metadata-plugin "$peer")
+query=(--vault-plugin "$peer")
+
+expect() {
+    local filter=$1
+    shift
+    "${invoke[@]}" "$@" | jq -e "$filter" > /dev/null
+}
+reject() {
+    local rc=$1 fault=$2 status=0
+    shift 2
+    RF_TEST_FAULT=$fault "${invoke[@]}" "$@" > "$d/out" 2> "$d/error" || status=$?
+    if [[ $status != "$rc" || -s $d/out || ! -s $d/error ]]; then
+        echo "Expected rejection $rc ($fault), got $status" >&2
+        cat "$d/error" >&2
+        exit 1
+    fi
+}
+expect '. == [{"geist_id":"link_density_analyser", "text":"Revisit [[Été?]] — what changed?", "notes":["Été?"]}]' "${density[@]}"
+expect '. == []' "${hub[@]}"
+anchor='length == 1 and .[0].geist_id == "hub_explorer" and .[0].notes == ["Anchor"]'
+expect "$anchor" "${hub[@]}" "${metadata[@]}"
+expect "$anchor" "${hub[@]}" "${query[@]}"
+expect '. == []' "${hub[@]}" "${metadata[@]}" "${query[@]}"
+echo "External suggestion, metadata, vault function and composed abstention passed."
+
+reject 2 unsupported --geist find_questions --plugin "$peer"
+reject 2 mixed --geists link_density_analyser,hub_explorer --plugin "$peer"
+reject 1 count "${hub[@]}" "${metadata[@]}"
+reject 1 duplicate "${hub[@]}" "${query[@]}"
+for fault in id attempt version; do
+    reject 1 "$fault" "${density[@]}"
+    grep -q 'Outcome.Failed' "$d/error"
+done
+reject 1 "" "${density[@]}"
+grep -q 'Outcome.Disabled' "$d/error"
+expect "$anchor" "${hub[@]}" "${query[@]}"
+diff -r -x _rotefabrik "$d/source" "$d/vault"
+echo "Unsupported IDs, mixed plugin mode, invalid replies, per-ID disablement and source preservation passed."
+
+# Sixteen plain ASCII bodies, with two brackets, 32 quotes and 15 commas.
+# Count serialized request bytes. There is no newline or JSON escaping here.
+mkdir "$d/large"
+for note in {01..15}; do
+    head -c 262144 /dev/zero | tr '\0' a > "$d/large/$note.md"
+done
+head -c 262095 "$d/large/01.md" > "$d/large/16.md"
+invoke=("$rf" invoke "$d/large" --date 2024-01-31 --no-filter --json)
+expect '. == []' "${hub[@]}" "${metadata[@]}"
+printf a >> "$d/large/16.md"
+reject 1 oversize "${hub[@]}" "${metadata[@]}"
+expect '. == []' "${hub[@]}"
+expect '. == []' "${hub[@]}" "${query[@]}"
+echo "Metadata accepted 4,194,304 request bytes and rejected 4,194,305. Both controls passed."
