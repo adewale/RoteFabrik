@@ -50,7 +50,8 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-212 | done | inference | RF-120 | Reconcile the Mara HDBSCAN partition and abstention under the current reference release. |
 | RF-225 | done | coordinator | RF-120 | Bound session vector retention and preserve a replayed historical date. |
 | RF-226 | done | coordinator | RF-140 | Confirm history shadowing invariants and unsafe witness using EveryState. |
-| RF-220 | todo | - | RF-140,RF-210,RF-212,RF-221,RF-222,RF-223,RF-224,RF-225,RF-226 | Check full CLI, config, validation, statistics, session diff, journal replay, history import and extension migration. |
+| RF-213 | active | coordinator | RF-150 | Replay captured directory enumeration order on tmpfs and workspace filesystems, with fixed outputs. |
+| RF-220 | todo | - | RF-140,RF-210,RF-212,RF-213,RF-221,RF-222,RF-223,RF-224,RF-225,RF-226 | Check full CLI, config, validation, statistics, session diff, journal replay, history import and extension migration. |
 | RF-230 | todo | - | RF-220,RF-211 | Release candidate passes offline install, copy-only migration, audit replay, benchmarks and platform matrix. |
 
 ## First integration goal

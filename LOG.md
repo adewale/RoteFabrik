@@ -212,3 +212,5 @@ RF-225 in review at 16ad900. Compared against embeddings.py retention excluding 
 RF-211 and RF-212. Real release tests verified all 21 semantic vectors, 210 pair decisions, exact equality of nine embeddings over 24 repeated parallel batches, 19 eligible noise labels, 24 positive cluster labels, 12 representative ranks and 12 unchanged trajectories. A combined session replay remains the acceptance test for RF-210.
 
 RF-221 through RF-225. Six native imports included a populated v15 database, checksums, idempotency, both versions of saved history and an unmodified source digest. Four journal tests covered fallback, CAS, clearing and prior-day replay. Seven native configuration cases and 16 date, sync and lexical tests passed. Both new properties passed 1,000 seeds each. Two vector retention tests passed. The CLI connects these APIs in RF-220. Repeat the native and portable gates after the connection.
+
+RF-213 claimed by coordinator from 6faf401 on rf/213-discovery. Own tools/stage-sample tools/check-compat fixtures/invocations/*.order and manifest. Check in at first green example or 30 minutes.
