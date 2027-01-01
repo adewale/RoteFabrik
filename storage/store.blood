@@ -132,6 +132,18 @@ pub fn Store.status(mut store: Store, geist: str)
 /// and counter transition are committed together, including successful runs.
 pub fn Store.record(mut store: Store, geist: str, attempt: str, effect: Effect, threshold: i64)
     -> Receipt needs { std.sys.Fs } fails { bsqlite.Error } {
+    record_effect(mut store, geist, attempt, effect, threshold, false)?
+}
+
+/// Settle an explicit diagnostic after the host has verified the process and reply.
+/// The receipt namespace is shared with ordinary attempts.
+pub fn Store.record_probe(mut store: Store, geist: str, attempt: str, effect: Effect, threshold: i64)
+    -> Receipt needs { std.sys.Fs } fails { bsqlite.Error } {
+    record_effect(mut store, geist, attempt, effect, threshold, true)?
+}
+
+priv fn record_effect(mut store: Store, geist: str, attempt: str, effect: Effect, threshold: i64,
+    diagnostic: bool) -> Receipt needs { std.sys.Fs } fails { bsqlite.Error } {
     if geist.is_empty() || attempt.is_empty() || threshold < 1 || threshold > 100 {
         fail bsqlite.Error.Usage
     }
@@ -140,14 +152,16 @@ pub fn Store.record(mut store: Store, geist: str, attempt: str, effect: Effect, 
             [bsqlite.OwnedVal.text(geist), bsqlite.OwnedVal.text(attempt)])?
         if !previous.is_empty() { return .Duplicate }
         let status = read_status(mut tx, geist)?
-        if status.disabled { return .Disabled }
+        if status.disabled && !diagnostic { return .Disabled }
         let failed = effect == .Increment
         let next = if failed { status.failures + 1 } else { 0 }
+        // A higher threshold cannot reactivate a still-broken peer.
+        let disabled = failed && (status.disabled || next >= threshold)
         let _ = tx.exec_params("INSERT INTO attempts VALUES (?,?,?)", [
             bsqlite.OwnedVal.text(geist), bsqlite.OwnedVal.text(attempt), bsqlite.OwnedVal.bool(failed)
         ])?
         let _ = tx.exec_params("INSERT OR REPLACE INTO status VALUES (?,?,?)", [
-            bsqlite.OwnedVal.text(geist), .Int(next), bsqlite.OwnedVal.bool(next >= threshold)
+            bsqlite.OwnedVal.text(geist), .Int(next), bsqlite.OwnedVal.bool(disabled)
         ])?
         .Applied
     })?

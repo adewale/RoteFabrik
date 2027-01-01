@@ -22,8 +22,17 @@ pub fn run_validated_v1(directory: str, program: str, id: str, attempt_id: u64, 
     observed(mut events, directory, program, id, attempt_id, payload, timeout_ns, threshold, accept)?
 }
 
+/// Explicitly test a repaired peer, even when ordinary execution is disabled.
+/// Only a new, fully validated success permits ordinary admission again.
+pub fn probe_validated_v1(directory: str, program: str, id: str, attempt_id: u64, payload: str,
+    timeout_ns: u64, threshold: i64, accept: |str| -> bool) -> Outcome
+    needs { std.sys.Process, std.sys.Fs } fails { std.sys.IoError, bsqlite.Error } {
+    let events: Vec<Step> = []
+    observed(mut events, directory, program, id, attempt_id, payload, timeout_ns, threshold, accept, true)?
+}
+
 priv fn observed(mut events: Vec<Step>, directory: str, program: str, id: str, attempt_id: u64,
-    payload: str, timeout_ns: u64, threshold: i64, accept: |str| -> bool) -> Outcome
+    payload: str, timeout_ns: u64, threshold: i64, accept: |str| -> bool, diagnostic: bool = false) -> Outcome
     needs { std.sys.Process, std.sys.Fs } fails { std.sys.IoError, bsqlite.Error } {
     if !std.path.is_abs(program) || directory.is_empty() || attempt_id == 0 ||
         timeout_ns == 0 || threshold < 1 || threshold > 100 ||
@@ -38,7 +47,7 @@ priv fn observed(mut events: Vec<Step>, directory: str, program: str, id: str, a
     let key = "$attempt_id"
     if store.settled(id, key)? { return .Duplicate }
     let before = store.status(id)?
-    if before.disabled { return .Disabled }
+    if before.disabled && !diagnostic { return .Disabled }
 
     // No valid result is accepted until its frame, ID, process exit and
     // application payload have all passed. invoke reaps the child first.
@@ -47,7 +56,11 @@ priv fn observed(mut events: Vec<Step>, directory: str, program: str, id: str, a
         if accept(result) { Outcome.Success(result) } else { Outcome.Failed }
     } catch {
         std.sys.IoError { kind: .TimedOut, .. } => Outcome.TimedOut,
-        _ => Outcome.Failed
+        std.sys.IoError { .. } => Outcome.Failed,
+        rotefabrik.plugin.Error.InvalidId | rotefabrik.plugin.Error.Handshake |
+        rotefabrik.plugin.Error.Size | rotefabrik.plugin.Error.Malformed |
+        rotefabrik.plugin.Error.WrongAttempt | rotefabrik.plugin.Error.Exit |
+        rotefabrik.plugin.Error.NoDeadline => Outcome.Failed
     }
     let phase = rotefabrik.attempt.Phase.Running
     let success = outcome is .Success(_)
@@ -62,7 +75,9 @@ priv fn observed(mut events: Vec<Step>, directory: str, program: str, id: str, a
         .Increment => storage.Effect.Increment,
         .None => fail bsqlite.Error.Usage
     }
-    match store.record(id, key, effect, threshold)? {
+    let receipt = if diagnostic { store.record_probe(id, key, effect, threshold)? }
+        else { store.record(id, key, effect, threshold)? }
+    match receipt {
         .Duplicate => return .Duplicate,
         .Disabled => return .Disabled,
         .Applied => {}

@@ -9,5 +9,8 @@ blood build --dev --frozen rotefabrik.host.main -o "$d/probe"
 jq -se 'length == 5 and .[-1].state == {phase:["done","done"],writes:[1,1],failures:1}' "$d/process.jsonl" >/dev/null
 everystate conform -trace "$d/process.jsonl" models/Attempt.tla
 "$d/probe" "$d/state" retry
+"$d/probe" "$d/state" diagnose
+"$d/probe" "$d/state" recover
+"$d/probe" "$d/state" resume
 "$d/probe" "$d/other" invalid
-echo "Checked process timeout, restart, admission, exit status, stale ID and validation."
+echo "Checked process timeout, restart, admission, exit status, stale ID, validation and diagnostic recovery."

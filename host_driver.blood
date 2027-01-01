@@ -32,6 +32,34 @@ pub fn main() -> u8 fails { std.sys.IoError, bsqlite.Error, rotefabrik.plugin.Er
             if status.failures != 2 || !status.disabled || store.settled("test", "4")? { return 14 }
             return 0
         }
+        if mode == "diagnose" {
+            // The retry process disabled this ID at two failures. Raising the
+            // threshold cannot make a rejected payload restore admission.
+            if probe_validated_v1(directory, program, "test", 4, "ok", 1000000000, 10,
+                |reply: str| reply == "expected")? != .Failed { return 41 }
+            if probe_validated_v1(directory, program, "test", 4, "ok", 1000000000, 10,
+                |reply: str| reply == "ok")? != .Duplicate { return 42 }
+            if run_v1(directory, program, "test", 5, "ok", 1000000000, 10)? != .Disabled { return 43 }
+            let store = storage.Store.open(directory)?
+            defer storage.Store.close(move store)
+            let status = store.status("test")?
+            if status.failures != 3 || !status.disabled || store.settled("test", "5")? { return 44 }
+            return 0
+        }
+        if mode == "recover" {
+            if probe_validated_v1(directory, program, "test", 5, "ok", 1000000000, 2,
+                |reply: str| reply == "ok")? != .Success("ok") { return 51 }
+            if run_v1(directory, program, "test", 5, "bad_exit", 1000000000, 2)? != .Duplicate { return 52 }
+            let store = storage.Store.open(directory)?
+            defer storage.Store.close(move store)
+            let status = store.status("test")?
+            if status.failures != 0 || status.disabled || !store.settled("test", "5")? { return 53 }
+            return 0
+        }
+        if mode == "resume" {
+            if run_v1(directory, program, "test", 6, "ok", 1000000000, 2)? != .Success("ok") { return 61 }
+            return 0
+        }
         if mode == "invalid" {
             if run_validated_v1(directory, program, "test", 5, "ok", 1000000000, 2,
                 |reply: str| reply == "expected")? != .Failed { return 21 }
