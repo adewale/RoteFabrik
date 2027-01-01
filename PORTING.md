@@ -154,6 +154,6 @@ Test each size against its own reference capture. A larger batch can change padd
 
 ### Verify the fixture that each agent actually opened
 
-Two databases on the test host contained the same session date. One came from a preview and held zero saved suggestions. The other came from a write and held the five rows required by our migration test. A run using the first file failed correctly.
+Two databases on the test host contained the same session date. One held zero saved suggestions. The other held the five rows required by our migration test. A run using the first file failed correctly.
 
 Have the coordinator record the digest, schema, session IDs, row counts and generating command in the work assignment. Ask the runner to return those values with the result. When a database can be regenerated with different physical bytes, check the ordered logical rows against the oracle. For an upgrade, create state using a real earlier binary, switch binaries in place and check both the new result and the untouched prior day. See the [cross-build and upgrade test](benchmarks/qualification/check-encoder-builds).

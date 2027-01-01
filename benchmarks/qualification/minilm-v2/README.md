@@ -18,3 +18,14 @@ All 144 independent output stages matched, including ordered citations. The two 
 [The portable partition test](partitions.txt) exercised the [four sensitive comparisons](../../../docs/clusters.md) and the complete 128, 512, 1,024, 4,096 and 5,001 input prefixes. All 10,761 assignments including noise matched the independent digest for the corresponding size. The test computes each RoteFabrik vector once and then runs the partition algorithm on each prefix. Use the [fresh CLI replay](../scale-fresh.json) and full paired blocks to check output strings and persisted labels separately.
 
 The [reopen test](../../corpora/terms/README.md#opening-the-populated-store-twice) with CLI SHA-256 `6e10da9b922050fc8c4227c50867372bafe749bf360cf925eb4c0c180f827810` reproduced [the stored term receipt](../terms-stored.json) byte for byte after initialization and two queries. The live reference performed additional semantic work on those 10,000 files. We exclude those command times.
+
+## Executables and migration
+
+| Linux x86-64 executable | SHA-256 |
+| --- | --- |
+| CLI, portable release | `6434cfb900297531cb67a935f2c2018ea54cd182b9b55f94b48244881e6ea47b` |
+| CLI, guarded release | `6e10da9b922050fc8c4227c50867372bafe749bf360cf925eb4c0c180f827810` |
+| Weekly corpus probe, portable release | `0a5245e7637fc678a43b368c22bd0539a8bfac4a9f96a841ffe42ca96cbdbe2b` |
+| Previous CLI, guarded at 9c83088 | `5a669f374e63a412fae3a1b0f349220d34ea6ad73bafb52695e32062c929c8df` |
+
+Both current CLIs passed the six small fixture comparisons, the two-day sequence and the additional [adversarial checks](../../../tools/check-adversarial). The first eight comparisons cover 112 ordered suggestions. The warm replay has another 15. The [cross-build test](../../../docs/encoder.md#checking-an-upgrade) matched 1,920 components bitwise across the three fresh databases. Replacing the portable executable with the previous encoder failed the bitwise comparison as expected. The upgrade changed all five cache signatures and preserved the earlier day's combined vectors.
