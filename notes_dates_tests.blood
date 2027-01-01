@@ -1,0 +1,61 @@
+namespace rotefabrik.notes
+
+test "date glob treats separators as ordinary text and matches one scalar per question" {
+    assert glob("Notes/一.md","Notes/?.md")
+    assert glob("x/long/y.md","*/[a-z].md")
+    assert glob("x/long/y.md","x/*.md")
+    assert !glob("x/Y.md","x/[a-z].md")
+    assert glob("x/Y.md","x/[!a-z].md")
+    assert glob("x/[tag].md","x/[[]tag].md")
+    assert glob("x/].md","x/[]].md")
+    assert glob("x/[.md","x/[.md")
+    assert !glob("a.md","b*.md")
+    assert !glob("a.md","[!a].md")
+}
+
+test "count all H2s with inclusive fractional cutoff and separate minimum" {
+    let input = "## 2024-01-01\nOne\n## Intro\nTopic\n## 2024-01-02\nTwo"
+    let dates = DatePolicy { min_sections: 3, date_threshold: 2.0/3.0 }
+    assert parse("A.md",input,true,dates)?.len() == 2
+    dates.date_threshold = 0.67
+    assert parse("A.md",input,true,dates)?[0].path == "A.md"
+    dates.min_sections = 4
+    dates.date_threshold = 0.0
+    assert parse("A.md",input,true,dates)?[0].path == "A.md"
+    dates.min_sections = 1
+    dates.date_threshold = 1.0
+    let one = "## 2024-01-01\nOnly"
+    assert parse("A.md",one,true,dates)?[0].date == "2024-01-01"
+    dates.exclude_files = ["A*.md"]
+    assert parse("A.md",one,true,dates)?[0].date == ""
+    assert parse("B.md",one,true,dates)?[0].date == "2024-01-01"
+    dates.enabled = false
+    assert parse("B.md",one,true,dates)?[0].date == ""
+}
+
+// Independent, exhaustive star alternatives over tiny paths.
+fn glob_oracle(text: str, pattern: str) -> bool {
+    if pattern.is_empty() { return text.is_empty() }
+    let c = std.text.decode_char(pattern,0)
+    let rest = pattern[c.len..pattern.len()].clone()
+    if c.c == 42 {
+        if glob_oracle(text,rest) { return true }
+        if text.is_empty() { return false }
+        let i = std.text.decode_char(text,0).len
+        return glob_oracle(text[i..text.len()].clone(),pattern)
+    }
+    if text.is_empty() { return false }
+    let value = std.text.decode_char(text,0)
+    (c.c == 63 || c.c == value.c) && glob_oracle(text[value.len..text.len()].clone(),rest)
+}
+
+test "iterative star retries match all short Unicode wildcard expansions" (seed: u64, mut t: std.Tape) {
+    let alphabet = ["a","b","/","日","?","*"]
+    let text = ""
+    let pattern = ""
+    let n = t.pick(6)
+    let m = t.pick(6)
+    for _ in 0..n { text.push(alphabet[t.pick(4)]) }
+    for _ in 0..m { pattern.push(alphabet[t.pick(6)]) }
+    assert glob(text,pattern) == glob_oracle(text,pattern)
+}
