@@ -1,0 +1,139 @@
+namespace rotefabrik.cli
+
+@derive(std.Json)
+struct RecentSession { date: str, suggestions: u64, active_geists: u64 }
+
+@derive(std.Json)
+struct SessionStats {
+    total: u64 = 0, suggestion_sessions: u64 = 0, date_range: Vec<str> = [],
+    average_interval_days: f64 = 0.0, total_suggestions: u64 = 0,
+    average_suggestions_per_session: f64 = 0.0, recent_sessions: Vec<RecentSession> = []
+}
+
+@derive(std.Json)
+struct Coverage {
+    native_journals: u64 = 0, imported_sessions: u64 = 0, vector_sessions: u64 = 0,
+    vector_only_sessions: u64 = 0, latest_vector_count: u64 = 0,
+    history_days: u64, window_end: str, sessions_in_window: u64 = 0, suggestions_in_window: u64 = 0
+}
+
+@derive(std.Json)
+struct GeistStats {
+    code_total: u64 = 0, code_enabled: u64 = 0, code_disabled: u64 = 0,
+    tracery_total: u64 = 0, tracery_enabled: u64 = 0, tracery_disabled: u64 = 0,
+    total_enabled: u64 = 0, disabled_geists: Vec<str> = [], disabled_plugins: Vec<str>
+}
+
+@derive(std.Json)
+struct VaultStats {
+    sources: u64, changed: u64, removed: u64, unchanged: u64, notes: u64,
+    eligible: u64, links: u64, edges: u64, tags: u64, orphans: u64, hubs: u64,
+    regular_notes: u64, virtual_notes: u64, unique_tags: u64, words: u64,
+    sessions: SessionStats, coverage: Coverage, geists: GeistStats,
+    temporal: Option<rotefabrik.history_import.Drift>
+}
+
+fn geist_stats(cfg: rotefabrik.config.Config, disabled_plugins: Vec<str>) -> GeistStats {
+    // An external density peer can be disabled while its linked implementation
+    // is still available in a group. Keep peer admission separate.
+    let g = GeistStats { disabled_plugins:disabled_plugins.clone() }
+    let grammars = rotefabrik.tracery.ids()
+    for id in registry() {
+        let disabled = cfg.disabled.contains(id)
+        if disabled { g.disabled_geists.push(id.clone()) }
+        else { g.total_enabled += 1 }
+        if grammars.contains(id) {
+            g.tracery_total += 1
+            if disabled { g.tracery_disabled += 1 } else { g.tracery_enabled += 1 }
+        } else {
+            g.code_total += 1
+            if disabled { g.code_disabled += 1 } else { g.code_enabled += 1 }
+        }
+    }
+    g.disabled_geists.sort()
+    g
+}
+
+fn session_stats(days: Vec<rotefabrik.history_import.StatsDay>, end: std.time.Date, history: u64)
+    -> (SessionStats,Coverage) fails { std.Malformed } {
+    let s = SessionStats { total:days.len() }
+    let c = Coverage { history_days: history, window_end:std.time.format_date(end) }
+    for d in days {
+        if d.native { c.native_journals += 1 }
+        if d.imported { c.imported_sessions += 1 }
+        if d.vectors > 0 {
+            if c.vector_sessions == 0 { c.latest_vector_count = d.vectors }
+            c.vector_sessions += 1
+            if !d.native && !d.imported { c.vector_only_sessions += 1 }
+        }
+        let age = std.time.days_from_civil(end) - std.time.days_from_civil(std.time.parse_date(d.day)?)
+        if age >= 0 && age < history.to_i64() {
+            c.sessions_in_window += 1
+            c.suggestions_in_window += d.suggestions
+        }
+        if d.suggestions == 0 { continue }
+        s.suggestion_sessions += 1
+        s.total_suggestions += d.suggestions
+        if s.recent_sessions.len() < 5 {
+            s.recent_sessions.push(RecentSession { date:d.day.clone(), suggestions:d.suggestions,
+                active_geists:d.active_geists })
+        }
+    }
+    if !days.is_empty() {
+        let first = days[days.len()-1].day
+        let last = days[0].day
+        s.date_range = [first.clone(), last.clone()]
+        if s.total > 1 {
+            let elapsed = std.time.days_from_civil(std.time.parse_date(last)?) -
+                std.time.days_from_civil(std.time.parse_date(first)?)
+            s.average_interval_days = std.f64.round_ties_even(elapsed.to_f64() * 10.0 / (s.total-1).to_f64()) / 10.0
+        }
+    }
+    if s.suggestion_sessions > 0 {
+        s.average_suggestions_per_session = std.f64.round_ties_even(
+            s.total_suggestions.to_f64() * 10.0 / s.suggestion_sessions.to_f64()) / 10.0
+    }
+    (move s,move c)
+}
+
+fn show_stats(opts: Options, s: Stats, snapshot: rotefabrik.sync.Snapshot, date: std.time.Date,
+    cfg: rotefabrik.config.Config) -> u8 needs { std.sys.Fs, std.sys.Stdio }
+    fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.history_import.Error } {
+    let through = if opts.date.is_empty() { "9999-12-31" } else { std.time.format_date(date) }
+    let data = rotefabrik.history_import.statistics(rotefabrik.sync.managed_dir(opts.root)?,through,opts.history)?
+    let (sessions,coverage) = session_stats(data.days,date,opts.history)?
+    let geists = geist_stats(cfg,data.disabled_plugins)
+    let tags: Set<str> = Set.new()
+    let virtual = 0u64
+    let words = 0u64
+    for note in snapshot.notes {
+        if !note.date.is_empty() { virtual += 1 }
+        words += note.words
+        for tag in note.tags { let _ = tags.insert(tag.clone()) }
+    }
+    if opts.json {
+        let report = VaultStats { sources:s.sources, changed:s.changed, removed:s.removed,
+            unchanged:s.unchanged, notes:s.notes, eligible:s.eligible, links:s.links, edges:s.edges,
+            tags:s.tags, orphans:s.orphans, hubs:s.hubs, regular_notes:s.notes-virtual,
+            virtual_notes:virtual, unique_tags:tags.len(), words,
+            sessions:move sessions, coverage:move coverage, geists:move geists, temporal:data.temporal }
+        std.sys.Stdio.write_out("${std.json.encode(report)}\n")?
+        return 0
+    }
+    std.sys.Stdio.write_out("${s.sources} files, ${s.notes} notes, ${s.eligible} eligible\n${s.changed} changed, ${s.removed} removed, ${s.unchanged} unchanged\n${s.links} links, ${s.edges} resolved edges, ${s.orphans} orphans, ${s.hubs} hubs\n")?
+    std.sys.Stdio.write_out("Sessions  ${sessions.total}    Saved suggestions  ${sessions.total_suggestions}    Days with suggestions  ${sessions.suggestion_sessions}\n")?
+    std.sys.Stdio.write_out("History through ${coverage.window_end}    Days  ${opts.history}    Sessions  ${coverage.sessions_in_window}    Suggestions  ${coverage.suggestions_in_window}\n")?
+    if data.temporal is .Some(drift) {
+        std.sys.Stdio.write_out("Mean semantic drift ${drift.average_drift} across ${drift.notes_compared} notes from ${drift.comparison_date} to ${drift.current_date}\n")?
+    }
+    if opts.verbose {
+        std.sys.Stdio.write_out("Virtual notes  $virtual    Words  $words    Distinct tags  ${tags.len()}\n")?
+        std.sys.Stdio.write_out("Enabled code geists  ${geists.code_enabled}/${geists.code_total}    Enabled Tracery geists  ${geists.tracery_enabled}/${geists.tracery_total}    Disabled external plugins  ${geists.disabled_plugins.len()}\n")?
+        std.sys.Stdio.write_out("Native journals  ${coverage.native_journals}    Imported sessions  ${coverage.imported_sessions}    Vector-only days  ${coverage.vector_only_sessions}\n")?
+        std.sys.Stdio.write_out("Mean interval in days  ${sessions.average_interval_days}    Mean suggestions per saved day  ${sessions.average_suggestions_per_session}\n")?
+        for row in sessions.recent_sessions {
+            std.sys.Stdio.write_out("${row.date}    Suggestions  ${row.suggestions}    Active geists  ${row.active_geists}\n")?
+        }
+    }
+    0
+}

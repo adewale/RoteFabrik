@@ -1,0 +1,123 @@
+namespace rotefabrik.cli
+
+@tag("native")
+test "empty default vault reports zero coverage and all built-ins enabled" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/empty")?
+        let db = storage.Store.open("/empty")?
+        storage.Store.close(move db)
+        let data = rotefabrik.history_import.statistics("/empty","2024-01-01",30)?
+        let (s,c) = session_stats(data.days,std.time.parse_date("2024-01-01")?,30)?
+        assert s.total == 0 && s.suggestion_sessions == 0 && s.total_suggestions == 0
+        assert s.date_range.is_empty() && s.recent_sessions.is_empty()
+        assert s.average_interval_days == 0.0 && s.average_suggestions_per_session == 0.0
+        assert c.sessions_in_window == 0 && c.vector_sessions == 0 && data.temporal.is_none()
+        let g = geist_stats(rotefabrik.config.Config {},data.disabled_plugins)
+        assert g.code_enabled == 42 && g.tracery_enabled == 3 && g.total_enabled == 45
+    }
+}
+
+@tag("native")
+test "imported and native dates merge without losing empty dates or counting superseded suggestions" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/vault")?
+        {
+            let db = bsqlite.Database.open_rw("/gf.db")?
+            defer bsqlite.Database.close(move db)
+            let _ = db.exec("""
+                PRAGMA user_version=15;
+                CREATE TABLE sessions(session_id INTEGER,date TEXT,vault_state_hash TEXT,created_at TEXT);
+                CREATE TABLE session_suggestions(session_date TEXT,geist_id TEXT,suggestion_text TEXT,
+                    block_id TEXT,created_at TEXT,evidence_key TEXT);
+                INSERT INTO sessions VALUES(1,'2024-02-27',NULL,'one'),(2,'2024-02-28',NULL,'two'),
+                    (3,'2024-02-29',NULL,'three'),(4,'2024-03-01',NULL,'four');
+                INSERT INTO session_suggestions VALUES
+                    ('2024-02-27','a','Saved','s1','one',NULL),
+                    ('2024-02-29','b','Replaced','s2','three',NULL),
+                    ('2024-03-01','b','Later','s3','four',NULL);
+            """)?
+        }
+        let _ = rotefabrik.history_import.copy("/vault","/gf.db")?
+        {
+            let store = storage.Store.open("/vault")?
+            defer storage.Store.close(move store)
+            let items: Vec<rotefabrik.sdk.Suggestion> = []
+            for id in ["a","a","b"] {
+                items.push(rotefabrik.sdk.Suggestion { geist_id:id.clone(),notes:[],text:"test" })
+            }
+            store.commit_journal("2024-02-29",storage.Session {
+                generation:1, digest:"x", suggestions_json:std.json.encode(items) })?
+            let _ = store.record("words_1","1",.Increment,1)?
+        }
+        let data = rotefabrik.history_import.statistics("/vault","2024-02-29",2)?
+        let (s,c) = session_stats(data.days,std.time.parse_date("2024-02-29")?,2)?
+        assert s.total == 3 && s.total_suggestions == 4 && s.suggestion_sessions == 2
+        assert s.average_interval_days == 1.0 && s.average_suggestions_per_session == 2.0
+        assert s.date_range[0] == "2024-02-27" && s.date_range[1] == "2024-02-29"
+        assert s.recent_sessions.len() == 2 && s.recent_sessions[0].active_geists == 2
+        assert s.recent_sessions[1].date == "2024-02-27"
+        assert c.native_journals == 1 && c.imported_sessions == 2
+        assert c.sessions_in_window == 2 && c.suggestions_in_window == 3
+        let g = geist_stats(rotefabrik.config.Config { disabled:["what_if","bridge_builder","missing"] },data.disabled_plugins)
+        assert g.code_enabled == 41 && g.tracery_enabled == 2 && g.total_enabled == 43
+        assert g.disabled_plugins.len() == 1 && g.disabled_plugins[0] == "words_1"
+        {
+            let db = bsqlite.Database.open_rw("/vault/rote.db")?
+            defer bsqlite.Database.close(move db)
+            let _ = db.exec("UPDATE imported_sessions SET checksum='invalid' WHERE day='2024-02-27'")?
+        }
+        let bad: Option<rotefabrik.history_import.Statistics> = try rotefabrik.history_import.statistics("/vault","2024-02-29",2)
+        assert bad.is_none()
+    }
+}
+
+@tag("native")
+test "history strictly predates the drift target and pairs five notes without calendar features" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/vectors")?
+        {
+            let store = storage.Store.open("/vectors")?
+            defer storage.Store.close(move store)
+            store.commit_journal("2024-02-01",storage.Session { generation:1,digest:"x",suggestions_json:"[]" })?
+        }
+        {
+            let db = bsqlite.Database.open_rw("/vectors/rote.db")?
+            defer bsqlite.Database.close(move db)
+            let _ = db.exec("CREATE TABLE session_vectors(day TEXT,path TEXT,combined BLOB,PRIMARY KEY(day,path))")?
+            for stamp in ["2024-01-01","2024-01-02","2024-02-01"] {
+                for n in 0..5 {
+                    let vector = Vec.filled<f32>(387,0.0)
+                    vector[0] = if stamp == "2024-01-01" && n == 0 { -1.0 } else { 1.0 }
+                    if stamp == "2024-02-01" { vector[386] = 99.0 }
+                    let _ = db.exec_params("INSERT INTO session_vectors VALUES (?,?,?)", [
+                        bsqlite.OwnedVal.text(stamp), bsqlite.OwnedVal.text("Note$n.md"),
+                        bsqlite.OwnedVal.blob(rotefabrik.semantic.pack(vector))])?
+                }
+            }
+        }
+        let data = rotefabrik.history_import.statistics("/vectors","2024-02-01",30)?
+        let (s,c) = session_stats(data.days,std.time.parse_date("2024-02-01")?,30)?
+        assert s.total == 3 && s.suggestion_sessions == 0 && s.recent_sessions.is_empty()
+        assert c.vector_sessions == 3 && c.vector_only_sessions == 2 && c.native_journals == 1
+        let .Some(drift) = data.temporal else { assert false; return }
+        assert drift.comparison_date == "2024-01-01" && drift.days_elapsed == 31
+        assert drift.notes_compared == 5 && drift.average_drift == 0.4
+        assert rotefabrik.history_import.statistics("/vectors","2024-02-01",31)?.temporal.is_none()
+        {
+            let db = bsqlite.Database.open_rw("/vectors/rote.db")?
+            defer bsqlite.Database.close(move db)
+            let _ = db.exec("DELETE FROM session_vectors WHERE day='2024-01-02' AND path='Note0.md'")?
+        }
+        assert rotefabrik.history_import.statistics("/vectors","2024-02-01",29)?.temporal.is_none()
+    }
+}
+
+test "recent saved dates are limited to five independently of the requested window" {
+    let days: Vec<rotefabrik.history_import.StatsDay> = []
+    for i in 0..7 {
+        days.push(rotefabrik.history_import.StatsDay { day:"2025-01-0${7-i}", native:true, suggestions:2, active_geists:1 })
+    }
+    let (s,c) = session_stats(days,std.time.parse_date("2025-01-07")?,1)?
+    assert s.recent_sessions.len() == 5 && s.recent_sessions[4].date == "2025-01-03"
+    assert c.sessions_in_window == 1 && s.total == 7 && s.total_suggestions == 14
+}

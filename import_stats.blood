@@ -1,0 +1,123 @@
+namespace rotefabrik.history_import
+
+// A day can be present in the native vector history and either suggestion
+// store. Imported rows shadowed by a native journal are already removed by
+// imported(). Keep only counts here, never session text or evidence keys.
+pub struct StatsDay {
+    day: str, suggestions: u64 = 0, active_geists: u64 = 0,
+    native: bool = false, imported: bool = false, vectors: u64 = 0
+}
+
+@derive(std.Json, Show)
+pub struct Drift {
+    current_date: str, comparison_date: str, days_elapsed: i64,
+    notes_compared: u64, average_drift: f64, drift_trend: str
+}
+
+pub struct Statistics {
+    days: Vec<StatsDay>, disabled_plugins: Vec<str>, temporal: Option<Drift>
+}
+
+fn meaning(v: bsqlite.OwnedVal) -> Vec<f32> fails { Error } {
+    let .Some(blob) = v.as_blob() else { fail Error.Corrupt }
+    if blob.len() != 1548 { fail Error.Corrupt }
+    // The final three floats are calendar features, not meaning.
+    let .Ok(vector) = try rotefabrik.semantic.unpack(blob[..1536]) else { fail Error.Corrupt }
+    vector
+}
+
+fn compare_days(mut db: bsqlite.Database, current: str, prior: str, elapsed: i64)
+    -> Option<Drift> needs { std.sys.Fs } fails { bsqlite.Error, Error } {
+    let pairs = db.query_params("""
+        SELECT a.combined, b.combined FROM session_vectors a
+        JOIN session_vectors b ON b.path=a.path
+        WHERE a.day=? AND b.day=? ORDER BY a.path
+    """,[bsqlite.OwnedVal.text(current),bsqlite.OwnedVal.text(prior)])?
+    if pairs.rows.len() < 5 { return .None }
+    let sum = 0.0f64
+    for row in pairs.rows {
+        let both: Vec<Vec<f32>> = [meaning(row.vals[0])?,meaning(row.vals[1])?]
+        let .Ok(idx) = try rotefabrik.semantic.prepare(both) else { fail Error.Corrupt }
+        let .Ok(score) = try idx.score(0,1) else { fail Error.Corrupt }
+        sum += 1.0 - score
+    }
+    .Some(Drift { current_date: current.clone(), comparison_date: prior.clone(),
+        days_elapsed: elapsed, notes_compared: pairs.rows.len(),
+        average_drift: std.f64.round_ties_even(1000.0 * sum / pairs.rows.len().to_f64()) / 1000.0,
+        drift_trend: "not measured" })
+}
+
+fn read_stats(mut db: bsqlite.Database, through: str, history_days: u64)
+    -> Statistics needs { std.sys.Fs } fails { bsqlite.Error, Error } {
+    let days: Map<str,StatsDay> = Map.new()
+    let native = journal_exists(mut db)?
+    // Use an exclusive key just beyond the inclusive date, even on 9999-12-31.
+    for session in imported(mut db,"0001-01-01","${through}T",native)? {
+        let ids: Set<str> = Set.new()
+        for block in session.blocks { let _ = ids.insert(block.geist.clone()) }
+        let _ = days.insert(session.day.clone(),StatsDay { day:session.day.clone(), imported:true,
+            suggestions:session.blocks.len(), active_geists:ids.len() })
+    }
+    let bound = [bsqlite.OwnedVal.text(through)]
+    if native {
+        let rows = db.query_params("SELECT day,suggestions_json FROM journals WHERE day<=?",bound)?
+        for row in rows.rows {
+            let day = field(row.vals[0])?
+            let text = field(row.vals[1])?
+            let .Ok(items) = try std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(text) else { fail Error.Corrupt }
+            let ids: Set<str> = Set.new()
+            for item in items { let _ = ids.insert(item.geist_id.clone()) }
+            let _ = days.insert(day.clone(),StatsDay { day:day.clone(), native:true,
+                suggestions:items.len(), active_geists:ids.len() })
+        }
+    }
+    let temporal: Option<Drift> = .None
+    if !db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='session_vectors'")?.is_empty() {
+        let rows = db.query_params("""
+            SELECT day, COUNT(*) FROM session_vectors WHERE day<=? GROUP BY day ORDER BY day DESC
+        """,bound)?
+        let current = ""
+        let latest = 0i64
+        let compared = false
+        for row in rows.rows {
+            let stamp = field(row.vals[0])?
+            let .Some(count) = row.vals[1].as_i64() else { fail Error.Corrupt }
+            let d = days.lookup(stamp) ?? StatsDay { day:stamp.clone() }
+            d.vectors = count.to_u64()
+            let _ = days.insert(stamp.clone(),move d)
+            let .Ok(parsed) = try std.time.parse_date(stamp) else { fail Error.Date }
+            let n = std.time.days_from_civil(parsed)
+            if current.is_empty() {
+                current = stamp.clone()
+                latest = n
+            } else if !compared && latest - n > history_days.to_i64() {
+                // GF chooses the nearest day strictly before the target.
+                // Never skip a low-overlap pair to find a better match.
+                temporal = compare_days(mut db,current,stamp,latest-n)?
+                compared = true
+            }
+        }
+    }
+    let ordered: Vec<StatsDay> = []
+    for key in days.keys_view() {
+        date(key)?
+        let .Some(item) = days.lookup(key) else { fail Error.Corrupt }
+        ordered.push(move item)
+    }
+    ordered.sort_by { a,b => b.day.cmp(a.day) }
+    let disabled_plugins: Vec<str> = []
+    for row in db.query("SELECT geist FROM status WHERE disabled=1 ORDER BY geist")?.rows {
+        disabled_plugins.push(field(row.vals[0])?)
+    }
+    Statistics { days:move ordered, disabled_plugins, temporal }
+}
+
+pub fn statistics(directory: str, through: str, history_days: u64)
+    -> Statistics needs { std.sys.Fs } fails { bsqlite.Error, Error } {
+    date(through)?
+    let db = bsqlite.Database.open("$directory/rote.db")?
+    defer bsqlite.Database.close(move db)
+    db.transaction(|mut tx: bsqlite.Database| -> Statistics {
+        read_stats(mut tx,through,history_days)?
+    })?
+}
