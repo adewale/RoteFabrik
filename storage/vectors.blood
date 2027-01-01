@@ -56,7 +56,7 @@ pub fn Store.session_vectors(mut store: Store, day: str) -> Map<str, Vec<u8>>
 /// All semantic cache changes and this day's 387-value rows commit together.
 /// Keep historical observations across sync's delete/reinsert of an edited
 /// note. Prune paths absent from the completed index, never a partial scan.
-pub fn Store.publish_vectors(mut store: Store, expected: Map<str, str>, day: str, rows: [VectorWrite])
+pub fn Store.publish_vectors(mut store: Store, expected: Map<str, str>, day: str, rows: [VectorWrite], retention: u64 = 730)
     needs { std.sys.Fs } fails { bsqlite.Error } {
     if day.is_empty() { fail bsqlite.Error.Usage }
     let _ = store.db.transaction_immediate(|mut tx: bsqlite.Database| {
@@ -95,6 +95,18 @@ pub fn Store.publish_vectors(mut store: Store, expected: Map<str, str>, day: str
                 WHERE session_vectors.combined != excluded.combined
             """, [bsqlite.OwnedVal.text(day), bsqlite.OwnedVal.text(row.path),
                   bsqlite.OwnedVal.blob(row.combined)])?
+        }
+        // Retain the replayed session and the newest N *other* days.
+        // Never prune journal rows or the live semantic cache.
+        if retention > 0 {
+            let existing = tx.query_params("SELECT DISTINCT day FROM session_vectors WHERE day<>? ORDER BY day DESC",
+                [bsqlite.OwnedVal.text(day)])?
+            if existing.len() > retention {
+                for i in retention..existing.len() {
+                    let old = field(existing.rows[i].vals[0])?
+                    let _ = tx.exec_params("DELETE FROM session_vectors WHERE day=?", [bsqlite.OwnedVal.text(old)])?
+                }
+            }
         }
     })?
 }

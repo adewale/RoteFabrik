@@ -32,3 +32,5 @@ Native tests cover rollback, stale input, delete and re-add, virtual entries and
 ```sh
 tools/check-search /path/to/all-MiniLM-L6-v2
 ```
+
+The CLI uses `session_embedding_retention` to keep the selected day plus the most recent N other dates. The default is 730. Zero keeps all dates. Pruning and vector publication share a transaction. Earlier saved suggestions remain available for novelty and replay.
