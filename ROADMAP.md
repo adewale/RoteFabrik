@@ -36,7 +36,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-202 | active | coordinator | RF-060,RF-100,RF-105 | Port calendar and structural prompts against dated snapshots. |
 | RF-203 | active | coordinator | RF-120 | Match graph and semantic prompts using canonical scores. |
 | RF-204 | todo | - | RF-120,RF-060 | Derive convergence, divergence, cyclical and vocabulary prompts from session history. |
-| RF-205 | todo | - | RF-180 | Match cluster mirror, attention shift and surprisal prompts. |
+| RF-205 | active | inference | RF-120,RF-060 | Match cluster mirror, attention shift and surprisal prompts. |
 | RF-206 | active | plugins | RF-060,RF-100,RF-105 | Match metadata, structural and voice geists with bounded input. |
 | RF-207 | todo | - | RF-203 | Match remaining semantic, graph and seasonal geists. |
 | RF-210 | todo | - | RF-170,RF-180,RF-190,RF-200,RF-201,RF-202,RF-203,RF-204,RF-205,RF-206,RF-207 | Split geists by family and verify per-geist outputs, errors and abstentions across all 42 code geists. |

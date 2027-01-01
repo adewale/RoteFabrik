@@ -123,3 +123,7 @@ RF-206 may work concurrently with RF-201 using its pinned scanner candidate d662
 RF-206 claimed by plugins from cd6ee4d on rf/206-metadata. Own metadata*.blood, fixtures/metadata, docs/metadata.md and tools/check-metadata. Check in at first green example or 30 minutes.
 
 During the concurrent RF-150 rerun the VM decoded two 64 KiB YAML cases more slowly than the default 30-second test budget. Same assertions and inputs retained with a 120-second VM test budget scoped to that case. Shipped deadlines are unchanged.
+
+RF-205 builds against the pinned RF-180 candidate 04a2389, with both required for the final per-geist gate.
+
+RF-205 claimed by inference from 8787547 on rf/205-semantic. Own semantic_geists*.blood, semantic_math.blood, fixtures/semantic-geists, tools/check-semantic-geists and docs/semantic-geists.md. Check in at first green example or 30 minutes.
