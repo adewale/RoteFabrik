@@ -13,7 +13,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-030 | done | plugins | RF-004 | Specify the compiled plugin protocol and test handshake, unsupported versions and bounded frames with a tiny Blood executable. |
 | RF-040 | done | storage | RF-004 | Probe bsqlite on a synthetic v15 copy for triggers, durability, rollback and reopen. Record the migration decision. |
 | RF-050 | done | coordinator | RF-010 | Port Markdown, frontmatter and date collection parsing. Compare links, tags, body spans and virtual paths. |
-| RF-055 | active | coordinator | RF-050,RF-090 | Include frontmatter links and Unicode word boundaries in the Kepano sample, invalidate previous projections. |
+| RF-055 | review | coordinator | RF-050,RF-090 | Include frontmatter links and Unicode word boundaries in the Kepano sample, invalidate previous projections. |
 | RF-060 | done | plugins | RF-010 | Match reference RNG draws, shuffle, sample and ties including zero and full-sized samples. |
 | RF-070 | done | inference | RF-010,RF-020 | Match WordPiece IDs, special tokens, truncation and padding on Unicode and boundary fixtures. |
 | RF-080 | done | inference | RF-020,RF-070 | Encode one batch in Blood. Check finite normalised vectors, neighbour IDs, thresholds, memory and latency. |
