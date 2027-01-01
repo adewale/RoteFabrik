@@ -76,6 +76,17 @@ function add(group,text){
   group.bytes+=Buffer.byteLength(text)
 }
 
+const rosters=['fixtures/invocations/ids','tests/fixtures/invocations/ids']
+const includeRF=name=>name.endsWith('.blood')||/^grammars\/.*\.yaml$/.test(name)
+  ||rosters.includes(name)||name==='package.lock'||name==='tools/build'
+// Do not flatten the tree. The storage package shares several basenames
+// with the application, and verification programs may use the same names.
+const appPath=name=>!name.includes('/')||name.startsWith('src/')
+const probePath=name=>/^(?:benchmarks|verification)\//.test(name)
+  ||basename(name)==='plugin_graph.blood'||/_(?:driver|probe|smoke|trace)\.blood$/.test(name)
+const cliPath=name=>appPath(name)&&/^cli.*\.blood$/.test(basename(name))
+  &&!name.endsWith('_tests.blood')&&!probePath(name)
+
 function measure({sha,source},blood){
   const totals={all:empty(),app:empty(),tests:empty(),probes:empty(),manifests:empty()}
   const subset={cli:empty(),grammars:empty(),embeddedTests:empty(),embeddedProbes:empty(),unicodeTables:empty()}
@@ -92,7 +103,7 @@ function measure({sha,source},blood){
     }
     if(/(?:^|\/)(workspace|package)\.blood$/.test(name)){add(totals.manifests,body);continue}
     if(name.endsWith('_tests.blood')){add(totals.tests,body);continue}
-    const probe=/^(?:benchmarks\/|plugin_graph\.blood$)|_(?:driver|probe|smoke|trace)\.blood$/.test(name)
+    const file=basename(name)
     // Match these trees' top-level declarations through column-zero closing
     // braces. Avoid naive brace counting inside strings or effect clauses.
     const tests=[...body.matchAll(/^(?:@tag\([^\n]+\)\n)*test "[^\n]*\n[\s\S]*?^\}\r?$(?:\n)?/gm)]
@@ -105,20 +116,20 @@ function measure({sha,source},blood){
       testBlocks[name]=tests.length
       for(const [part] of tests)rest=rest.replace(part,'')
     }
-    if(probe){add(totals.probes,rest);continue}
-    if(['notes_files.blood','resolved.blood'].includes(name)){
+    if(probePath(name)){add(totals.probes,rest);continue}
+    if(appPath(name)&&['notes_files.blood','resolved.blood'].includes(file)&&/^pub fn main\(/m.test(rest)){
       const block=rest.match(/^pub fn main\(\)[\s\S]*?^\}\r?$(?:\n)?/m)[0]
       add(subset.embeddedProbes,block)
       add(totals.probes,block)
       probeBlocks[name]=1
       rest=rest.replace(block,'')
     }
-    if(!['cli.blood','density_plugin.blood','extensions_peers.blood'].includes(name)){
+    if(!appPath(name)||!['cli.blood','density_plugin.blood','extensions_peers.blood'].includes(file)){
       assert(!/^pub fn main\(/m.test(rest),'Classify new binary '+name)
     }
     add(totals.app,rest)
-    if(/^cli(?:_args|_history)?\.blood$/.test(name))add(subset.cli,rest)
-    if(['lexical_unicode_data.blood','tokenizer_unicode.blood'].includes(name))add(subset.unicodeTables,rest)
+    if(cliPath(name))add(subset.cli,rest)
+    if(appPath(name)&&['lexical_unicode_data.blood','tokenizer_unicode.blood'].includes(file))add(subset.unicodeTables,rest)
   }
   for(const key of ['lines','bytes']){
     assert.equal(totals.all[key],totals.app[key]+totals.tests[key]+totals.probes[key]+totals.manifests[key])
@@ -134,15 +145,22 @@ function roster(g,r){
   assert.deepEqual(ids(r,/^grammars\//),grammars)
   // Validate the Blood registry's literal provider lists and the independent
   // captured roster. Live completion is separately checked on every run.
-  const registry=r.get('cli_args.blood').match(/^fn registry\(\)[\s\S]*?^\}/m)[0]
-  const actual=[r.get('density.blood').match(/pub const ID: str = "([^"]+)"/)[1]]
+  function moduleSource(file){
+    const names=[...r.keys()].filter(name=>appPath(name)&&basename(name)===file)
+    assert.equal(names.length,1,'Expected one application source for '+file)
+    return r.get(names[0])
+  }
+  const registry=moduleSource('cli_args.blood').match(/^fn registry\(\)[\s\S]*?^\}/m)[0]
+  const actual=[moduleSource('density.blood').match(/pub const ID: str = "([^"]+)"/)[1]]
   for(const [,family] of registry.matchAll(/for id in rotefabrik\.(\w+)\.ids\(\)/g)){
-    const provider=r.get((family==='tracery'?'tracery_vault':family)+'.blood')
+    const provider=moduleSource((family==='tracery'?'tracery_vault':family)+'.blood')
     const body=provider.match(/pub fn ids\(\) -> Vec<str> \{([^}]+)\}/)[1]
     actual.push(...[...body.matchAll(/"(\w+)"/g)].map(m=>m[1]))
   }
   actual.push(...[...registry.matchAll(/ids\.push\("(\w+)"\)/g)].map(m=>m[1]))
-  assert.deepEqual(r.get('fixtures/invocations/ids').trimEnd().split('\n'),[...code,...grammars])
+  const captures=rosters.filter(name=>r.has(name))
+  assert.equal(captures.length,1,'Expected one captured registry')
+  assert.deepEqual(r.get(captures[0]).trimEnd().split('\n'),[...code,...grammars])
   assert.deepEqual(actual.sort(),[...code,...grammars].sort())
   return {code:code.length,grammars:grammars.length,total:actual.length,sameIds:true}
 }
@@ -153,8 +171,7 @@ async function main(){
   const [gfRoot,rfRoot,gRev='HEAD',rRev='HEAD']=args
   const gf=await snapshot(gfRoot,gRev,p=>/^(?:src\/geistfabrik|tests)\/.*\.py$/.test(p)
     ||p==='pyproject.toml'||p.startsWith('src/geistfabrik/default_geists/tracery/')&&p.endsWith('.yaml'))
-  const rf=await snapshot(rfRoot,rRev,p=>p.endsWith('.blood')||/^grammars\/.*\.yaml$/.test(p)
-    ||['fixtures/invocations/ids','package.lock','tools/build'].includes(p))
+  const rf=await snapshot(rfRoot,rRev,includeRF)
   const g=measure(gf,false),r=measure(rf,true)
   const endpoints=gf.source.get('pyproject.toml').split('[project.scripts]\n')[1].split('\n[')[0]
   g.consoleNames=[...endpoints.matchAll(/^(\S+) = "geistfabrik.cli:main"/gm)].map(m=>m[1]).sort()
@@ -170,15 +187,23 @@ async function main(){
   compare('direct_runtime_packages',g.deps.runtime.length,r.deps.runtime.length)
   compare('optional_runtime_packages',Object.values(g.deps.optional).flat().length,Object.values(r.deps.optional).flat().length)
   compare('declared_dev_packages',g.deps.development.length,r.deps.development.length)
+  // Keep the archived report reproducible while describing the measured tree.
+  const cli=[...rf.source.keys()].filter(cliPath).sort()
+  assert.equal(cli.length,r.subset.cli.files)
+  const cliNames=cli.join(', ').replace(/, ([^,]+)$/,' and $1')
+  const probes=[...rf.source.keys()].some(p=>p.startsWith('verification/'))
+    ? 'benchmarks/, verification/ and any remaining embedded probe mains'
+    : 'benchmarks/, plugin_graph, *_driver, *_probe, *_smoke, *_trace and two embedded main functions'
   console.log(JSON.stringify({
     method:[
       'Git blobs at the reported commits. Physical lines include comments, blanks and an unterminated last line. Bytes are UTF-8 source, not installed size or RSS.',
       'GF all = src/geistfabrik/*.py recursively plus tests/*.py recursively. RF all = every tracked .blood file. Shell, JS, Python scripts outside those trees, fixtures, docs, model weights and third-party sources excluded.',
-      'App includes CLI, providers and RF Unicode data. CLI subset = GF cli.py and commands/ vs RF cli.blood, cli_args.blood and cli_history.blood. Grammars separate from source totals.',
-      'RF tests = *_tests.blood plus embedded test blocks. Probes = benchmarks/, plugin_graph, *_driver, *_probe, *_smoke, *_trace and two embedded main functions after removing tests. Manifests = workspace.blood and package.blood. Lines and bytes partition all, mixed files count in more than one category.',
+      'App includes CLI, providers and RF Unicode data. CLI subset = GF cli.py and commands/ vs RF '+cliNames+'. Grammars separate from source totals.',
+      'RF tests = *_tests.blood plus embedded test blocks. Probes = '+probes+' after removing tests. Manifests = workspace.blood and package.blood. Lines and bytes partition all, mixed files count in more than one category.',
       'Direct declarations from pyproject.toml or Blood packages. Local storage counted separately. No standard library, transitive or system tools. RF development also needs shell, Node, EveryState and a compiler. GF console names alias one CLI, RF releases one CLI and three compiled peers.',
       'Percentage change = 100 * (RF / GF - 1), rounded to one decimal. Source size and package counts cannot establish quality, runtime cost or equivalent behaviour.'
     ],registry:roster(gf.source,rf.source),comparison,geistfabrik:g,rotefabrik:r
   },null,2))
 }
-main().catch(err=>{console.error(err);process.exitCode=1})
+module.exports={includeRF,measure,roster}
+if(require.main===module)main().catch(err=>{console.error(err);process.exitCode=1})
