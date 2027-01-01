@@ -145,13 +145,9 @@ pub fn observe_snapshot(root: str, day: str, policy: Policy, dates: rotefabrik.n
         return (report,snapshot)
     }
     control.key = key.clone()
-    // Use the same locked snapshot as sync. Retain the former ORDER BY path
-    // independently of source discovery and virtual section order.
-    let order: Vec<u64> = []
-    for i in 0..snapshot.notes.len() { order.push(i) }
-    order.sort_by { a,b => snapshot.notes[a].path.cmp(snapshot.notes[b].path) }
-    for i in order {
-        let input = snapshot.notes[i]
+    // refresh_locked sorts physical and virtual notes by path, matching
+    // the former ORDER BY path. The lease stays held through save_lexical.
+    for input in snapshot.notes {
         if hidden(input.path, normalized) || hidden(input.source, normalized) { continue }
         let previous = store.lexical_payload(input.path)?
         let fresh = previous.is_empty()

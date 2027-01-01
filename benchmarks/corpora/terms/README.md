@@ -44,3 +44,21 @@ benchmarks/corpora/terms/run "$STRESS_NOTES" "$GF_SNAPSHOT" "$ANOTHER_NEW_DIRECT
 ```
 
 The [comparator](check.cjs) checks both directions, rejects duplicate terms and fails on missing rows, invalid frequencies or any differing count. It writes aggregate counts and a digest to `comparison.json`. The reference digest covers each path, LF, its unchanged `counts_json` bytes and LF in ASCII path order. A fresh database can have a different physical SHA-256 because of timestamps and storage layout. Only the logical digest is required to match. This check makes no claim about burst rankings, historic edits, full CLI compatibility or speed.
+
+## Opening the populated store twice
+
+After moving lexical observation into initialization, rerun the [reopen test](reopen) on the original 10,000 files. On the reference copy, follow the initialization above with the following command before saving the detached database. Check for one healthy empty response and zero failed, skipped or unknown geists.
+
+```sh
+GEISTFABRIK_OFFLINE=1 TZ=UTC gf invoke gf-vault --date 2026-10-11 --no-filter --geist word_burst
+```
+
+Use the new reference snapshot on the analysis host. Allow space for a new vault, its database and detached copies of both databases.
+
+```sh
+benchmarks/corpora/terms/reopen "$PWD/build/rf" "$STRESS_NOTES" "$GF_SNAPSHOT" "$NEW_DIRECTORY"
+```
+
+This verifies the input inventory, initializes a new RoteFabrik vault, opens it in two further processes, checks the exact abstention text and empty stderr, then verifies every persisted frequency. RoteFabrik performs lexical work without loading the model. The reference also performed semantic work. Do not compare these command timings.
+
+A previous version failed on the first reopen. The library limits each materialized query result to 128 MiB. The serialized term records alone occupied 346,069,400 bytes. RoteFabrik now reads each cached record by path while it holds the sync lease. The in-memory index, pending changes and reports still grow with the vault.
