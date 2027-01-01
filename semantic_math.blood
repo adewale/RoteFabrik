@@ -130,16 +130,15 @@ pub fn Index.nearest(index: Index, row: u64, count: u64) -> Vec<Hit> fails { Inv
 
 /// One minus cosine to the centroid of the k nearest unit directions.
 /// Use the full binary64 prepared rows, including the zero sentinel.
-pub fn Index.surprisal(index: Index, count: u64 = 10) -> Vec<f64> fails { InvalidVector } {
+/// Restrict queries in caller order when requested. Keep every row in
+/// the neighbour pool, including ones not selected as queries.
+pub fn Index.surprisal(index: Index, count: u64 = 10, queries: Option<Vec<u64>> = .None)
+    -> Vec<f64> fails { InvalidVector } {
     if count == 0 || count >= index.rows.len() { return [] }
-    let keys: Vec<u64> = [i for i in 0..index.rows.len()]
-    index.surprisal_for(keys, count)?
-}
-
-/// Score selected queries in caller order. Keep every row in the candidate
-/// pool, including ones the caller would never present as a query.
-pub fn Index.surprisal_for(index: Index, keys: Vec<u64>, count: u64 = 10) -> Vec<f64> fails { InvalidVector } {
-    if count == 0 || count >= index.rows.len() { return [] }
+    let keys: Vec<u64> = match queries {
+        .Some(selected) => selected.clone(),
+        .None => [i for i in 0..index.rows.len()]
+    }
     let scores: Vec<f64> = []
     let work = Vec.filled<f64>(index.width, 0.0)
     for i in keys {

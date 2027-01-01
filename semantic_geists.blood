@@ -78,7 +78,7 @@ priv fn surprise(notes: Vec<rotefabrik.notes.Note>, vectors: Vec<Vec<f32>>,
     for i in 0..ids.len() {
         if count_words(notes[ids[i]].body) >= 50 { candidates.push(i) }
     }
-    let scores = index.surprisal_for(candidates)?
+    let scores = index.surprisal(10, .Some(candidates.clone()))?
     let best: Vec<u64> = []
     for i in 0..scores.len() {
         best.insert_top_k(i, 5) { a, b => scores[a] > scores[b] || (scores[a] == scores[b] && a < b) }
