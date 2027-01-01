@@ -277,3 +277,5 @@ RF-250 documentation follow-up from 77130f5. Added [comparative benchmarks](READ
 The rendered table and all 36 local README links passed verification. Offline `tools/check` passed 143 VM tests, 191 native tests, 21 properties with 1,000 seeds each, the EveryState checks and the copied v15 import. `tools/check-compat` and `tools/check-session` matched all 112 original rows and 15 additional warm rows. The larger-vault differences remain open.
 
 RF-250 follow-up from 12efe50. Added a reusable [porting guide](PORTING.md) and linked it from the README. Read the Blood 0.0.29 skill shipped at `share/skill/SKILL.md` before the repair campaign. Checked the reference corpus inventory and the source of each historical comparison.
+
+RF-268 claimed by coordinator from 22cebf7 on main. Own CLI orchestration, journal, settings, release checks and adversarial fixtures. First check-in on a failing probe or within 30 minutes. RF-269 and RF-270 track upstream corpus replay and final qualification.
