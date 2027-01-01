@@ -58,7 +58,7 @@ Pick a small operation with a known answer. Give one agent the implementation, o
 
 Our sampler illustrates why. A generator asking for all available items still draws a random permutation. Final selection keeps the input order when everything fits. When it needs a subset, final selection starts a fresh stream. Reusing the generator’s stream could return five perfectly valid suggestions in the wrong order.
 
-Try this example from the repository root with jq and the [pinned Blood toolchain](README.md#build). The first command recovers the five zero-based positions from a recorded session. The second runs the [sampler tests](src/session/rng_tests.blood), including the port’s selection for that date.
+Try this example from the repository root with jq and the [pinned Blood toolchain](README.md#build). The jq check prints `true` if the [recorded session](tests/fixtures/mara-01/expected.json) selected the expected five zero-based positions from 25 results. The [sampler tests](src/session/rng_tests.blood) then check the port’s selection for that date.
 
 ```sh
 set -eu
@@ -305,7 +305,7 @@ For a multi-stage system, collect a row for each component and a total at each s
 | Five selections, five repeats, 50 raw, 32 filtered and three isolated density results | 95 ordered observations per pair. Three repetitions yielded 285 matches on one workload. |
 | 10,000 paths, 7,599 assigned and 2,401 unassigned | Check every path, including the ones that no longer have an assignment. Counts alone can hide a swap. |
 
-At 10,000 notes, 24 generators produced output. Across [all five sizes on the candidate build](benchmarks/qualification/matrix-0bc1fe3/README.md#what-matched), 25 distinct generators produced output. Report both the denominator and the workload. Repeating a benchmark improves the timing evidence without necessarily exercising another branch.
+On the [candidate build](benchmarks/qualification/matrix-0bc1fe3/README.md#what-matched), 24 of 45 generators produced output at 10,000 notes. Across all five sizes, 25 distinct generators produced output. Report both the denominator and the workload. Repeating a benchmark improves the timing evidence without necessarily exercising another branch.
 
 ### Keep the build fixed when measuring growth
 
