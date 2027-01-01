@@ -1,0 +1,48 @@
+[
+  {
+    "geist_id": "creation_burst",
+    "text": "On 2023-02-28, you created 4 notes in one day: [[Dogwood]], [[Beech]], [[Cherry]], [[Aspen]]. What were you circling around that day?",
+    "notes": [
+      "Dogwood",
+      "Beech",
+      "Cherry",
+      "Aspen"
+    ]
+  },
+  {
+    "geist_id": "task_archaeology",
+    "text": "These notes have incomplete tasks but haven't been updated recently:\n- [[Aspen]] (1 incomplete task, untouched for 304 days)\n- [[Dogwood]] (1 incomplete task, untouched for 304 days)\n\nTime to revive them, or archive them?",
+    "notes": [
+      "Aspen",
+      "Dogwood"
+    ]
+  },
+  {
+    "geist_id": "task_archaeology",
+    "text": "What if you revisited the tasks in [[Beech]]? It has 1 incomplete task and hasn't been touched in 304 days. Are they still relevant?",
+    "notes": [
+      "Beech"
+    ]
+  },
+  {
+    "geist_id": "task_archaeology",
+    "text": "What if you revisited the tasks in [[Cherry]]? It has 1 incomplete task and hasn't been touched in 304 days. Are they still relevant?",
+    "notes": [
+      "Cherry"
+    ]
+  },
+  {
+    "geist_id": "temporal_drift",
+    "text": "What if [[Pine]] needs updating? It's been 120 days since you modified it, but 4 notes link to it - might your thinking have evolved?",
+    "notes": [
+      "Pine"
+    ]
+  },
+  {
+    "geist_id": "this_time_last_year",
+    "text": "Around this time a year ago, you wrote [[Beech]]. What's different now? What's the same?",
+    "notes": [
+      "Beech"
+    ]
+  }
+]

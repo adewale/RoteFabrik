@@ -1,0 +1,34 @@
+namespace rotefabrik.calendar
+
+@tag("native")
+test "leap day replay preserves discovery order, sampled tasks, age and anniversary" {
+    provide { std.sys.Host } {
+        let notes = rotefabrik.notes.read("fixtures/calendar/input")?
+        let graph = rotefabrik.resolved.build(notes, [])
+        let stream = rotefabrik.rng.seeded(20240229)
+        let day = std.time.parse_date("2024-02-29")?
+        let want = std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(std.sys.Fs.read_text("fixtures/calendar/expected.json")?)?
+        let out: Vec<rotefabrik.sdk.Suggestion> = []
+        // Reproduce the recorded directory listing independently of the test filesystem.
+        let recorded: Vec<u64> = [3,4,1,2,0]
+        for id in ids() {
+            for row in one(id, notes, graph, day, mut stream, recorded) { out.push(row.clone()) }
+        }
+        assert out.len() == 6 && want == out
+        let observed = discovery("fixtures/calendar/input", notes, graph)?
+        observed.sort()
+        assert observed == graph.eligible
+    }
+}
+
+test "anniversary looks through new year and exact day takes precedence" {
+    let notes = rotefabrik.notes.parse("A.md", "---\ncreated: 2023-12-30\n---\nNote")?
+    let rng = rotefabrik.rng.seeded(10)
+    let today = std.time.parse_date("2025-01-02")?
+    let found = anniversary(notes, rotefabrik.resolved.build(notes, []), today, mut rng)
+    assert found[0].text.starts_with("Around this time a year ago")
+    let more = rotefabrik.notes.parse("B.md", "---\ncreated: 2023-01-02\n---\nOlder")?
+    notes.push(more[0].clone())
+    let exact = anniversary(notes, rotefabrik.resolved.build(notes, []), today, mut rng)
+    assert exact[0].text.starts_with("2 years ago today")
+}
