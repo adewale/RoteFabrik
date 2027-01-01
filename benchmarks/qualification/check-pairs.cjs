@@ -34,6 +34,11 @@ function csv(text,header,count){
 function checkDatabase(db,{notes,groups}){
   assert.equal(db.day,'2026-01-31')
   const {index:i,vectors:v,groups:g}=db
+  // tools/scale-vault adds one tag per file, six links every tenth
+  // file, then three independent rules after files 12, 24 and 15.
+  const every=(period,after=0)=>Math.floor(notes/period)-Math.floor(after/period)
+  const links=6*every(10)+(notes-12-every(7,12))+every(3,24)+every(13,15)
+  assert.deepEqual(i.gf,{notes,links,tags:notes},'Wrong generated vault index')
   for(const engine of ['gf','rf']){
     assert.equal(i[engine].notes,notes)
     integer(i[engine].links)
@@ -41,6 +46,7 @@ function checkDatabase(db,{notes,groups}){
     assert.equal(v[engine],notes)
     integer(g[engine+'Assigned'],g[engine],notes)
     integer(g[engine],0,notes)
+    if(g[engine]===0) assert.equal(g[engine+'Assigned'],0)
   }
   if(groups!==undefined) assert.equal(g.gf,groups)
   integer(i.sharedPaths,0,notes)
@@ -160,6 +166,9 @@ function checkPairs(read,large=false){
       assert.equal(b.discovery,blocks[0].discovery)
       assert.deepEqual(b.after,{gf:b.discovery,rf:b.discovery})
       checkDatabase(b.database,profile)
+      for(const key of ['gf','gfAssigned']) {
+        assert.equal(b.database.groups[key],blocks[0].database.groups[key],'Reference groups changed between runs')
+      }
       const size=sizes.shift()
       assert.deepEqual(size.slice(0,3),[b.sample,String(b.rep),first])
       const records={}
