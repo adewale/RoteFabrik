@@ -17,8 +17,8 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-070 | done | inference | RF-010,RF-020 | Match WordPiece IDs, special tokens, truncation and padding on Unicode and boundary fixtures. |
 | RF-080 | active | inference | RF-020,RF-070 | Encode one batch in Blood. Check finite normalised vectors, neighbour IDs, thresholds, memory and latency. |
 | RF-090 | active | storage | RF-040,RF-050 | Sync notes incrementally on scratch vaults. Match clean rebuilds after edits, deletes, rename, pauses and restart. |
-| RF-100 | review | coordinator | RF-002,RF-050 | Resolve ordered links and backlinks. Match orphans, hubs, exclusions and ambiguous paths. |
-| RF-105 | active | coordinator | RF-030 | Give compiled geists a bounded typed suggestion contract and reject malformed replies. |
+| RF-100 | done | coordinator | RF-002,RF-050 | Resolve ordered links and backlinks. Match orphans, hubs, exclusions and ambiguous paths. |
+| RF-105 | review | coordinator | RF-030 | Give compiled geists a bounded typed suggestion contract and reject malformed replies. |
 | RF-110 | todo | - | RF-060,RF-100,RF-105 | Match link_density_analyser candidates, text, evidence, groups and sampling on the fixed vault. |
 | RF-120 | todo | - | RF-080,RF-090 | Check temporal vectors, cache invalidation, exact search, canonical scores and stable ties on historical snapshots. |
 | RF-130 | active | plugins | RF-003,RF-030,RF-040 | Arbitrate reply and timeout, persist once per ID, check disabled admission, retries, late replies and real process traces. |

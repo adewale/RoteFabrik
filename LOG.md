@@ -57,3 +57,7 @@ RF-100 reviewer identified an excluded date alias that bypassed the journal shor
 RF-105 claimed by coordinator from 0c9a07a on rf/105-sdk. Own sdk*.blood and docs/sdk.md. Check in at first green example or 30 minutes.
 
 RF-140 claimed by storage from 583c6a7 on rf/140-journal. Own journal*.blood, storage/journal*.blood, tools/check-journal, docs/journal.md and journal model extensions. Check in at first green example or 30 minutes.
+
+Combined RF-100 at 0c9a07a passed 43 VM, 50 native, all seeded sweeps, model controls and the graph fixture.
+
+RF-105 in review at aa3aa38. Validated UTF-8 byte and scalar limits, typed rejection and plugin identity.
