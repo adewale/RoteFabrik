@@ -258,3 +258,5 @@ RF-250 checkpoint at b9f7ba6. The comparison worker checked the recorded transcr
 RF-251 checkpoint at d884d21. Extend the assigned paths to docs/plugins.md and docs/extensions.md for CLI contract corrections. An external package in a separate directory exercised all three compiled providers. The Linux AArch64 CLI ran under QEMU with a native host peer. Keep the cross-platform scale check behind the RF-250 generator at integration.
 
 RF-251 in review at 67cbebd. A fresh reviewer will check the platform and peer scripts against the captured results. Integrate after the RF-250 generator. Standalone peer checks passed in the worktree. Linux x86-64 glibc, static musl and emulated AArch64 glibc matched the 45 registry IDs, three small platform cases and three linked density suggestions on 1,024 notes.
+
+RF-251 reviewed at 37bb257. The reviewer confirmed that the malformed peer sends zero as its attempt ID and that the CLI refuses the oversized request before launching a peer. The revised documentation distinguishes both cases.
