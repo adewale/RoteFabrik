@@ -1,0 +1,219 @@
+namespace rotefabrik.harvest
+
+fn unquote(line: str) -> str {
+    let i = 0u64
+    while i < line.len() && (line.byte(i) == 62 || std.text.is_ascii_space(line.byte(i))) { i += 1 }
+    line[i..line.len()].trim()
+}
+
+fn label(s: str, limit: u64) -> str {
+    let text = s.trim()
+    if text.starts_with("**") {
+        if (try text.find_from("**",2)) is .Ok(b) {
+            if b > 2 && std.text.char_count(text[2..b]) <= limit {
+                let tail = text[b+2..text.len()].trim()
+                if text.byte(b-1) == 58 { text = tail }
+                else if tail.starts_with(":") { text = tail[1..tail.len()].trim() }
+            }
+        }
+    }
+    text.replace("**","").trim()
+}
+
+fn callout_end(line: str) -> u64 {
+    if !line.starts_with("[!") { return 0 }
+    let i = 2u64
+    while i < line.len() {
+        let c = line.byte(i)
+        if c == 93 && i > 2 { return i+1 }
+        if !alpha(c) && !std.text.is_ascii_digit(c) && c != 45 && c != 95 { return 0 }
+        i += 1
+    }
+    0
+}
+
+fn segments(text: str, questions: bool) -> Vec<str> {
+    let output: Vec<str> = []
+    let current = ""
+    for raw in text.split("\n") {
+        let s = raw.trim()
+        let quoted = s.starts_with(">")
+        if quoted {
+            s = unquote(s)
+            if questions {
+                let end = callout_end(s)
+                if end > 0 {
+                    if end < s.len() && (s.byte(end) == 43 || s.byte(end) == 45) { end += 1 }
+                    s = s[end..s.len()].trim()
+                }
+            }
+        }
+        let heading = s.starts_with("#")
+        let table = s.starts_with("|")
+        let marker = bullet(s)
+        if questions && marker != 2 { marker = 0 }
+        let rule = s.len() >= 3 && (s.replace("-","").is_empty() || s.replace("=","").is_empty())
+        let block = !questions && (quoted || rule || s.starts_with(": "))
+        if (s.is_empty() || heading || table || marker > 0 || block) && !current.is_empty() {
+            output.push(move current)
+            current = ""
+        }
+        if s.is_empty() || table || rule { continue }
+        if heading {
+            if questions {
+                let i = 0u64
+                while i < s.len() && s.byte(i) == 35 { i += 1 }
+                if i <= 6 && i < s.len() && std.text.is_ascii_space(s.byte(i)) {
+                    output.push(s[i..s.len()].trim())
+                }
+            }
+            continue
+        }
+        if marker > 0 { s = s[marker..s.len()].trim() }
+        if !questions && (s.starts_with("[ ] ") || s.starts_with("[x] ") || s.starts_with("[X] ")) {
+            s = s[4..s.len()].trim()
+        }
+        if !current.is_empty() { current.push(if questions { "\n" } else { " " }) }
+        current.push(s)
+        if !questions && s.starts_with("**") && (s.ends_with("**") || s.ends_with("**:")) {
+            output.push(move current)
+            current = ""
+        }
+    }
+    if !current.is_empty() { output.push(move current) }
+    output
+}
+
+fn abbreviation(s: str, at: u64) -> bool {
+    let start = at
+    while start > 0 && (alpha(s.byte(start-1)) || s.byte(start-1) == 46) && at-start < 10 { start -= 1 }
+    if start == at { return false }
+    if at-start == 1 && alpha(s.byte(start)) { return true }
+    let words: Vec<str> = ["e.g","i.e","etc","vs","cf","approx","al","fig","eq","dr","mr","mrs","ms"]
+    words.contains(std.text.ascii_lower_str(s[start..at].clone()))
+}
+
+fn sentences(raw: str) -> Vec<str> {
+    let text = label(raw,60)
+    let parts: Vec<str> = []
+    let start = 0u64
+    let i = 0u64
+    while i < text.len() {
+        let mark = text.byte(i)
+        i += 1
+        if mark != 46 && mark != 33 && mark != 63 { continue }
+        if mark == 46 && abbreviation(text,i-1) { continue }
+        let end = i
+        while end < text.len() {
+            let c = std.text.decode_char(text,end)
+            if c.c == 34 || c.c == 39 || c.c == 41 || c.c == 93 || c.c == 8221 || c.c == 8217 { end += c.len }
+            else { break }
+        }
+        if end < text.len() && std.text.is_whitespace(std.text.decode_char(text,end).c) {
+            parts.push(text[start..end].trim())
+            start = end
+            i = end
+        }
+    }
+    if start < text.len() { parts.push(text[start..text.len()].trim()) }
+    parts
+}
+
+fn keyword(raw: str) -> str {
+    let i = 0u64
+    while i < raw.len() && alpha(raw.byte(i)) { i += 1 }
+    if i < raw.len() && (std.text.is_ascii_digit(raw.byte(i)) || raw.byte(i) == 95) { return "" }
+    raw[0..i].clone()
+}
+
+fn claim(words: Vec<str>) -> bool {
+    let subjects: Vec<str> = ["research","studies","evidence","data"]
+    let actions: Vec<str> = ["shows","proves","demonstrates","establishes","confirms","caused"]
+    let findings: Vec<str> = ["show","shows","suggest","suggests","indicate","indicates"]
+    for i in 1..words.len() {
+        let verb = keyword(words[i])
+        if actions.contains(verb) || (subjects.contains(words[i-1]) && findings.contains(verb)) { return true }
+        let next = if i+1 == words.len() { "" } else { keyword(words[i+1]) }
+        if verb == "causes" && next != "of" { return true }
+        if (verb == "led" || verb == "leads") && next == "to" { return true }
+        if verb == "results" && next == "in" { return true }
+    }
+    false
+}
+
+fn hypothesis(sentence: str, words: Vec<str>) -> bool {
+    let quoted = lower(sentence).replace("“","'").replace("”","'").replace("‘","'").replace("’","'").replace("\"","'")
+    for modal in ["may","might","could","would"] {
+        if quoted.contains("'$modal'") { return false }
+    }
+    let raw = std.text.split_whitespace(sentence)
+    if sentence.starts_with("May ") && sentence.len() > 4 && sentence.byte(4) >= 97 && sentence.byte(4) <= 122 { return true }
+    let conditional = false
+    let would = false
+    for i in 0..words.len() {
+        let w = keyword(raw[i])
+        if w == "may" || w == "might" || w == "could" || w == "Might" || w == "Could" { return true }
+        if words[i] == "would" { would = true }
+        if words[i] == "if" {
+            if would { return true }
+            conditional = true
+        }
+        if conditional && words[i] == "then" && i+1 < words.len() { return true }
+    }
+    false
+}
+
+fn definition(words: Vec<str>) -> bool {
+    if words.len() < 3 { return false }
+    let skip: Vec<str> = ["it","this","that","these","those","there","here","which","what","who",
+        "he","she","they","we","i","you","one","each","everything","something","nothing","anything","all"]
+    let clauses: Vec<str> = ["if","why","when","where","how","what","which","that","this","because","whether"]
+    if skip.contains(words[0]) { return false }
+    let n = 0u64
+    for i in 1..words.len()-1 {
+        let term = words[i-1]
+        n += std.text.char_count(term) + 1
+        if i > 5 || n > 41 || (i > 1 && clauses.contains(term)) { return false }
+        if !(term.starts_with("`") && term.ends_with("`")) {
+            for c in term.chars() { if !word(c) && c != 39 && c != 8217 && c != 45 { return false } }
+        }
+        if words[i] == "means" { return true }
+        if i+2 >= words.len() { continue }
+        if words[i] == "refers" && words[i+1] == "to" { return true }
+        if words[i] != "is" { continue }
+        if words[i+1] == "a" || words[i+1] == "an" { return true }
+        if words[i+1] == "defined" && words[i+2] == "as" && i+3 < words.len() { return true }
+    }
+    false
+}
+
+fn extract_prose(id: str, text: str) -> Vec<str> {
+    let h = Harvest { seen: Set.new() }
+    if id == "definition_harvester" {
+        let lines = text.split("\n")
+        for i in 1..lines.len() {
+            let line = lines[i]
+            if !(line.starts_with(": ") || line.starts_with(":\t")) { continue }
+            let name = lines[i-1].trim()
+            let meaning = line[1..line.len()].trim()
+            if name.is_empty() || meaning.is_empty() || name.contains(":") || std.text.char_count(name) > 60 { continue }
+            if "|#>:*+-".contains(name[0..std.text.decode_char(name,0).len]) { continue }
+            save(mut h,"$name: $meaning",15,300)
+        }
+    }
+    for paragraph in segments(text,false) {
+        for s in sentences(paragraph) {
+            if s.is_empty() || std.text.char_count(s) > 300 { continue }
+            let words = std.text.split_whitespace(lower(s))
+            if id == "definition_harvester" {
+                if !s.ends_with("?") && !s.ends_with(":") && definition(words) { save(mut h,s,15,300) }
+                continue
+            }
+            if !s.ends_with(".") || (s.byte(0) >= 97 && s.byte(0) <= 122) ||
+                s.starts_with("\"") || s.starts_with("'") || s.starts_with("“") || s.starts_with("‘") { continue }
+            if (id == "claim_harvester" && claim(words)) ||
+                (id == "hypothesis_harvester" && hypothesis(s,words)) { save(mut h,s,20,300) }
+        }
+    }
+    h.items
+}

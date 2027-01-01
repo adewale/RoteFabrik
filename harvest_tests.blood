@@ -1,0 +1,64 @@
+namespace rotefabrik.harvest
+
+test "prose hard wraps, labels, abbreviations and numeric punctuation" {
+    let source = """
+        # A heading
+        **Q**: Dr. Vale's study shows
+        a 0.5 point shift. This proves nothing.
+        - The causes of disagreement were unresolved.
+        | Data shows the opposite here. |
+        ```
+        This shows a result in an example.
+        ```
+        """
+    let claims = extract_prose("claim_harvester", clean(source))
+    assert claims.len() == 2
+    assert claims[0] == "Dr. Vale's study shows a 0.5 point shift."
+    let list = extract_prose("definition_harvester","Cloud\n: An arrangement of water drops.\n\nThis is a guess.\nA bridge is a crossing over water.")
+    assert list.len() == 2 && list[0] == "Cloud: An arrangement of water drops."
+    let hypotheses = extract_prose("hypothesis_harvester","We might extend the trial.\n\nI wrote 'might' in the notebook.")
+    assert hypotheses.len() == 1
+}
+
+test "question labels, hard wraps, code, repeated questions and tables" {
+    let qs = questions(clean("## Why write this down?\n- **Q1**: Why write this down?\nWhat if\nwe set `flag?` now?\n| Where is it? |"))
+    assert qs.len() == 2 && qs[0] == "Why write this down?"
+    assert display(qs[1]) == "\"What if we set `flag?` now?\""
+    assert display("“How are you?”") == "\"How are you?\""
+    assert display("The \"great\" river") == "“The \"great\" river”"
+}
+
+test "quote callouts, multiline text, TODO casing, placeholders and deduplication" {
+    let blocks = quotes(clean("> [!warning] Skip\n> This is an important warning.\n\n> [!Cite] X\n>> The first part\n> and the last."))
+    assert blocks.len() == 1 && blocks[0] == "The first part and the last."
+    let tasks = todos(clean("FIXME: Inspect `a.b` now.\ntodo: ignore this\nHACK: update\nXXX: Inspect `a.b` now."))
+    assert tasks.len() == 1 && tasks[0] == "FIXME: Inspect `a.b` now"
+}
+
+test "voice strips URLs and code, drops slash compounds and distinguishes May" {
+    let text = strip_noise("May I think it seems likely? I/O won't. `maybe` may http://x.example?q=a")
+    assert word_count(text) == 8
+    assert hedges(text) == 3
+    assert sentence_lengths(text,false).len() == 3
+    assert word_count("It's one — two three") == 4
+}
+
+test "exclusions do not perturb the RNG or supply any evidence" {
+    let notes = rotefabrik.notes.parse("Private/A.md","This trial shows early promise. What does that mean?")?
+    let day = std.time.parse_date("2024-01-31")?
+    let graph = rotefabrik.resolved.build(notes,["Private/"])
+    let a = rotefabrik.rng.seeded(1)
+    let b = rotefabrik.rng.seeded(1)
+    for id in ids() { assert one(id,notes,graph,day,mut a).is_empty() }
+    assert rotefabrik.rng.random(mut a) == rotefabrik.rng.random(mut b)
+}
+
+test "masking inline code restores punctuation and Unicode without splitting the span" (seed: u64, mut t: std.Tape) {
+    let symbols = ["é","木","'","—","\"","?",".","!",":",";","[","]","-","*","a","b","+"]
+    let text = ""
+    let n = t.pick(24)
+    for _ in 0..n { text.push(symbols[t.pick(symbols.len())]) }
+    let masked = translate(text,false)
+    assert !masked.contains(".") && !masked.contains("?") && !masked.contains("!")
+    assert translate(masked,true) == text
+}
