@@ -29,6 +29,7 @@ struct VaultStats {
     sources: u64, changed: u64, removed: u64, unchanged: u64, notes: u64,
     eligible: u64, links: u64, edges: u64, tags: u64, orphans: u64, hubs: u64,
     regular_notes: u64, virtual_notes: u64, unique_tags: u64, words: u64,
+    graph: rotefabrik.resolved.GraphStats,
     sessions: SessionStats, coverage: Coverage, geists: GeistStats,
     temporal: Option<rotefabrik.history_import.Drift>
 }
@@ -103,6 +104,7 @@ fn show_stats(opts: Options, s: Stats, snapshot: rotefabrik.sync.Snapshot, date:
     let data = rotefabrik.history_import.statistics(rotefabrik.sync.managed_dir(opts.root)?,through,opts.history)?
     let (sessions,coverage) = session_stats(data.days,date,opts.history)?
     let geists = geist_stats(cfg,data.disabled_plugins)
+    let graph = rotefabrik.resolved.graph_statistics(snapshot.notes)
     let tags: Set<str> = Set.new()
     let virtual = 0u64
     let words = 0u64
@@ -115,12 +117,13 @@ fn show_stats(opts: Options, s: Stats, snapshot: rotefabrik.sync.Snapshot, date:
         let report = VaultStats { sources:s.sources, changed:s.changed, removed:s.removed,
             unchanged:s.unchanged, notes:s.notes, eligible:s.eligible, links:s.links, edges:s.edges,
             tags:s.tags, orphans:s.orphans, hubs:s.hubs, regular_notes:s.notes-virtual,
-            virtual_notes:virtual, unique_tags:tags.len(), words,
+            virtual_notes:virtual, unique_tags:tags.len(), words, graph,
             sessions:move sessions, coverage:move coverage, geists:move geists, temporal:data.temporal }
         std.sys.Stdio.write_out("${std.json.encode(report)}\n")?
         return 0
     }
-    std.sys.Stdio.write_out("${s.sources} files, ${s.notes} notes, ${s.eligible} eligible\n${s.changed} changed, ${s.removed} removed, ${s.unchanged} unchanged\n${s.links} links, ${s.edges} resolved edges, ${s.orphans} orphans, ${s.hubs} hubs\n")?
+    std.sys.Stdio.write_out("${s.sources} files, ${s.notes} notes, ${s.eligible} eligible\n${s.changed} changed, ${s.removed} removed, ${s.unchanged} unchanged\n${s.links} links, ${graph.orphans} orphans (${graph.orphan_pct}%), ${graph.hubs} hubs\n")?
+    std.sys.Stdio.write_out("Graph density  ${graph.density}    Largest component  ${graph.largest_component_size} notes (${graph.largest_component_pct}%)\n")?
     std.sys.Stdio.write_out("Sessions  ${sessions.total}    Saved suggestions  ${sessions.total_suggestions}    Days with suggestions  ${sessions.suggestion_sessions}\n")?
     std.sys.Stdio.write_out("History through ${coverage.window_end}    Days  ${opts.history}    Sessions  ${coverage.sessions_in_window}    Suggestions  ${coverage.suggestions_in_window}\n")?
     if data.temporal is .Some(drift) {

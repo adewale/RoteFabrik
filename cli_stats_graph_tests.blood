@@ -1,0 +1,71 @@
+namespace rotefabrik.resolved
+
+test "one incoming edge does not make a statistics hub" {
+    let notes = rotefabrik.notes.parse("A.md","[[B]]")?
+    notes.push(rotefabrik.notes.parse("B.md","plain")?[0].clone())
+    assert build(notes,[]).hubs.len() == 1
+    let g = graph_statistics(notes)
+    assert g.hubs == 0 && g.orphans == 0 && g.density == 0.5
+    assert g.largest_component_size == 2 && g.largest_component_pct == 100.0
+}
+
+test "zero and one notes have zero graph density" {
+    let g = graph_statistics([])
+    assert g.hubs == 0 && g.orphans == 0 && g.density == 0.0
+    assert g.orphan_pct == 0.0 && g.largest_component_size == 0 && g.largest_component_pct == 0.0
+    let alone = graph_statistics(rotefabrik.notes.parse("A.md","plain")?)
+    assert alone.orphans == 1 && alone.orphan_pct == 100.0 && alone.density == 0.0
+    assert alone.largest_component_size == 1 && alone.largest_component_pct == 100.0
+    let looped = graph_statistics(rotefabrik.notes.parse("A.md","[[A]]")?)
+    assert looped.orphans == 0 && looped.density == 0.0
+}
+
+test "all link occurrences count toward degrees including unresolved and embedded links" {
+    let notes = rotefabrik.notes.parse("A.md","[[B]] [[B]] [[B]] [[B]] [[B]] [[B]] [[B]] [[B]] ![[B]] [[missing]]")?
+    notes.push(rotefabrik.notes.parse("B.md","plain")?[0].clone())
+    let before = graph_statistics(notes)
+    assert before.hubs == 1 && before.density == 5.0
+    notes.push(rotefabrik.notes.parse("Templates/T.md","[[B|shown]]")?[0].clone())
+    let after = graph_statistics(notes)
+    assert after.hubs == 2 && after.orphans == 0 && after.density == 1.8333
+    assert after.largest_component_size == 3 && after.largest_component_pct == 100.0
+}
+
+test "largest component joins resolved edges without assigning ambiguous aliases" {
+    let notes = rotefabrik.notes.parse("A.md","[[D]] [[Missing]]")?
+    notes.push(rotefabrik.notes.parse("x/B.md","[[D]]")?[0].clone())
+    notes.push(rotefabrik.notes.parse("x/D.md","")?[0].clone())
+    notes.push(rotefabrik.notes.parse("y/D.md","[[x/D]]")?[0].clone())
+    notes.push(rotefabrik.notes.parse("Templates/T.md","")?[0].clone())
+    notes.push(rotefabrik.notes.parse("Y.md","[[A]]")?[0].clone())
+    let g = graph_statistics(notes)
+    assert g.orphans == 1 && g.orphan_pct == 16.7 && g.density == 0.1667
+    assert g.largest_component_size == 3 && g.largest_component_pct == 50.0
+}
+
+// Adapted from GeistFabrik 5466be6 tests/unit/test_stats.py.
+test "a centre with ten incoming links is the sole hub" {
+    let notes = rotefabrik.notes.parse("Centre.md","# Centre\n\nThe middle.")?
+    for i in 0..10 {
+        notes.push(rotefabrik.notes.parse("Spoke $i.md","# Spoke $i\n\nSee [[Centre]].")?[0].clone())
+    }
+    let g = graph_statistics(notes)
+    assert g.hubs == 1 && g.orphans == 0 && g.density == 0.0909
+    assert g.largest_component_size == 11 && g.largest_component_pct == 100.0
+}
+
+// Adapted from GeistFabrik 5466be6 test_journal_link_identity.py.
+test "a virtual entry prefers its own journal over a physical date note" {
+    let notes = rotefabrik.notes.parse("archive.md/work/Journal.md",
+        "## January 15, 2025\n[[2025-01-16]] [[#2025-01-16]]\n## 2025-01-16\n[[Reader#Details]]")?
+    for row in rotefabrik.notes.parse("other/Journal.md","## 2025-01-15\nOther A\n## 2025-01-16\nOther B")? {
+        notes.push(row.clone())
+    }
+    notes.push(rotefabrik.notes.parse("2025-01-16.md","# Independent date note")?[0].clone())
+    notes.push(rotefabrik.notes.parse("Reader.md","# Reader\n[[archive.md/work/Journal#January 15, 2025]]")?[0].clone())
+    notes.push(rotefabrik.notes.parse("alone.md","# Alone")?[0].clone())
+    let g = graph_statistics(notes)
+    assert g.hubs == 0 && g.orphans == 4 && g.orphan_pct == 57.1
+    assert g.largest_component_size == 3 && g.largest_component_pct == 42.9
+    assert g.density == 0.0952
+}

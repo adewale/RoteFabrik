@@ -1,0 +1,69 @@
+namespace rotefabrik.resolved
+
+@derive(std.Json, Show, Copy)
+pub struct GraphStats {
+    orphans: u64 = 0, orphan_pct: f64 = 0.0, hubs: u64 = 0, density: f64 = 0.0,
+    largest_component_size: u64 = 0, largest_component_pct: f64 = 0.0
+}
+
+// Union by size and path halving need no adjacency list or recursion.
+priv fn component_root(mut parents: Vec<u64>, start: u64) -> u64 {
+    let i = start
+    while parents[i] != i {
+        let next = parents[parents[i]]
+        parents[i] = next
+        i = next
+    }
+    i
+}
+
+// Round the binary ratio only once, including values near a decimal midpoint.
+priv fn rounded(value: f64, places: u64) -> f64 {
+    std.num.parse_f64(std.text.fmt_f64_fixed_ties_even(value,places)) ?? value
+}
+
+/// Aggregate across every indexed note, independent of suggestion eligibility.
+/// Outgoing totals include unresolved links. Incoming totals count every
+/// resolved occurrence, including embeds, repeated references and self-links.
+pub fn graph_statistics(notes: Vec<rotefabrik.notes.Note>) -> GraphStats {
+    let summary = GraphStats {}
+    let n = notes.len()
+    if n == 0 { return summary }
+    let idx = index(notes,[])
+    // Only the report's private index includes templates and other hidden
+    // paths. It never returns note identities or modifies the plugin graph.
+    idx.visible = Vec.filled(n,true)
+    let parents: Vec<u64> = []
+    let sizes = Vec.filled(n,1u64)
+    let degree: Vec<u64> = []
+    let total = 0u64
+    for i in 0..n {
+        parents.push(i)
+        degree.push(notes[i].links.len())
+        total += notes[i].links.len()
+    }
+    for i in 0..n {
+        for link in notes[i].links {
+            let .Id(j) = resolve(idx,notes[i],idx.parents[i],link.target) else { continue }
+            degree[j] += 1
+            let a = component_root(mut parents,i)
+            let b = component_root(mut parents,j)
+            if a == b { continue }
+            let (large,small) = if sizes[a] >= sizes[b] { (a,b) } else { (b,a) }
+            parents[small] = large
+            let merged = sizes[large] + sizes[small]
+            sizes[large] = merged
+        }
+    }
+    for i in 0..n {
+        if degree[i] == 0 { summary.orphans += 1 }
+        if degree[i] >= 10 { summary.hubs += 1 }
+        if parents[i] == i {
+            summary.largest_component_size = std.num.max(summary.largest_component_size,sizes[i])
+        }
+    }
+    if n > 1 { summary.density = rounded(total.to_f64() / (n * (n-1)).to_f64(),4) }
+    summary.orphan_pct = rounded(summary.orphans.to_f64() / n.to_f64() * 100.0,1)
+    summary.largest_component_pct = rounded(summary.largest_component_size.to_f64() / n.to_f64() * 100.0,1)
+    summary
+}
