@@ -184,6 +184,12 @@ Extract the exact archive into a read-only directory, change working directories
 
 Our weekly tests now use the CLI’s opt-in temporal snapshot command, which shares one observation and random stream across generators. The monthly tests use normal previews and saved sessions. Keep those distinctions in the report. Of 1,180 comparisons, 48 check the saved session against both the write response and the same reference selection. Count those as additional round trips, separate from the other 1,132 checks.
 
+### Track the archive separately from the program
+
+Adding the MIT license changed our archive digest. The two packages had the same name. Their four executables, three grammars and third-party notices matched byte for byte. We kept the timing results attached to the [measured source](benchmarks/qualification/matrix-0bc1fe3/README.md), rebuilt from the licensed revision and repeated all six profiles on a fresh extraction. Verify the outer archive hash before extracting and check the source commit against an independent pin. A valid manifest from the wrong build will pass its own checks.
+
+Inventory installed files by their destination. Our first script counted five executables because two compiler branches both wrote `build/rf`. [Count distinct paths](benchmarks/qualification/footprint.cjs) and verify the staged tree. A build log alone cannot tell you which file won.
+
 ### Test the second process on the biggest data
 
 A new index can fit comfortably while a query over its cached data fails. We moved lexical indexing into initialization so that edits before the first query would be observed. That change passed the small histories. On the [10,000-file Markdown corpus](benchmarks/corpora/terms/README.md), 46.6 MB of input produced 346 MB of serialized term data. Loading the entire cache on the next command exceeded a 128 MiB query result limit in the database library.

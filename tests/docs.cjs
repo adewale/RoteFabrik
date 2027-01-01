@@ -28,6 +28,25 @@ console.log('Checked '+links+' local Markdown links.')
 const readme = read('README.md')
 const study = 'benchmarks/qualification/matrix-0bc1fe3'
 const report = file => read(path.join(study,file))
+// Match the licensed repack to the timed program. Keep both sets of receipts.
+const {createHash} = require('node:crypto')
+const verifyCandidate = require('../benchmarks/corpora/check-candidate.cjs')
+const timedRun = verifyCandidate(study,true)
+const repack = verifyCandidate(study+'/licensed')
+assert.equal(timedRun.binary,repack.binary)
+const contents = prefix => report(prefix+'SHA256SUMS').trimEnd().split('\n')
+const payload = lines => lines.filter(line=>!/^\w+  \.\/(LICENSE|BUILD.txt|README.md)$/.test(line))
+const licensed = contents('licensed/')
+assert.deepEqual(payload(licensed),payload(contents('')))
+for (const [input,file] of [['LICENSE','LICENSE'],['docs/distribution.md','README.md']]) {
+    const digest = createHash('sha256').update(read(input)).digest('hex')
+    assert(licensed.includes(digest+'  ./'+file),file+' in licensed package')
+}
+const release = read('docs/release-0.0.1.md')
+const commit = report('licensed/BUILD.txt').match(/^source ([a-f0-9]{40})$/m)[1]
+const archive = report('licensed/RoteFabrik-0.0.1-linux-x86_64-v3.tar.gz.sha256')
+assert(release.includes(commit) && release.includes(archive.split(' ')[0]))
+console.log('Verified candidate receipts, licensed package and release identifiers.')
 const {checkPairs} = require('../benchmarks/qualification/check-pairs.cjs')
 const {details} = require('../benchmarks/qualification/compare-details.cjs')
 assert(checkPairs(report,true,true).equal)

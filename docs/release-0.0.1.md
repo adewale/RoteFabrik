@@ -2,6 +2,8 @@
 
 **Linux candidate, unpublished.** [Source 8ea8f85](https://github.com/adewale/RoteFabrik/tree/8ea8f8593222dad0a2ef4364834bda303e5d02a7) reports `RoteFabrik 0.0.1`. The [qualification report](../benchmarks/qualification/matrix-0bc1fe3/README.md) identifies the tested archive, toolchain, six corpus replays, live checks and timings.
 
+Use the [licensed archive checksum](../benchmarks/qualification/matrix-0bc1fe3/licensed/RoteFabrik-0.0.1-linux-x86_64-v3.tar.gz.sha256) for `RoteFabrik-0.0.1-linux-x86_64-v3.tar.gz`. The SHA-256 is `c401071981c8aced90ed9496a218a635756ad513f9312789d617c19311915f3c`. The earlier timing archive has the same filename and a different digest.
+
 ## Release notes for review
 
 Generate up to five suggestions from a Markdown vault, inspect individual generators and optionally save a dated journal. The CLI and three plugin executables run offline. The [sample](../README.md#try-it) works without the model. A full preview needs [two MiniLM files](weights.md). Models, databases and notes are separate from the archive.
@@ -15,9 +17,9 @@ Generate up to five suggestions from a Markdown vault, inspect individual genera
 
 - [x] Build a clean, versioned archive with Blood 0.0.30, Clang 19.1.7, the MIT license and third-party notices. Check the archive digest, build identity and every file hash before and after testing.
 - [x] Test a read-only extraction under an ordinary account from another directory. Run the README, all 45 geists, an explicit plugin, journal write and replay. Verify that a missing grammar and a non-executable peer fail, and that the source notes are unchanged.
-- [ ] Run the [local qualification suite](../tools/qualify), closed v15 import, persistent lexical checks, sync, feature tests and Blood lint. Zero warnings. Blood also reports 34 advice items.
-- [ ] Check the installed CLI with acceleration off and on. Compare the portable control and both modes on the encoder fixtures. Run [all six upstream profiles](../benchmarks/qualification/matrix-0bc1fe3/README.md#six-corpus-profiles) on the same installed binary.
-- [ ] Compare 29 live command pairs and match the four executable and three grammar hashes to the build timed in three full-registry pairs per size. Check the [release criteria](project/PLAN.md#release-checks) against the [raw samples](../benchmarks/qualification/matrix-0bc1fe3/samples.csv).
+- [x] Run the [local qualification suite](../tools/qualify), closed v15 import, persistent lexical checks, sync, feature tests and Blood lint. Zero warnings. Blood also reports 34 advice items.
+- [x] Check the installed CLI with acceleration off and on. Compare the portable control and both modes on the encoder fixtures. Run [all six upstream profiles](../benchmarks/qualification/matrix-0bc1fe3/README.md#six-corpus-profiles) on the same installed binary.
+- [x] Compare 29 live command pairs and match the four executable and three grammar hashes to the build timed in three full-registry pairs per size. Check the [release criteria](project/PLAN.md#release-checks) against the [raw samples](../benchmarks/qualification/matrix-0bc1fe3/samples.csv).
 
 ## Recheck a final archive
 

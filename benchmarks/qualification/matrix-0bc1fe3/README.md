@@ -18,16 +18,18 @@ The [pair records](evidence.json) cover raw, filtered, selected, repeated and gr
 
 ## Six corpus profiles
 
-All six ran against the **same executable extracted from the private 0.0.1 archive**, with `RF_AVX512=1`. [Build identity](BUILD.txt) · [Package contents and hashes](SHA256SUMS) · [Archive digest](RoteFabrik-0.0.1-linux-x86_64-v3.tar.gz.sha256)
+The [MIT candidate at 8ea8f85](https://github.com/adewale/RoteFabrik/tree/8ea8f8593222dad0a2ef4364834bda303e5d02a7) passed all six profiles on a fresh read-only extraction. Its [archive digest](licensed/RoteFabrik-0.0.1-linux-x86_64-v3.tar.gz.sha256) differs from the earlier [timing archive digest](RoteFabrik-0.0.1-linux-x86_64-v3.tar.gz.sha256). Compare the [licensed manifest](licensed/SHA256SUMS) and [timed manifest](SHA256SUMS). Only the license, README and build record changed.
+
+**One installed CLI ran all six profiles** with `RF_AVX512=1`. Both extractions identified `rf` as `c6b52c8549f23d3b8a18bd3f6fa7d77bccb4fa0fccc1eaf4e56612bcf50be556`. The four executables and three grammars matched byte for byte. We repeated the 29 live command pairs on the licensed extraction. Those results and the six summaries matched the [timed build’s replay](corpora/) exactly. The table links to the licensed results. Counts are for a single run.
 
 | Profile | Scope | Steps | Comparisons passed | Ordered positions |
 | --- | --- | ---: | ---: | ---: |
-| [smoke](corpora/smoke/summary.json) | 128 initial notes, weekly | 32 | 448/448 | 749 |
-| [standard](corpora/standard/summary.json) | 1,000 initial notes, weekly | 32 | 448/448 | 780 |
-| [large](corpora/large/summary.json) | 10,000 initial notes, weekly, two lexical histories | 32 | 64/64 | 165 |
-| [large-prefix](corpora/large-prefix/summary.json) | 10,000 initial notes, first two weeks only | 2 | 28/28 | 36 |
-| [dated_cohorts](corpora/dated_cohorts/summary.json) | Mara, monthly, all 45 geists | 24 | 96/96 | 1,917 |
-| [observed_additions](corpora/observed_additions/summary.json) | Mara, monthly, all 45 geists | 24 | 96/96 | 1,948 |
+| [smoke](licensed/corpora/smoke/summary.json) | 128 initial notes, weekly | 32 | 448/448 | 749 |
+| [standard](licensed/corpora/standard/summary.json) | 1,000 initial notes, weekly | 32 | 448/448 | 780 |
+| [large](licensed/corpora/large/summary.json) | 10,000 initial notes, weekly, two lexical histories | 32 | 64/64 | 165 |
+| [large-prefix](licensed/corpora/large-prefix/summary.json) | 10,000 initial notes, first two weeks only | 2 | 28/28 | 36 |
+| [dated_cohorts](licensed/corpora/dated_cohorts/summary.json) | Mara, monthly, all 45 geists | 24 | 96/96 | 1,917 |
+| [observed_additions](licensed/corpora/observed_additions/summary.json) | Mara, monthly, all 45 geists | 24 | 96/96 | 1,948 |
 | **Total** | | **146** | **1,180/1,180** | **5,595** |
 
 These are new runs of the candidate against the [historical GeistFabrik references at ca5ffd26](../../corpora/README.md). We checked each inventory and the pinned response hashes. For the 32-week lexical test we used the [verified GeistFabrik projection](../large-current.json). The [older archive](../README.md#when-reference-versions-disagree) predates a lifecycle repair.
@@ -87,6 +89,7 @@ q=benchmarks/qualification
 d="$q/matrix-0bc1fe3"
 node "$q/check-large.cjs" --matrix --self-test "$d"
 node benchmarks/corpora/check-candidate.cjs "$d" --matrix
+node benchmarks/corpora/check-candidate.cjs "$d/licensed"
 node "$q/compare-details.cjs" "$d" | cmp - "$d/details.csv"
 node "$q/tables.cjs" "$d" | cmp - "$d/metrics.md"
 tools/check-readme --docs-only

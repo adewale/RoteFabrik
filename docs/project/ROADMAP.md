@@ -104,9 +104,11 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 
 ## Release evidence
 
-The [Blood 0.0.30 comparison](../../benchmarks/qualification/matrix-7e416fe/README.md) at 7e416fe matched 1,353 ordered positions in 15 fresh pairs and all 29 separate command pairs. Median elapsed time improved in every phase at each size. At 10,000 notes, the first run including indexing was 1.68× faster, the repeat was 12.69× faster and the closed database was 7.6% larger. See the [0.0.1 checklist](../release-0.0.1.md) for licensing, hardware and artifact checks.
+The [0.0.1 release checklist](../release-0.0.1.md) tracks the MIT package at 8ea8f85. The [new performance study](../../benchmarks/qualification/matrix-0bc1fe3/README.md) used identical executable and grammar bytes from 0bc1fe3. All 1,353 ordered positions matched. All 90 phase comparisons improved in elapsed time, CPU and peak RSS. At 10,000 notes the first run including indexing was 1.71× faster and a repeat was 13.57× faster. The database grew by 7.6%. Platform scope and final approval remain open.
 
 ### Previous comparisons
+
+The [Blood 0.0.30 comparison](../../benchmarks/qualification/matrix-7e416fe/README.md) at 7e416fe matched 1,353 ordered positions in 15 fresh pairs and all 29 separate command pairs. Median elapsed time improved in every phase at each size. At 10,000 notes, the first run including indexing was 1.68× faster, the repeat was 12.69× faster and the closed database was 7.6% larger. This study predates the package.
 
 The [feature review](../../benchmarks/qualification/features/README.md) covers the application at 8134667 on Linux x86-64. It passed all 29 live pairs and 451 ordered positions in archived replays. A separate three-pair 128-note measurement used the guarded build.
 
