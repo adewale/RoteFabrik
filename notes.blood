@@ -1,0 +1,253 @@
+namespace rotefabrik.notes
+
+@derive(std.Json, Eq, Show)
+pub struct Link { target: str, display: str, embed: bool, block: str }
+
+@derive(std.Json, Eq, Show)
+pub struct Note {
+    path: str, source: str, title: str, link_text: str, body: str,
+    created: str, modified: str, date: str, start_line: u64, end_line: u64,
+    tags: Vec<str>, links: Vec<Link>, words: u64
+}
+
+pub enum Limit { Bytes, Tags, Links, Headings, Sections }
+
+struct Meta {
+    title: str = "", created: str = "", modified: str = "", tags: Vec<str> = [],
+    skip: u64 = 0
+}
+
+fn scalar(doc: yaml.Doc, root: yaml.NodeId, key: str) -> str {
+    let .Some(id) = doc.get(root, key) else { return "" }
+    doc.as_str(id) ?? ""
+}
+
+fn metadata(lines: Vec<str>) -> Meta {
+    if !lines[0].starts_with("---") { return Meta {} }
+    let buf = ""
+    for i in 1..lines.len() {
+        if lines[i].trim() != "---" {
+            if buf.len() + lines[i].len() > 1048576 { return Meta {} }
+            buf.push(lines[i])
+            buf.push("\n")
+            continue
+        }
+        if buf.trim().is_empty() { return Meta { skip: i + 1 } }
+        let parsed: Option<yaml.Doc> = try yaml.Doc.parse(buf, yaml.Options {
+            max_depth: 100, max_nodes: 20000, max_alias_expansions: 0,
+            max_input_bytes: 1048576, validate_aliases: true
+        })
+        let .Some(doc) = parsed else { return Meta {} }
+        let .Some(root) = doc.root_id() else { return Meta {} }
+        if !(doc.kind(root) is .Map) { return Meta {} }
+        for idx in 0..doc.node_count() {
+            if doc.kind(yaml.NodeId { idx: idx.to_u32() }) is .Alias { return Meta {} }
+        }
+        let meta = Meta {
+            skip: i + 1, title: scalar(doc, root, "title"),
+            created: scalar(doc, root, "created"), modified: scalar(doc, root, "modified")
+        }
+        if meta.modified == "" { meta.modified = scalar(doc, root, "updated") }
+        if doc.get(root, "tags") is .Some(id) {
+            if doc.as_str(id) is .Some(tag) { meta.tags.push(tag.trim()) }
+            if doc.kind(id) is .Seq {
+                let cursor = doc.first_child(id)
+                while cursor.is_some() {
+                    let .Some(n) = cursor else { break }
+                    if doc.as_str(n) is .Some(tag) { meta.tags.push(tag.trim()) }
+                    cursor = doc.next_child(id, n)
+                }
+            }
+        }
+        return meta
+    }
+    Meta {}
+}
+
+fn prose_lines(lines: Vec<str>) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let fence = 0u8
+    let width = 0u64
+    for i in 0..lines.len() {
+        let line = lines[i]
+        let p = 0u64
+        while p < line.len() && p < 4 && line.byte(p) == 32 { p += 1 }
+        if p >= 4 || (p < line.len() && line.byte(p) == 9) { continue }
+        let c = if p < line.len() { line.byte(p) } else { 0u8 }
+        if c == 96 || c == 126 {
+            let end = p
+            while end < line.len() && line.byte(end) == c { end += 1 }
+            if end - p >= 3 {
+                let rest = line[end..line.len()]
+                if fence == 0 && (c != 96 || !rest.contains("`")) {
+                    fence = c
+                    width = end - p
+                    continue
+                }
+                if fence == c && end - p >= width && rest.trim().is_empty() {
+                    fence = 0
+                    continue
+                }
+            }
+        }
+        if fence == 0 { out.push(i) }
+    }
+    out
+}
+
+fn strip_inline(line: str) -> str {
+    let buf = ""
+    let pos = 0u64
+    while pos < line.len() {
+        let start: Option<u64> = try line.find_from("`", pos)
+        let .Some(a) = start else { break }
+        let finish: Option<u64> = try line.find_from("`", a+1)
+        let .Some(b) = finish else { break }
+        buf.push(line[pos..a])
+        if a + 1 == b { buf.push("`"); pos = b }
+        else { pos = b + 1 }
+    }
+    buf.push(line[pos..line.len()])
+    buf
+}
+
+fn links(s: str) -> Vec<Link> fails { Limit } {
+    let out: Vec<Link> = []
+    let pos = 0u64
+    while pos < s.len() {
+        let start: Option<u64> = try s.find_from("[[", pos)
+        let .Some(a) = start else { break }
+        let close: Option<u64> = try s.find_from("]", a + 2)
+        let .Some(b) = close else { break }
+        let embedded = a > pos && s.byte(a-1) == 33
+        pos = b + 1
+        if pos >= s.len() || s.byte(pos) != 93 { continue }
+        pos += 1
+        let halves = std.text.splitn(s[a+2..b].clone(), "|", 2)
+        if halves[0].is_empty() || (halves.len()==2 && halves[1].is_empty()) { continue }
+        let fields = std.text.splitn(halves[0], "^", 2)
+        let target = fields[0].trim()
+        if fields.len() == 2 {
+            let end = target.len()
+            while end > 0 && (target.byte(end-1)==35 || std.text.is_ascii_space(target.byte(end-1))) { end -= 1 }
+            target = target[0..end].clone()
+        }
+        if target == "" { continue }
+        if out.len() >= 50000 { fail .Links }
+        out.push(Link { target, embed: embedded,
+            display: if halves.len()==2 { halves[1].trim() } else { "" },
+            block: if fields.len()==2 { fields[1].trim() } else { "" } })
+    }
+    out
+}
+
+fn tags(s: str, more: Vec<str>) -> Vec<str> fails { Limit } {
+    let seen: Set<str> = Set.new()
+    for t in more { let _ = seen.insert(t.clone()) }
+    let i = 0u64
+    while i < s.len() {
+        if s.byte(i) == 35 && (i == 0 || std.text.is_ascii_space(s.byte(i-1))) {
+            i += 1
+            let start = i
+            let valid = false
+            while i < s.len() {
+                let c = s.byte(i)
+                if (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 { valid = true }
+                else if !(std.text.is_ascii_digit(c) || c == 47 || c == 45) { break }
+                i += 1
+            }
+            if valid {
+                let _ = seen.insert(s[start..i].clone())
+                if seen.len() > 10000 { fail .Tags }
+            }
+        } else { i += 1 }
+    }
+    if seen.len() > 10000 { fail .Tags }
+    let out = seen.items()
+    out.sort()
+    out
+}
+
+pub fn stem(path: str) -> str {
+    if path.ends_with(".md") { path[0..path.len()-3].clone() } else { path.clone() }
+}
+
+fn make_note(source: str, body: str, meta: Meta, date: str, heading: str, start: u64, end: u64)
+    -> Note fails { Limit } {
+    let lines = body.split("\n")
+    let text = ""
+    let title = if date == "" { meta.title.clone() } else { heading.clone() }
+    for i in prose_lines(lines) {
+        let line = lines[i]
+        if title == "" && line.starts_with("# ") { title = line[2..line.len()].trim() }
+        text.push(strip_inline(line))
+        text.push("\n")
+    }
+    let name: Option<str> = try std.path.file_name(source)
+    let base = stem(name ?? source.clone())
+    if title == "" { title = base.clone() }
+    let link = if date != "" { "${stem(source)}#$title" } else if title == base { base.clone() } else { "$base|$title" }
+    let path = if date == "" { source.clone() } else { "$source/$date" }
+    Note { path, source: source.clone(), title, link_text: link, body: body.clone(),
+        created: if date == "" { meta.created.clone() } else { date.clone() },
+        modified: meta.modified.clone(), date: date.clone(), start_line: start, end_line: end,
+        tags: tags(text, meta.tags)?, links: links(text)?, words: std.text.split_whitespace(body).len() }
+}
+
+struct Section { heading: str, date: str, start: u64 }
+
+pub fn parse(path: str, raw: str, split_dates: bool = true) -> Vec<Note> fails { Limit } {
+    if raw.len() > 16777216 { fail .Bytes }
+    let lines = raw.replace("\r\n","\n").replace("\r","\n").split("\n")
+    let meta = metadata(lines)
+    let body = lines.slice(meta.skip, lines.len())
+    let heads = 0u64
+    let starts: Vec<Section> = []
+    if split_dates {
+        for i in prose_lines(body) {
+            let h = body[i].trim()
+            if !h.starts_with("## ") { continue }
+            heads += 1
+            if heads > 50000 { fail .Headings }
+            let title = h[3..h.len()].trim()
+            let date = heading_date(title)
+            if date != "" {
+                if starts.len() >= 10000 { fail .Sections }
+                starts.push(Section { heading: title, date, start: i })
+            }
+        }
+    }
+    let result: Vec<Note> = []
+    if heads < 2 || starts.len()*2 < heads {
+        result.push(make_note(path, std.text.join(body, "\n"), meta, "", "", meta.skip+1, lines.len())?)
+        return result
+    }
+    let merged: Map<str,u64> = Map.new()
+    let sections: Vec<str> = []
+    let initial: Vec<u64> = []
+    let ends: Vec<u64> = []
+    for i in 0..starts.len() {
+        let h = starts[i]
+        let end = if i+1 < starts.len() { starts[i+1].start } else { body.len() }
+        let content = std.text.trim_bytes(std.text.join(body.slice(h.start+1,end), "\n"), { b => b == 10 })
+        if content.trim().is_empty() { continue }
+        if merged.lookup(h.date) is .Some(id) {
+            sections[id].push("\n\n")
+            sections[id].push(content)
+            ends[id] = end
+        } else {
+            let _ = merged.insert(h.date.clone(), sections.len())
+            sections.push(content)
+            initial.push(i)
+            ends.push(end)
+        }
+    }
+    let dates = merged.keys_view().to_vec()
+    dates.sort()
+    for date in dates {
+        let .Some(id) = merged.lookup(date) else { continue }
+        let h = starts[initial[id]]
+        result.push(make_note(path, sections[id], meta, date, h.heading, meta.skip+h.start+1, meta.skip+ends[id])?)
+    }
+    result
+}
