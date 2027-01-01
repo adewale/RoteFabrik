@@ -91,3 +91,22 @@ test "April themes, continuing threads and recent work match independent raw sug
         }
     }
 }
+
+test "same-day noon creation must not turn two midnight notes into a seasonal thread" {
+    let day = std.time.parse_date("2026-01-05")?
+    let ns: Vec<rotefabrik.notes.Note> = []
+    let vectors: Vec<Vec<f32>> = []
+    for i in 0..20u64 {
+        let raw = rotefabrik.notes.parse("N$i.md","Body")?
+        let n = raw[0].clone()
+        n.created = if i < 3 { "2026-01-05" } else { "2023-01-05" }
+        ns.push(move n)
+        vectors.push([1.0,0.0])
+    }
+    let g = rotefabrik.resolved.build(ns, [])
+    let idx = rotefabrik.semantic.prepare(vectors)?
+    let stream = rotefabrik.rng.seeded(20260105)
+    assert threads(ns,g,day,idx,mut stream)?.len() == 1
+    ns[2].created_us = 43200000000
+    assert threads(ns,g,day,idx,mut stream)?.is_empty()
+}

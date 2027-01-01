@@ -42,3 +42,19 @@ test "same-day recency keeps intraday file order and honors declared dates" {
     set_dates(mut b,evening,evening)
     assert compare(a,b) == .Equal
 }
+
+test "a noon observation is after the midnight cutoff unless creation is dated" {
+    let raw = rotefabrik.notes.parse("Journal.md", "Body",false)?
+    let noon = std.time.parse_rfc3339("2026-01-05T12:00:00Z")?
+    let n = raw[0].clone()
+    set_dates(mut n,noon,noon)
+    assert n.created == "2026-01-05" && n.created_us == 43200000000
+    n = raw[0].clone()
+    n.created = "2026-01-05"
+    set_dates(mut n,noon,noon)
+    assert n.created_us == 0
+    n = raw[0].clone()
+    n.modified = "2026-01-05T09:00:00+01:00"
+    set_dates(mut n,noon,noon)
+    assert n.created_us == 28800000000
+}
