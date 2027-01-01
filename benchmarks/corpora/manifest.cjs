@@ -5,7 +5,7 @@ const {createHash}=require('node:crypto')
 const sha=data=>createHash('sha256').update(data).digest('hex')
 const ascii=s=>s.replace(/[^\x00-\x7e]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))
 const json=s=>JSON.parse(fs.readFileSync(s,'utf8'))
-function check(profile,stream,reference,expected) {
+function check(profile,stream,reference,expected,exportDir) {
   const entries=fs.readFileSync(stream,'utf8').trimEnd().split('\n').map(s=>JSON.parse(s))
   const mara=profile==='mara',n={smoke:128,standard:1000,large:10000}[profile]
   assert(mara||n)
@@ -56,6 +56,24 @@ function check(profile,stream,reference,expected) {
   }
   const digest=sha(ascii(JSON.stringify(manifest,null,2))+'\n')
   assert.equal(digest,expected,profile+' manifest '+digest+' differs from upstream '+expected)
+  if(exportDir){
+    assert(!mara)
+    fs.mkdirSync(exportDir)
+    const objects=path.join(exportDir,'objects')
+    fs.mkdirSync(objects)
+    fs.writeFileSync(path.join(exportDir,'manifest.json'),ascii(JSON.stringify(manifest,null,2))+'\n')
+    const seen=new Set()
+    for(const step of entries) for(const body of Object.values(step.changed)){
+      const key=sha(body)
+      if(!seen.has(key))fs.writeFileSync(path.join(objects,key+'.md'),body,{flag:'wx'})
+      seen.add(key)
+    }
+  }
   return entries
 }
 module.exports=check
+if(require.main===module){
+  const [profile,stream,inventory,output]=process.argv.slice(2)
+  assert(output)
+  check(profile,stream,null,json(inventory).manifest_sha256,output)
+}
