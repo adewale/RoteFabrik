@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -eu
+export TZ=UTC
+cd "$(dirname "$0")/.."
+rf=${1:-$PWD/build/rf}
+: "${RF_MODEL:?Set RF_MODEL to all-MiniLM-L6-v2}"
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+v="$d/input"
+tools/stage-sample density "$v"
+"$rf" init "$v" --json
+"$rf" nearest "$v" --date 2024-01-31 --note Hub.md --count 3 > "$d/hits"
+jq -e 'length==3 and .[0].score>=.[1].score and .[1].score>=.[2].score and all(.[]; .path!="Hub.md")' "$d/hits"
+printf '%s\n' 'session: {default_suggestions: 3}' > "$v/_rotefabrik/config.yaml"
+"$rf" invoke "$v" --date 2024-01-31 --json > "$d/three"
+jq -e 'length==3' "$d/three"
+"$rf" invoke "$v" --date 2024-01-31 --count 2 --json > "$d/two"
+jq -e 'length==2' "$d/two"
+"$rf" invoke "$v" --date 2024-01-31 --full --write --json > "$d/full"
+"$rf" session "$v" --date 2024-01-31 --json > "$d/replayed"
+cmp "$d/full" "$d/replayed"
+jq -e 'length > 5' "$d/full"
+"$rf" invoke "$v" --date 2024-02-01 --explain > "$d/summary"
+cat "$d/summary"
+jq -e '.novelty < .quality and .selected <= 3' "$d/summary"
+"$rf" invoke "$v" --date 2024-02-01 --json --full > "$d/later"
+jq -e --slurpfile j "$d/full" 'all(.[]; .text as $t | all($j[0][]; .text != $t))' "$d/later"
+echo 'Verified nearest, YAML count, count override, full journal replay and next-day history filtering.'
+(cd fixtures/history; sha256sum --check --quiet SHA256SUMS)
+compare() {
+    jq -r '.[] | "## " + .geist_id, .text, "_Notes: " + (.notes|map("[[" + . + "]]")|join(", ")) + "_"' "$1" > "$d/actual"
+    diff -u "fixtures/history/$2.rows" "$d/actual"
+}
+compare "$d/full" 2024-01-31
+compare "$d/later" 2024-02-01
+echo 'Matched all 31 ordered suggestions across the two full sessions.'

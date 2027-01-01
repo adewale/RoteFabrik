@@ -74,3 +74,8 @@ upstream project's test suite imports its own implementation and is not part
 of this denominator. A compare failure is a release blocker even when one
 extra prompt leaves the final count unchanged. The Mara linkage-tie regression
 shows why ordered early stages need separate checks.
+
+Use `RF_MODEL=/path/to/all-MiniLM-L6-v2 tools/check-session` for the
+[two-day replay](../fixtures/history/README.md). It checks nearest search,
+YAML count, CLI count precedence, a full write, session replay and the next
+day's novelty window against 31 independently recorded suggestions.

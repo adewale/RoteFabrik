@@ -68,6 +68,7 @@ The developer scripts use shell, awk, jq, GNU core utilities and [EveryState 0.4
 tools/check
 tools/build
 tools/check-compat
+tools/check-session
 tools/check-encoder "$RF_MODEL"
 tools/check-search "$RF_MODEL"
 tools/check-clusters "$RF_MODEL"
