@@ -42,10 +42,9 @@ protocol mismatches, invalid counts, duplicate ranks and disabled admission.
 | `hubs_1` | Word and backlink counts | At most five distinct positions in the supplied array. |
 
 The metadata peer succeeded with 4,194,304 serialized request bytes. At
-4,194,305 the CLI rejected the request before dispatch and returned a generic Tracery failure. Both
+4,194,305 the original CLI returned a generic Tracery failure. The revised CLI rejects the request before dispatch and reports the serialized byte count and limit. Both
 in-process processing and the counts-only query still worked. A large vault
-can cross this limit with fewer than 4 MiB of unescaped prose. Report the
-serialized size and limit in the CLI diagnostic.
+can cross this limit with fewer than 4 MiB of unescaped prose.
 A chunked protocol would have to preserve ordering and atomic admission.
 
 These are replaceable roles. The CLI rejected an unknown geist ID and a

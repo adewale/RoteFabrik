@@ -1,0 +1,38 @@
+# Replaying the upstream corpora
+
+Use a clean [GeistFabrik checkout at ca5ffd26](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae), materialized [model files](../../docs/weights.md), the [Blood toolchain](../../README.md#build), Node 24, Bash, Git and xz. Give the runner a new path with several GiB free. The Linux runner writes disposable vaults and diagnostics there. It never executes the reference program or modifies its checkout.
+
+```sh
+export RF_MODEL=/absolute/path/to/all-MiniLM-L6-v2
+export BLOOD_OFFLINE=1 TZ=UTC
+tools/build
+blood build --release --frozen rotefabrik.corpus.main -o build/probe
+benchmarks/corpora/replay /absolute/path/to/geist_fabrik "$PWD/build" /tmp/rf-upstream-run
+```
+
+[Blood](main.blood) generates the changes. The [manifest check](manifest.cjs) reconstructs the file hashes, order, dates, stable controls, deletions and revisions for each upstream inventory. It verifies the **whole** manifest even when only a prefix has recorded answers. The [runner](replay.cjs) applies changes to one vault per profile, stamps changed files at noon UTC, invokes the real compiled program and compares every ordered `(geist_id, text, notes)` tuple. Inspect each profile's `summary.json`, its day count and any per-day failure files. A mismatch or aborted run fails the command. A partial summary alone cannot certify a profile.
+
+| Profile | Source | Procedure | Expected comparisons |
+| --- | --- | --- | ---: |
+| smoke | 128 initial notes, 32 weeks | Two word histories plus 12 temporal and similarity geists | 448 |
+| standard | 1,000 initial notes, 32 weeks | Same, with live MiniLM inference | 448 |
+| large-prefix | 10,000 initial notes, first two weeks | Same, up to bigrams | 28 |
+| large | 10,000 initial notes, 32 weeks | Two word histories up to trigrams, lexical only | 64 |
+| dated_cohorts | 24 Mara months | CLI raw, full, selected with write, saved replay | 96 |
+| observed_additions | Same months, independent vault | Same sequence in the second history mode | 96 |
+
+The temporal [probe](../../corpus_probe.blood) calls production routines with one random stream and one observation per date. Mara replays the configuration order from the archive across all 45 geists. The upstream CLI captured the stages together. RoteFabrik exposes them through separate deterministic calls and checks the saved rows against the write response. These tests compare user-visible rows, journal presence and continuity. They do not establish equality of private evidence keys, ranking scores, execution time or individual journal bytes. A row count includes repeated projections of the same suggestion. Keep it separate from a count of independent generator calls.
+
+The archive lives in the pinned checkout. The [lifecycle reports](https://github.com/adewale/geist_fabrik/tree/ca5ffd26/benchmarks/results/word_burst_lifecycle_repairs) identify measured production files at `c624c2e` by hash even though their Git HEAD says `b8e0ddb`. The 32-week large lexical answers come from the separate `word_burst_bidirectional_large.json.xz` archive. It has no manifest digest of its own. We verify the generated files against the lifecycle inventory for that profile and check the dates and settings against the lexical capture. Keep these historical comparisons separate from live measurements of the pinned CLI.
+
+## Independent 10,000-file stress input
+
+The real corpus is a separate workload. Extract only the Markdown note directory from [40c11a4](https://github.com/Zettelkasten-Method/10000-markdown-files/tree/40c11a4bb9b96dbcf1cd3c109d32f50dbc8b61a2). Keep the repository README outside the vault. For a locally downloaded tarball, use GNU tar and a new directory.
+
+```sh
+mkdir stress
+tar xzf "$ARCHIVE" --strip-components=2 -C stress --wildcards '*/10000 markdown files/*.md'
+node benchmarks/corpora/verify.cjs stress "$GF_CHECKOUT/benchmarks/results/word_burst_large_corpus_verified.json"
+```
+
+Expect 10,000 files, 46,635,807 bytes and inventory SHA-256 `d361aa39ae4c4db4bad9adc96bb22be50db77d21fec36543bf149b6bf6c8235a`. Freeze inputs and run each engine on its own copy. Close the writer before taking a consistent database copy for analysis.

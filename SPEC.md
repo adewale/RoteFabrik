@@ -39,7 +39,7 @@ Apply these checks before the final sample.
 3. **Novelty.** Compare against saved texts from the preceding 60 days, excluding the session day. Suppress exact repeats and cosine matches at or above 0.85. [Burst evidence](docs/burst.md) has a separate durable identity check.
 4. **Diversity.** Apply the 0.85 similarity threshold greedily against suggestions already retained for this session.
 
-The CLI requires `--model DIR` or `RF_MODEL` for nearest-neighbour search, filtered sessions and semantic geists even in raw mode. A raw graph-only density preview needs no model. Verify the local [MiniLM files](docs/weights.md) when loading them. Cache semantic components by content and encoder identity. Refresh the three calendar components for each day. [Search](docs/search.md) scores the 384 semantic components in memory.
+The CLI requires `--model DIR` or `RF_MODEL` for nearest-neighbour search, filtered sessions and semantic geists even in raw mode. A raw graph-only density preview can run without a model. Supplying one also publishes session vectors for temporal history. Verify the local [MiniLM files](docs/weights.md) when loading them. Cache semantic components by content and encoder identity. Refresh the three calendar components for each day. [Search](docs/search.md) scores the 384 semantic components in memory.
 
 ## Persistence and recovery
 

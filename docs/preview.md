@@ -53,3 +53,10 @@ The optional [import](import.md) supplies novelty and evidence history.
 `session` and `diff` operate on journals written by RoteFabrik. The latter
 reports kept, added and removed suggestions with multiplicity. It is not a
 file diff of the two vault trees.
+
+## Edge cases in the comparison
+
+- Supplying a model refreshes session vectors even for a raw graph-only preview. Omit both the flag and the environment variable for a lightweight, model-free graph run. This omits an observation from future temporal queries. An unknown or excluded nearest-note target is refused before publishing or pruning vectors.
+- A citation in the structured list must resolve. A quotation can contain unresolved links in prose. When you configure excluded paths, filtered previews also reject quoted links that cannot be resolved safely. This extra precaution can remove a suggestion that GeistFabrik would show. Raw mode bypasses these checks.
+- A linked geist returning an invalid reply, including over 100 references in one suggestion, is reported on standard error. The other geists can still produce output. Check diagnostics as well as the exit status.
+- Moving a journal file leaves its saved session in the database. Use `--force` only if you mean to replace that day. A missing file alone does not authorize replacement.

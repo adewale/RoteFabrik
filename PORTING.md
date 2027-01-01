@@ -115,6 +115,6 @@ Use three checks for a historical replay.
 
 1. **Inputs.** Verify every snapshot, including deletions and timestamps. Our four matching manifest hashes established that the generator reproduced the upstream inputs.
 2. **Procedure.** Check the reference revision, flags, policy, execution order, seed, filters and history separately. Two captures of the same files can use different maximum phrase lengths. A two-week sample cannot stand in for a 32-week run.
-3. **Results.** Compare per-step outcomes and the state they leave. Both programs abstained on one 10,000-file query. A comparison of stored term frequencies still found differences in how they read image references. Keep a small example for every difference.
+3. **Results.** Compare per-step outcomes and the state they leave. Both programs abstained on one 10,000-file query. Image references and formatting tags accounted for 37,616 differing frequencies. After the parser repair, all 10,141,507 path-and-term counts matched. Keep a small example for every difference.
 
 Give the comparison tool its own tests. Change a citation, swap two rows, omit one day and alter an input byte. Each should invalidate the corresponding claim. Publish a count with its unit and denominator so readers can distinguish documents, generator calls, rows and saved sessions.
