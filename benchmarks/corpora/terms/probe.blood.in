@@ -1,0 +1,17 @@
+namespace rotefabrik.lexical
+
+// Same extractor and policy as observation, without persistence or embeddings.
+pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() != 1 { fail std.Malformed { at: 0 } }
+        let entries = std.sys.Fs.read_text("paths.jsonl")?
+        for line in entries.lines() {
+            let name = std.json.decode<str>(line)?
+            let text = std.sys.Fs.read_text(std.path.join(args[0],name))?
+            let counts = terms(text,Policy {})
+            std.sys.Stdio.write_out("${std.json.encode(counts)}\n")?
+        }
+        0
+    }
+}

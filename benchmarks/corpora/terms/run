@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Usage: run NOTES DETACHED_GF_DB NEW_DIR [DETACHED_RF_DB]
+set -euo pipefail
+umask 077
+[[ $# == 3 || $# == 4 ]] || { head -2 "$0" >&2; exit 2; }
+here=$(cd "$(dirname "$0")" && pwd)
+source_notes=$(realpath "$1")
+gf=$(realpath "$2")
+if [[ $# == 4 ]]; then rf=$(realpath "$4"); fi
+mkdir "$3"
+cd "$3"
+node "$here/check.cjs" prepare "$source_notes" "$gf" "${rf:-}"
+if [[ $# == 4 ]]; then
+    node "$here/check.cjs" stored | tee comparison.json
+else
+    "$here/build" .
+    ./extract "$source_notes" | node "$here/check.cjs" stream | tee comparison.json
+fi
