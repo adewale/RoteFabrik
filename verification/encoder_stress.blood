@@ -1,0 +1,43 @@
+namespace rotefabrik.encoder_stress
+
+// Optional native stress check. Keep one task pool and one set of weights
+// alive across repeated batches of mixed-length inputs.
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs }
+    fails { std.sys.IoError, std.NotFound, std.Malformed, std.json.Bad, rotefabrik.minilm.InvalidWeights,
+            rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding } {
+    let args = std.os.args()
+    if args.len() != 1 {
+        std.sys.Stdio.eprintln("usage: encoder_stress /path/to/all-MiniLM-L6-v2")
+        return 2
+    }
+    let dir = args[0]
+    let w = rotefabrik.minilm.load_weights("$dir/model.safetensors")?
+    let tok = rotefabrik.wordpiece.load_tokenizer("$dir/tokenizer.json")?
+    let texts: Vec<str> = ["", "quiet", "ideas in a garden", "one", "two", "[PAD]", "one", "café", "fin"]
+    let single = rotefabrik.encoder.encode_batch(w, tok, texts)?
+    provide { std.tasks.PoolTasks } {
+        for round in 0..24u64 {
+            let parallel = rotefabrik.encoder.encode_batch_parallel(w, tok, texts)?
+            if single.len() != texts.len() || parallel.len() != texts.len() {
+                std.sys.Stdio.eprintln("wrong row count in round $round")
+                return 1
+            }
+            for i in 0..texts.len() {
+                if single[i].len() != rotefabrik.minilm.WIDTH || parallel[i].len() != rotefabrik.minilm.WIDTH {
+                    std.sys.Stdio.eprintln("wrong embedding width in round $round row $i")
+                    return 1
+                }
+                for j in 0..single[i].len() {
+                    let expected = single[i][j]
+                    if !std.f32.is_finite(expected) || std.f32.to_bits(expected) != std.f32.to_bits(parallel[i][j]) {
+                        std.sys.Stdio.eprintln("invalid or unequal embedding in round $round row $i component $j")
+                        return 1
+                    }
+                }
+            }
+            let peak = std.perf.peak_rss_bytes() ?? 0
+            std.sys.Stdio.write_out("round=$round peak_rss_bytes=$peak\n")?
+        }
+        0
+    }
+}

@@ -30,6 +30,15 @@ tools/check-readme
 
 Use the [live comparison guide](../benchmarks/qualification/README.md) to test both programs on identical inputs. A successful replay of saved answers establishes no new performance measurement.
 
+## Check encoder stability
+
+With `RF_MODEL` set, compare against the saved embeddings, then reuse one worker pool for 24 passes over nine inputs. The second check compares each parallel result bit for bit with the serial encoder. It reports peak memory for observation only.
+
+```sh
+tools/check-encoder "$RF_MODEL"
+blood run --release rotefabrik.encoder_stress.main -- "$RF_MODEL"
+```
+
 ## Where tests live
 
 - Put unit tests and generated properties in a sibling `*_tests.blood` file in [src](../src/) or [storage/src](../storage/src/). Keep the same namespace. See [the configuration parser](../src/config/config_parse.blood) and [its tests](../src/config/config_tests.blood).
