@@ -104,6 +104,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-303 | done | coordinator | RF-302 | Document replaceable dependencies, migration tests and 0.0.1 distribution evidence. |
 | RF-304 | done | coordinator | RF-303 | Turn dependency, upgrade and release evidence into reusable guidance for agent-assisted ports. |
 | RF-305 | done | coordinator | RF-304 | Recover the omitted parallel encoder check and verify that all integration branches are included. |
+| RF-306 | active | coordinator | RF-305 | Explain programmable muses, sampling and reader choice in the README using the original talk. |
 
 ## Release evidence
 
