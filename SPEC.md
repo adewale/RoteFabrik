@@ -29,7 +29,15 @@ The compatibility target is [GeistFabrik at ca5ffd26](https://github.com/adewale
 2. [Synchronize](docs/sync.md) physical Markdown files and virtual dated entries. Fingerprints account for source and parser settings. Preserve ordered wikilinks, backlinks and tags. Exclude templates, journal entries, configured prefixes and backing sources of virtual entries from eligible candidates. Exclusions do not remove sensitive text from managed storage.
 3. Pin the date with `--date YYYY-MM-DD` for replay. Match note bytes, paths, file times, directory discovery order, clock inputs, settings, model and prior history. The same seed alone cannot reproduce a session if those inputs differ.
 4. Run the selected geists in request order against a shared random stream seeded from the date as `YYYYMMDD`. Group output in configured or registry order, retaining the last group for a repeated ID. Use a separately date-seeded stream for final sampling.
-5. With default filters, reject out-of-scope or ambiguous references, then apply quality checks, novelty and diversity in order. Check IDs, evidence, trimmed length (10–2,000 characters) and exact duplicates. Compare against saved texts from the preceding 60 days, excluding the session day. Suppress exact repeats and cosine matches at or above 0.85. Apply the same similarity threshold greedily against already retained suggestions. [Burst evidence](docs/burst.md) has a separate durable identity check.
+
+### Default filters
+
+Apply these checks before the final sample.
+
+1. **Boundary.** Reject a suggestion if a cited label matches no known note or any excluded note. Multiple matches are allowed when all are visible.
+2. **Quality.** Check IDs, evidence, trimmed length (10–2,000 characters) and exact duplicates.
+3. **Novelty.** Compare against saved texts from the preceding 60 days, excluding the session day. Suppress exact repeats and cosine matches at or above 0.85. [Burst evidence](docs/burst.md) has a separate durable identity check.
+4. **Diversity.** Apply the 0.85 similarity threshold greedily against suggestions already retained for this session.
 
 The CLI requires `--model DIR` or `RF_MODEL` for nearest-neighbour search, filtered sessions and semantic geists even in raw mode. A raw graph-only density preview needs no model. Verify the local [MiniLM files](docs/weights.md) when loading them. Cache semantic components by content and encoder identity. Refresh the three calendar components for each day. [Search](docs/search.md) scores the 384 semantic components in memory.
 
