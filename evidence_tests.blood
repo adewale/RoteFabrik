@@ -1,0 +1,43 @@
+namespace rotefabrik.journal
+
+@tag("native")
+test "evidence obeys the journal generation, replay cutoff and replacement rules" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/v")?
+        let dir = "/v/_rotefabrik"
+        assert keys(dir,"2025-01-01")?.is_empty()
+        let _ = write("/v","2024-01-01","old","[]",false,["first"])?
+        let _ = write("/v","2024-01-02","fresh","[]",false,["second","third"])?
+        let first: Vec<str> = ["first"]
+        let all: Vec<str> = ["second","third","first"]
+        assert keys(dir,"2024-01-01")?.is_empty()
+        assert keys(dir,"2024-01-02")? == first
+        assert keys(dir,"2025-01-01")? == all
+        let _ = write("/v","2024-01-02","revised","[]",true)?
+        assert keys(dir,"2025-01-01")? == first
+        let store = storage.Store.open(dir)?
+        defer storage.Store.close(move store)
+        let .Some(stale) = store.journal("2024-01-02")? else { fail Error.Conflict }
+        assert (try store.commit_journal("2024-01-02",stale,["late"])) is .Err(.Busy)
+        assert store.prior_keys("2025-01-01")? == first
+    }
+}
+
+@tag("native")
+test "journal interruption either preserves prior evidence or exposes the committed replacement" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/v")?
+        let dir = "/v/_rotefabrik"
+        let day = "2024-01-01"
+        let _ = write("/v",day,"first","[]",false,["before"])?
+        for stage in ["prepared","installed","committed"] {
+            let interrupted: Option<str> = try publish("/v",day,"next","[]",true,|at: str| {
+                if at == stage { fail std.sys.io(.TimedOut,dir) }
+            },["after"])
+            assert interrupted.is_none()
+            recover("/v",day)?
+            let expected: Vec<str> = if stage == "committed" { ["after"] } else { ["before"] }
+            assert keys(dir,"2024-01-02")? == expected
+        }
+    }
+}

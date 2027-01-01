@@ -1,0 +1,13 @@
+namespace rotefabrik.journal
+
+/// Read only native journal evidence. Callers merge any imported keys before
+/// invoking an evidence-aware geist. The day is an ISO replay cutoff.
+pub fn keys(directory: str, day: str) -> Vec<str> needs { std.sys.Fs }
+    fails { std.sys.IoError, bsqlite.Error } {
+    let .Ok(parsed) = try std.time.parse_date(day) else { fail bsqlite.Error.Usage }
+    if day != std.time.format_date(parsed) || parsed.year < 1 { fail bsqlite.Error.Usage }
+    if !std.sys.Fs.exists("$directory/rote.db")? { return [] }
+    let store = storage.Store.open(directory)?
+    defer storage.Store.close(move store)
+    store.prior_keys(day)?
+}

@@ -18,7 +18,7 @@ pub fn Store.journal(mut store: Store, date: str)
 }
 
 /// Commit the next generation only. A stale editor cannot skip or rewind a day.
-pub fn Store.commit_journal(mut store: Store, date: str, next: Session)
+pub fn Store.commit_journal(mut store: Store, date: str, next: Session, keys: Vec<str> = [])
     needs { std.sys.Fs } fails { bsqlite.Error } {
     if next.generation < 1 { fail bsqlite.Error.Usage }
     let _ = store.db.transaction_immediate(|mut tx: bsqlite.Database| {
@@ -28,6 +28,11 @@ pub fn Store.commit_journal(mut store: Store, date: str, next: Session)
                 generation INTEGER NOT NULL CHECK(generation > 0),
                 digest TEXT NOT NULL,
                 suggestions_json TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS journal_evidence(
+                day TEXT NOT NULL, generation INTEGER NOT NULL CHECK(generation > 0),
+                position INTEGER NOT NULL, evidence_key TEXT NOT NULL,
+                PRIMARY KEY(day,position)
             )
         """)?
         let rows = tx.query_params("SELECT generation FROM journals WHERE day=?",
@@ -38,5 +43,15 @@ pub fn Store.commit_journal(mut store: Store, date: str, next: Session)
             bsqlite.OwnedVal.text(date), .Int(next.generation),
             bsqlite.OwnedVal.text(next.digest), bsqlite.OwnedVal.text(next.suggestions_json)
         ])?
+        // A force rewrite can remove all evidence, including when an older
+        // caller omits the optional keys. All mutations belong to this CAS.
+        let _ = tx.exec_params("DELETE FROM journal_evidence WHERE day=?", [bsqlite.OwnedVal.text(date)])?
+        for i in 0..keys.len() {
+            if keys[i].is_empty() { continue }
+            let _ = tx.exec_params("INSERT INTO journal_evidence VALUES(?,?,?,?)", [
+                bsqlite.OwnedVal.text(date), .Int(next.generation),
+                .Int(i.to_i64()), bsqlite.OwnedVal.text(keys[i])
+            ])?
+        }
     })?
 }
