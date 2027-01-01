@@ -153,3 +153,5 @@ RF-206 in review at bcf29c6. Inspected metadata ordering, per-geist samples and 
 RF-150 verification on 09642c1. Release preview, writes, recovery and extensions passed. Combined VM 79 of 79. Native 101 plus the single cut sweep rerun 1 of 1 after raising process test timeouts under build contention. Recheck all at integration.
 
 RF-190 claimed by coordinator from 09642c1 on rf/190-filter. Own cli*, pipeline*, tools/check-pipeline, tools/build, tools/check-preview, calendar discovery.. Check in at first green example or 30 minutes.
+
+RF-221 claimed by storage from dbe785c on rf/221-import. Own import*.blood, tools/check-import, fixtures/import, docs/import.md. Check in at first green example or 30 minutes.
