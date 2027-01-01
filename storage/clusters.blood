@@ -57,11 +57,14 @@ priv fn epoch_id(values: Map<str, Vec<u8>>) -> str fails { bsqlite.Error } {
 // Retain only the last evaluated layout. The plan records numeric IDs
 // separately from the user-facing labels because label text need not be
 // unique. Hash both the layout and the materialized per-path projection.
-priv fn plan_digest(day: str, policy: str, digest: str, key: str,
+priv struct PlanKey { day: str, policy: str, epoch: str, source: str }
+
+priv fn plan_digest(identity: PlanKey,
     layout: str, assignments: Map<str, str>) -> str fails { bsqlite.Error } {
     let paths = assignments.keys_view().to_vec()
     paths.sort()
-    let parts: Vec<str> = [day.clone(), policy.clone(), digest.clone(), key.clone(), layout.clone()]
+    let parts: Vec<str> = [identity.day.clone(), identity.policy.clone(),
+        identity.epoch.clone(), identity.source.clone(), layout.clone()]
     for path in paths {
         let .Some(label) = assignments.get_view(path) else { fail bsqlite.Error.Corrupt }
         parts.push(path.clone())
@@ -94,7 +97,8 @@ pub fn Store.cluster_plan(mut store: Store, day: str, policy: str, key: str,
             if field(entry.vals[2])? != policy || field(entry.vals[3])? != digest { return "" }
             let _ = assignments.insert(field(entry.vals[0])?, field(entry.vals[1])?)
         }
-        if checksum != plan_digest(day, policy, digest, key, layout, assignments)? { return "" }
+        let identity = PlanKey { day: day.clone(), policy: policy.clone(), epoch: digest.clone(), source: key.clone() }
+        if checksum != plan_digest(identity, layout, assignments)? { return "" }
         layout
     })?
 }
@@ -134,7 +138,8 @@ pub fn Store.publish_clusters(mut store: Store, day: str, policy: str,
         """)?
         let _ = tx.exec("DELETE FROM cluster_plan")?
         if !key.is_empty() && !layout.is_empty() && !expected.is_empty() {
-            let checksum = plan_digest(day, policy, digest, key, layout, assignments)?
+            let identity = PlanKey { day: day.clone(), policy: policy.clone(), epoch: digest.clone(), source: key.clone() }
+            let checksum = plan_digest(identity, layout, assignments)?
             let _ = tx.exec_params("INSERT INTO cluster_plan VALUES (1,?,?,?,?,?,?,?)", [
                 bsqlite.OwnedVal.text(day), bsqlite.OwnedVal.text(expected.keys_view()[0]),
                 bsqlite.OwnedVal.text(policy), bsqlite.OwnedVal.text(digest),

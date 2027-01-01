@@ -5,7 +5,7 @@ namespace rotefabrik.clusters
 pub fn keybert(notes: Vec<rotefabrik.notes.Note>, vectors: Vec<Vec<f32>>, model: str,
     minimum: u64 = 5, count: u64 = 4) -> Vec<Cluster>
     needs { std.tasks.Tasks, std.sys.Fs }
-    fails { Invalid, std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound,
+    fails { Invalid, std.sys.IoError, std.json.Bad, std.NotFound,
             rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer,
             rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector } {
     let result = groups(notes, vectors, minimum, count)?
@@ -28,10 +28,10 @@ pub fn keybert(notes: Vec<rotefabrik.notes.Note>, vectors: Vec<Vec<f32>>, model:
     if !names.is_empty() {
         let w = rotefabrik.minilm.load_weights(std.path.join(model, "model.safetensors"))?
         let tok = rotefabrik.wordpiece.load_tokenizer(std.path.join(model, "tokenizer.json"))?
-        let vectors = rotefabrik.encoder.encode_batch_parallel(w, tok, names)?
-        let start = vectors.len()
-        for group in result { vectors.push(group.centroid.clone()) }
-        let index = rotefabrik.semantic.prepare(vectors)?
+        let phrases = rotefabrik.encoder.encode_batch_parallel(w, tok, names)?
+        let start = phrases.len()
+        for group in result { phrases.push(group.centroid.clone()) }
+        let index = rotefabrik.semantic.prepare(phrases)?
         for i in 0..pools.len() {
             for item in mut pools[i] { item.score = index.score(start + i, slots.get(item.text)?)? }
         }

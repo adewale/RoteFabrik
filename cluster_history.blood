@@ -133,7 +133,7 @@ priv fn restore_layout(raw: str, rows: Vec<Vec<f32>>) -> Vec<Cluster>
 pub fn classify(directory: str, model: str, notes: Vec<rotefabrik.notes.Note>,
     vectors: Vec<Vec<f32>>, allowed: Vec<u64>, date: std.time.Date, config: Settings)
     -> Vec<Cluster> needs { std.tasks.Tasks, std.sys.Fs }
-    fails { Invalid, bsqlite.Error, std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound,
+    fails { Invalid, bsqlite.Error, std.sys.IoError, std.json.Bad, std.NotFound,
             rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer,
             rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector } {
     if notes.len() != vectors.len() { fail .Population }

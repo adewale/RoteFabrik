@@ -3,7 +3,7 @@ namespace rotefabrik.cluster_probe
 @derive(std.Json)
 struct Expected { path: str, keybert: str, tfidf: str }
 
-fn decode(bytes: [u8], i: u64) -> Vec<f32> fails { rotefabrik.semantic.InvalidVector } {
+priv fn decode(bytes: [u8], i: u64) -> Vec<f32> fails { rotefabrik.semantic.InvalidVector } {
     rotefabrik.semantic.unpack(bytes[1548*i..1548*(i+1)])?
 }
 
