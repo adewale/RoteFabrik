@@ -1,6 +1,6 @@
 # Standalone RF/1 test peer
 
-From the RoteFabrik root, after [building the CLI](../../README.md#build), run the following with Blood 0.0.29, Bash, jq and GNU coreutils. No model or network connection is needed.
+From the RoteFabrik root, after [building the CLI](../../README.md#build), run the following with Blood 0.0.30, Bash, jq and GNU coreutils. No model or network connection is needed.
 
 ```sh
 benchmarks/portability/check-peer

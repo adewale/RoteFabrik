@@ -12,7 +12,7 @@ A small vault that reproduces a surprising result is a useful contribution. [Ope
 | Similarity and language | [Encoder](../src/encoder/), [search](../src/search/), [clusters](../src/clusters/) and [terms](../src/lexical/) |
 | Journals, history and the database | [History](../src/history/) and [storage](../storage/src/) |
 
-The application and compiled plugins use Blood. The root package discovers sources recursively. Storage has its own package. Keep tests beside their subjects, as in [Siren](https://github.com/adewale/siren/tree/main/src) and Blood’s [Easy Racer example](https://github.com/anomalyco/blood/tree/v0.0.29/examples/easyracer/src).
+The application and compiled plugins use Blood. The root package discovers sources recursively. Storage has its own package. Keep tests beside their subjects, as in [Siren](https://github.com/adewale/siren/tree/main/src) and Blood’s [Easy Racer example](https://github.com/anomalyco/blood/tree/v0.0.30/examples/easyracer/src).
 
 ## Send a change
 

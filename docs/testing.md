@@ -24,7 +24,7 @@ These first two cases are source-derived. Recorded cross-engine runs now include
 
 ## Reproduce and shrink
 
-Use the [Blood 0.0.29 testing guide](https://github.com/anomalyco/blood/blob/v0.0.29/docs/guide/testing.md). Run both fixed and seeded lanes. A seed sweep skips fixed tests.
+Use the [Blood 0.0.30 testing guide](https://github.com/anomalyco/blood/blob/v0.0.30/docs/guide/testing.md). Run both fixed and seeded lanes. A seed sweep skips fixed tests.
 
 ```sh
 blood test --engine vm --skip-tag native

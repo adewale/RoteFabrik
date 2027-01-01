@@ -118,7 +118,7 @@ Blood checks CPU and OS support at runtime. If the check fails, the
 encoder uses the portable path. Short sequences, single inputs and
 phrase labels also keep the portable path.
 
-These commands use Blood 0.0.29 and Clang 19 on Linux x86-64. Run them
+These commands use Blood 0.0.30 and Clang 19 on Linux x86-64. Run them
 from the repository root on a machine with OS-enabled AVX-512F, BW, CD,
 DQ and VL. The ordinary build provides the grammars and peers. Disabling
 object caching during verification avoids reusing earlier builds.
@@ -150,7 +150,7 @@ of Blood's LLVM output. It assigns a v4 CPU attribute to `wide_project`
 and `wide_fma`, prevents inlining into the v3 caller and attaches loop
 hints only to the sixteen-element FMA loop. It preserves Blood's arithmetic
 instructions and floating-point flags. The [IR checks](../tools/avx512.awk)
-depend on Blood 0.0.29's generated names and control flow.
+depend on Blood 0.0.30's generated names and control flow.
 
 Inspect the generated code and time both builds after compiler changes.
 For example, `objdump -d build/rf-avx512 | grep -E 'vfmadd.*zmm'` shows

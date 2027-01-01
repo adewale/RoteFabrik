@@ -21,4 +21,4 @@ Run verification locally with `tools/check` and record results in the task log. 
 
 ## Layout
 
-Keep application code in `src/` and the storage package in `storage/src/`. Follow [Blood’s style guide](https://github.com/anomalyco/blood/blob/v0.0.29/docs/style.md) and put `*_tests.blood` beside its subject. Use `tests/fixtures/` for recorded inputs and outputs. Keep runnable probes in `verification/` and EveryState models in `verification/models/`. Read the [test guide](tests/README.md) before changing verification or moving a file.
+Keep application code in `src/` and the storage package in `storage/src/`. Follow [Blood’s style guide](https://github.com/anomalyco/blood/blob/v0.0.30/docs/style.md) and put `*_tests.blood` beside its subject. Use `tests/fixtures/` for recorded inputs and outputs. Keep runnable probes in `verification/` and EveryState models in `verification/models/`. Read the [test guide](tests/README.md) before changing verification or moving a file.

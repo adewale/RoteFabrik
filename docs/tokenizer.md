@@ -2,7 +2,7 @@
 
 RF-070 uses the [GeistFabrik tokenizer snapshot](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/models/all-MiniLM-L6-v2). Keep the Git LFS data outside this checkout. The [model notice](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/models/all-MiniLM-L6-v2/NOTICE) identifies the Apache 2.0 release and both digests.
 
-From the project root, use a local copy of `tokenizer.json` and Blood 0.0.29.
+From the project root, use a local copy of `tokenizer.json` and Blood 0.0.30.
 
 ```sh
 tools/check-tokenizer /path/to/tokenizer.json

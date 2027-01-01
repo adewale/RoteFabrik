@@ -10,7 +10,7 @@ RoteFabrik is a [Blood](https://blood-lang.org/) port of [GeistFabrik](https://g
 
 ## Build
 
-Install [Blood 0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and Clang 16 or newer. We tested with Clang 19.
+Install [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and Clang 16 or newer. We tested with Clang 19.
 
 ```sh
 git clone https://github.com/adewale/RoteFabrik.git

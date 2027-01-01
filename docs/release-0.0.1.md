@@ -10,7 +10,7 @@
 
 ## Qualify the exact candidate
 
-- [ ] Pin one clean commit. Record `0.0.1` in package metadata and the CLI version output, update release notes, build with Blood 0.0.29 and record the compiler, flags and SHA-256 digests. A source move can change a binary. Check hashes before reusing measurements.
+- [ ] Pin one clean commit. Record `0.0.1` in package metadata and the CLI version output, update release notes, build with Blood 0.0.30 and record the compiler, flags and SHA-256 digests. A source move can change a binary. Check hashes before reusing measurements.
 - [ ] Set `RF_MODEL` and `RF_IMPORT_MARA_DB` to the [verified model](weights.md) and [closed v15 copy](../tests/fixtures/import/README.md). Run [tools/qualify](../tools/qualify), `tools/check-import`, `tools/check-features` and `tools/check-readme` locally. Verify the final release executable after any development builds.
 - [ ] Check [live command parity](../benchmarks/qualification/features/README.md) against the pinned reference, then replay [all six upstream profiles](../benchmarks/corpora/README.md). Require every recorded contract to pass, including saved journals, migrations, plugin recovery, lexical history and numeric tolerances. Keep historical replays separate from fresh comparisons.
 - [ ] Follow the [measurement protocol](../benchmarks/qualification/README.md) on an idle host. Run three pairs per size, including 10,000 notes. Confirm ordered outputs, generator accounting and database comparisons before using the numbers. Check every median against the [release gates](project/PLAN.md#release-checks). Publish the receipts, raw samples, memory and disk costs with the exact builds.

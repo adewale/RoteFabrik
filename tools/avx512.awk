@@ -1,4 +1,4 @@
-# Blood 0.0.29 emits one shared CPU attribute group. Keep it intact and
+# Blood 0.0.29 and 0.0.30 emit one shared CPU attribute group. Keep it intact and
 # attach copies with a different CPU to just the projection and its FMA.
 # Do not change instructions, FP attributes or optimization flags.
 function reject(message) {

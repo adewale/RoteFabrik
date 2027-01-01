@@ -29,7 +29,7 @@ reject() {
     grep -q '^cc-avx512:' "$tmp/error"
 }
 
-# A compact structural fixture for Blood 0.0.29. Its loop block numbers
+# A compact structural fixture for Blood 0.0.29 and 0.0.30. Its loop block numbers
 # differ from the compiler output to check that the latch is discovered.
 cat >"$tmp/other.ll" <<'IR'
 target triple = "x86_64-unknown-linux-gnu"

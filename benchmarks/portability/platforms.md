@@ -24,7 +24,7 @@ benchmarks/portability/check "$PWD/build/rf" "$PWD/build/link_density_analyser"
 
 ## AArch64 GNU/Linux under QEMU
 
-Use Blood 0.0.29, Clang 19, LLD 19 and QEMU user 10.0.13. The test used a Debian 13 x86-64 host with a Debian AArch64 glibc 2.41 sysroot. Obtain the following packages from a checked Debian archive. Extract them to the **same directory outside the checkout** with `dpkg-deb -x FILE "$ARM_SYSROOT"`. No binfmt registration or system-wide installation is needed.
+The recorded run used Blood 0.0.29, Clang 19, LLD 19 and QEMU user 10.0.13. For a new run use the pinned Blood 0.0.30 toolchain and Clang 19. The test used a Debian 13 x86-64 host with a Debian AArch64 glibc 2.41 sysroot. Obtain the following packages from a checked Debian archive. Extract them to the **same directory outside the checkout** with `dpkg-deb -x FILE "$ARM_SYSROOT"`. No binfmt registration or system-wide installation is needed.
 
 - `libc6-arm64-cross` and `libc6-dev-arm64-cross` (2.41-11cross1)
 - `linux-libc-dev-arm64-cross` (6.12.38-1cross1)
@@ -68,7 +68,7 @@ benchmarks/portability/check "$out/rf" "$PWD/build/link_density_analyser"
 
 ## Limits
 
-See the [Blood build targets](https://github.com/anomalyco/blood/blob/v0.0.29/docs/targets.md) for other toolchain arrangements. User-mode emulation uses the Linux host kernel. This exercise establishes a narrow functional result. Native ARM timing, full semantic inference, the full large-vault pipeline on these targets, native ARM plugin execution and other operating systems remain unverified.
+See the [Blood build targets](https://github.com/anomalyco/blood/blob/v0.0.30/docs/targets.md) for other toolchain arrangements. User-mode emulation uses the Linux host kernel. This exercise establishes a narrow functional result. Native ARM timing, full semantic inference, the full large-vault pipeline on these targets, native ARM plugin execution and other operating systems remain unverified.
 
 ## Semantic smoke test
 

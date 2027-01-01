@@ -31,7 +31,7 @@ Keep `RF_MODEL` set in the shell that runs `rf`, or pass `--model DIR`. Once the
 
 ## Smoke test
 
-Run the optional smoke test with Blood 0.0.29.
+Run the optional smoke test with Blood 0.0.30.
 
 ```sh
 tools/check-weights "$RF_MODEL/model.safetensors"

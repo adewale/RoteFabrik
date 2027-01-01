@@ -8,10 +8,10 @@ See [the command comparison](../compatibility.md) for the supported options and 
 
 ## Operating constraints
 
-- Implement the engine, storage, tokenizer, inference, geists, plugin executables and behavioural tests in [Blood](https://github.com/anomalyco/blood/releases/tag/v0.0.29). Keep Python out of RoteFabrik’s build, runtime, tests and fixture generation. Capture reference outputs and measure the original CLI in a separate GeistFabrik environment. Import those outputs as fixed data.
+- Implement the engine, storage, tokenizer, inference, geists, plugin executables and behavioural tests in [Blood](https://github.com/anomalyco/blood/releases/tag/v0.0.30). Keep Python out of RoteFabrik’s build, runtime, tests and fixture generation. Capture reference outputs and measure the original CLI in a separate GeistFabrik environment. Import those outputs as fixed data.
 - Work offline after fetching locked packages and providing any necessary model files. Treat grammars and model weights as data. Do not require a model service or a network request during a session.
 - Run verification locally. Shell scripts orchestrate checks and EveryState checks the models. Do not use GitHub Actions.
-- The verified environment is Linux x86-64, Blood 0.0.29 and Clang 19. Use a trusted local vault and trusted plugin executables. Keep managed state private.
+- The verified environment is Linux x86-64, Blood 0.0.30 and Clang 19. Use a trusted local vault and trusted plugin executables. Keep managed state private.
 
 ## User-visible behaviour
 
