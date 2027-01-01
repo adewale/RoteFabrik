@@ -96,7 +96,7 @@ pub fn history(directory: str, notes: Vec<rotefabrik.notes.Note>, date: std.time
 /// population before publishing labels against the exact stored snapshot.
 pub fn classify(directory: str, model: str, notes: Vec<rotefabrik.notes.Note>,
     vectors: Vec<Vec<f32>>, allowed: Vec<u64>, date: std.time.Date, config: Settings)
-    -> Vec<Cluster> needs { std.sys.Fs }
+    -> Vec<Cluster> needs { std.tasks.Tasks, std.sys.Fs }
     fails { Invalid, bsqlite.Error, std.sys.IoError, std.Malformed, std.json.Bad, std.NotFound,
             rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer,
             rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector } {

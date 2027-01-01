@@ -23,7 +23,7 @@ priv fn valid_ids(payload: str, n: u64) -> bool {
 }
 
 priv fn metadata_words(directory: str, metadata: str, attempt_id: u64,
-    notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph)
+    notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph, timeout: u64, limit: i64)
     -> Vec<u64> needs { std.sys.Fs, std.sys.Process }
     fails { std.sys.IoError, bsqlite.Error, rotefabrik.tracery.Error, std.json.Bad } {
     if metadata.is_empty() {
@@ -42,12 +42,12 @@ priv fn metadata_words(directory: str, metadata: str, attempt_id: u64,
     let payload = std.json.encode(bodies)
     if payload.len() > rotefabrik.plugin.MAX_PAYLOAD { fail rotefabrik.tracery.Error.Limit }
     let reply = rotefabrik.host.run_validated_v1(directory, metadata, "words_1", attempt_id,
-        payload, 5000000000, 3, |data: str| valid_counts(data,n))?
+        payload, timeout, limit, |data: str| valid_counts(data,n))?
     let .Success(text) = reply else { fail rotefabrik.tracery.Error.Contract }
     std.json.decode<Vec<u64>>(text)?
 }
 
-priv fn hub_ids(directory: str, query: str, attempt_id: u64, rows: Vec<Counts>)
+priv fn hub_ids(directory: str, query: str, attempt_id: u64, rows: Vec<Counts>, timeout: u64, limit: i64)
     -> Vec<u64> needs { std.sys.Fs, std.sys.Process }
     fails { std.sys.IoError, bsqlite.Error, rotefabrik.tracery.Error, std.json.Bad } {
     if query.is_empty() { return rotefabrik.hubs_peer.choose(rows) }
@@ -55,7 +55,7 @@ priv fn hub_ids(directory: str, query: str, attempt_id: u64, rows: Vec<Counts>)
     let payload = std.json.encode(rows)
     if payload.len() > rotefabrik.plugin.MAX_PAYLOAD { fail rotefabrik.tracery.Error.Limit }
     let result = rotefabrik.host.run_validated_v1(directory, query, "hubs_1", attempt_id,
-        payload, 5000000000, 3, |data: str| valid_ids(data,n))?
+        payload, timeout, limit, |data: str| valid_ids(data,n))?
     let .Success(data) = result else { fail rotefabrik.tracery.Error.Contract }
     std.json.decode<Vec<u64>>(data)?
 }
@@ -63,17 +63,18 @@ priv fn hub_ids(directory: str, query: str, attempt_id: u64, rows: Vec<Counts>)
 /// Call independently compiled RF/1 extensions on one snapshot. Empty
 /// paths select built-ins. A requested peer never silently falls back.
 pub fn external_pools(directory: str, metadata: str, query: str, attempt_id: u64,
-    notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph)
+    notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
+    timeout: u64 = 5000000000, limit: i64 = 3)
     -> rotefabrik.tracery.Pools needs { std.sys.Fs, std.sys.Process }
     fails { std.sys.IoError, bsqlite.Error, rotefabrik.tracery.Error, std.json.Bad } {
     let pools = rotefabrik.tracery.native_pools(notes, graph)
     if metadata.is_empty() && query.is_empty() { return pools }
-    let words = metadata_words(directory, metadata, attempt_id, notes, graph)?
+    let words = metadata_words(directory, metadata, attempt_id, notes, graph, timeout, limit)?
     let rows: Vec<Counts> = []
     for j in 0..words.len() {
         rows.push(Counts { words: words[j], backlinks: graph.incoming[graph.eligible[j]].len() })
     }
-    let ids = hub_ids(directory, query, attempt_id, rows)?
+    let ids = hub_ids(directory, query, attempt_id, rows, timeout, limit)?
     pools.hubs.clear()
     for i in ids { pools.hubs.push(pools.all[i].clone()) }
     pools

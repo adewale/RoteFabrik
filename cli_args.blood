@@ -6,6 +6,7 @@ struct Options {
     command: str, root: str, date: str = "", ids: Vec<str> = [], plugin: str = "",
     json: bool = false, raw: bool = false, explain: bool = false, excluded: Vec<str> = [],
     write: bool = false, force: bool = false, from_day: str = "", model: str = "",
+    explicit_ids: bool = false, explicit_count: bool = false, source: str = "",
     metadata: str = "", query: str = "", count: u64 = 5, full: bool = false, note: str = ""
 }
 
@@ -19,6 +20,7 @@ Usage
                   [--json | --explain] [--exclude PREFIX]... [--write [--force]]
                   [--plugin PATH] [--metadata-plugin PATH] [--vault-plugin PATH]
   rf nearest VAULT --note PATH [--model DIR] [--date YYYY-MM-DD] [--count N]
+  rf import-history VAULT --source COPIED_DB [--json]
   rf session VAULT --date YYYY-MM-DD [--json]
   rf diff VAULT --from YYYY-MM-DD --date YYYY-MM-DD
 Model files are read from --model or RF_MODEL. Plugins require trusted absolute paths.
@@ -48,7 +50,7 @@ fn options(args: Vec<str>) -> Options fails { Invalid } {
     let invoke = out.command == "invoke"
     let nearest = out.command == "nearest"
     let saved = out.command == "session" || out.command == "diff"
-    if !invoke && !nearest && !saved && out.command != "init" && out.command != "stats" && out.command != "validate" { fail .Usage }
+    if out.command != "import-history" && !invoke && !nearest && !saved && out.command != "init" && out.command != "stats" && out.command != "validate" { fail .Usage }
     let count = false
     let i = 2u64
     while i < args.len() {
@@ -64,7 +66,8 @@ fn options(args: Vec<str>) -> Options fails { Invalid } {
         }
         if i >= args.len() || args[i].is_empty() || args[i].starts_with("-") { fail .Usage }
         let arg = args[i]
-        if !saved && flag == "--exclude" { out.excluded.push(arg.clone()) }
+        if out.command == "import-history" && flag == "--source" && out.source == "" { out.source = arg.clone() }
+        else if !saved && flag == "--exclude" { out.excluded.push(arg.clone()) }
         else if ((invoke || nearest || saved) && flag == "--date" && out.date == "") ||
             (flag == "--from" && out.command == "diff" && out.from_day == "") {
             let .Ok(d) = try std.time.parse_date(arg) else { fail .Date }
@@ -78,6 +81,7 @@ fn options(args: Vec<str>) -> Options fails { Invalid } {
             if n < 1 || n > 1000 { fail .Usage }
             out.count = n
             count = true
+            out.explicit_count = true
         } else if nearest && flag == "--note" && out.note == "" { out.note = arg.clone() }
         else if invoke && flag == "--geist" && out.ids.is_empty() { out.ids.push(arg.clone()) }
         else if invoke && flag == "--geists" && out.ids.is_empty() {
@@ -90,12 +94,14 @@ fn options(args: Vec<str>) -> Options fails { Invalid } {
         } else { fail .Usage }
         i += 1
     }
+    if out.command == "import-history" && out.source == "" { fail .Usage }
     if saved && (out.date == "" || (out.command == "diff" && out.from_day == "")) { fail .Usage }
     if (out.explain && (out.json || out.write)) || (out.force && !out.write) { fail .Usage }
     if nearest && out.note.is_empty() { fail .Usage }
     if (out.raw && out.full) || (count && (out.raw || out.full)) { fail .Usage }
     if invoke {
         let available = registry()
+        out.explicit_ids = !out.ids.is_empty()
         if out.ids.is_empty() { out.ids = available.clone() }
         if out.ids.len() > 100 { fail .Usage }
         for id in out.ids { if !available.contains(id) { fail .Unsupported } }
