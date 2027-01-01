@@ -278,10 +278,13 @@ priv fn attention_exp(x: f32) -> f32 {
 
 // Store the unnormalized weights and return the multiplier for the result
 // of the value projection. Dividing the weights earlier rounds differently.
-priv fn softmax(mut scores: [f32]) -> f32 {
+priv fn softmax(mut scores: [f32], padded: u64 = 0) -> f32 {
     let largest = scores[0]
     for value in scores { if value > largest { largest = value } }
-    let full = scores.len()/16*16
+    // Masked keys add zero, but the padded width decides whether the
+    // final active scores use the vector polynomial or scalar tail.
+    let width = std.num.max(scores.len(), padded)
+    let full = std.num.min(scores.len(), width/16*16)
     let sums = [0.0f32; 16]
     for i in 0..full {
         scores[i] = attention_exp(scores[i] - largest)
@@ -298,7 +301,7 @@ priv fn softmax(mut scores: [f32]) -> f32 {
     1.0f32 / sum
 }
 
-priv fn attention(q: [f32], k: [f32], v: [f32]) -> Vec<f32> {
+priv fn attention(q: [f32], k: [f32], v: [f32], padded: u64 = 0) -> Vec<f32> {
     let n = q.len() / D
     let scores = Vec.filled<f32>(n, 0.0)
     let result = Vec.filled<f32>(n * D, 0.0)
@@ -331,7 +334,7 @@ priv fn attention(q: [f32], k: [f32], v: [f32]) -> Vec<f32> {
                 let values = std.simd.f32x8.to_array(std.simd.f32x8.mul(dot, std.simd.f32x8.splat(scale)))
                 for t in 0..std.num.min(8u64, n-block*8) { scores[block*8+t] = values[t] }
             }
-            let gain = std.simd.f32x8.splat(softmax(mut scores.view_of_mut()))
+            let gain = std.simd.f32x8.splat(softmax(mut scores.view_of_mut(), padded))
             // Share each score across the whole 32-component value head.
             let a = std.simd.f32x8.splat(0.0)
             let b = a
@@ -354,13 +357,13 @@ priv fn attention(q: [f32], k: [f32], v: [f32]) -> Vec<f32> {
     result
 }
 
-priv fn block(w: rotefabrik.minilm.Weights, layer: Layer, i: u64, x: [f32], wide: bool) -> Vec<f32>
+priv fn block(w: rotefabrik.minilm.Weights, layer: Layer, i: u64, x: [f32], wide: bool, padded: u64) -> Vec<f32>
     fails { std.NotFound } {
     let name = "encoder.layer.$i"
     let q = dense(layer.query, x, wide)
     let k = dense(layer.key, x, wide)
     let v = dense(layer.value, x, wide)
-    let context = attention(q, k, v)
+    let context = attention(q, k, v, padded)
     let hidden = dense(layer.attention, context, wide)
     residual(w, "${name}.attention.output", mut hidden.view_of_mut(), x)?
     let ff = dense(layer.intermediate, hidden, wide)
@@ -405,12 +408,60 @@ priv fn pool(x: [f32], n: u64) -> Vec<f32> fails { InvalidEmbedding } {
     pooled
 }
 
-// Only the non-padding prefix participates in attention and mean pooling.
-// Include the two delimiters and any in-text special token such as [PAD].
-priv fn sentence(w: rotefabrik.minilm.Weights, layers: Vec<Layer>, row: rotefabrik.wordpiece.Input, wide: bool) -> Vec<f32>
-    fails { std.NotFound, InvalidEmbedding } {
+// GeistFabrik sends unique cache misses to the CPU encoder in first-seen
+// order. Sentence Transformers sorts by descending character count and
+// pads each eight-text batch to its longest tokenized input.
+priv fn batch_widths(texts: Vec<str>, lengths: [u64]) -> Vec<u64> {
+    let seen: Map<str, u64> = Map.new()
+    let slots: Vec<u64> = []
+    let scores: Vec<f64> = []
+    let tokens: Vec<u64> = []
+    for i in 0..texts.len() {
+        if seen.lookup(texts[i]) is .Some(previous) {
+            slots.push(previous)
+        } else {
+            let slot = scores.len()
+            let _ = seen.insert(texts[i].clone(), slot)
+            slots.push(slot)
+            scores.push(0.0f64 - std.text.char_count(texts[i]).to_f64())
+            tokens.push(lengths[i])
+        }
+    }
+    let order = rotefabrik.numpy_order.ordered_indices(scores)
+    let widths = Vec.filled<u64>(order.len(), 0)
+    for group in 0..(order.len()+7)/8 {
+        let start = group*8
+        let end = std.num.min(start+8, order.len())
+        let width = 0u64
+        for i in start..end { width = std.num.max(width, tokens[order[i]]) }
+        for i in start..end { widths[order[i]] = width }
+    }
+    [widths[slot] for slot in slots]
+}
+
+// Count both delimiters and any in-text special token such as [PAD].
+priv fn attended(row: rotefabrik.wordpiece.Input) -> u64 {
     let n = row.ids.len()
     while n > 0 && row.mask[n - 1] == 0 { n -= 1 }
+    n
+}
+
+priv fn input_rows(tok: rotefabrik.wordpiece.Tokenizer, texts: Vec<str>) -> Vec<rotefabrik.wordpiece.Input> {
+    let rows = tok.batch(texts)
+    if rows.len() <= 8 { return rows }
+    let lengths: Vec<u64> = [attended(row) for row in rows]
+    let widths = batch_widths(texts, lengths)
+    for i in 0..rows.len() {
+        rows[i].ids.truncate(widths[i])
+        rows[i].mask.truncate(widths[i])
+    }
+    rows
+}
+
+// Compute only real token states, retaining the batch width for softmax.
+priv fn sentence(w: rotefabrik.minilm.Weights, layers: Vec<Layer>, row: rotefabrik.wordpiece.Input, wide: bool) -> Vec<f32>
+    fails { std.NotFound, InvalidEmbedding } {
+    let n = attended(row)
     let word = w.tensor("embeddings.word_embeddings.weight")?
     let position = w.tensor("embeddings.position_embeddings.weight")?
     let segment = w.tensor("embeddings.token_type_embeddings.weight")?
@@ -423,7 +474,7 @@ priv fn sentence(w: rotefabrik.minilm.Weights, layers: Vec<Layer>, row: rotefabr
     }
     residual(w, "embeddings", mut x.view_of_mut(), [])?
     for i in 0..rotefabrik.minilm.LAYERS {
-        x = block(w, layers[i], i, x, wide)?
+        x = block(w, layers[i], i, x, wide, row.ids.len())?
     }
     pool(x, n)?
 }
@@ -447,7 +498,7 @@ pub fn encode_batch_parallel(w: rotefabrik.minilm.Weights, tok: rotefabrik.wordp
     let layers = pack_layers(w)?
     let vectors: Vec<Vec<f32>> = []
     let wide = request_wide && std.cpu.has_avx512_v4()
-    let rows = tok.batch(texts)
+    let rows = input_rows(tok, texts)
     let chunk_size = (rows.len() + 3) / 4
     let values = std.tasks.par_map_dynamic(rows.view_of(), chunk_size) { row => encode_row(w, layers, row, wide) }
     for entry in move values {
@@ -467,7 +518,7 @@ pub fn encode_batch(w: rotefabrik.minilm.Weights, tok: rotefabrik.wordpiece.Toke
     if texts.is_empty() { return [] }
     let layers = pack_layers(w)?
     let vectors: Vec<Vec<f32>> = []
-    for row in tok.batch(texts) {
+    for row in input_rows(tok, texts) {
         vectors.push(sentence(w, layers, row, false)?)
     }
     vectors
