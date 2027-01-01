@@ -97,6 +97,10 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-296 | done | coordinator | RF-291 | Show a real note and its result, guide new users and document the 0.0.1 release gates. |
 | RF-297 | done | reporting | RF-291 | Keep footprint accounting accurate across historical and reorganized sources. |
 | RF-298 | done | coordinator | RF-291 | Upgrade the workspace and locked packages to Blood 0.0.30 and verify a complete new matrix. |
+| RF-299 | active | history | RF-298 | Remove history and journal warnings and require the expected failures and snapshot checks. |
+| RF-300 | active | exports | RF-298 | Resolve unwired exports outside history and remove per-note network copying. |
+| RF-301 | active | recovery | RF-298 | Make negative plugin, sync and storage tests detect unexpected failure causes. |
+| RF-302 | active | coordinator | RF-298 | Version and stage a Linux release candidate, run upstream profiles, record lessons and audit blockers. |
 
 ## Release evidence
 
