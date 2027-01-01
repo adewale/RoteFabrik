@@ -73,10 +73,10 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-270 | blocked | coordinator | RF-267,RF-265,RF-266,RF-268,RF-269,RF-271,RF-272 | Qualify release on matched workloads with independent review. |
 | RF-273 | done | groups | RF-261 | Isolate the first reversed comparison at 5,001 notes. Require all 98 groups without changing sorting rules or tolerances. |
 | RF-267 | done | coordinator | RF-260,RF-261,RF-262,RF-263,RF-264,RF-273 | Repeat scale qualification with matched outputs, histories, multiple runs at 4,096 and a full registry above the 5,000-note clustering threshold. |
-| RF-275 | active | wrapper | RF-267 | Reproduce the spurious exit, preserve failures and record a verifiable terminal result. |
-| RF-276 | active | comparator | RF-267 | Reject mutated, incomplete and inconsistent published benchmark reports. |
-| RF-277 | active | coordinator | RF-267 | Prove the registry ran, check unselected filtered rows and stabilize the 10,000-note input order. |
-| RF-278 | todo | - | RF-275,RF-276,RF-277 | Measure three alternating full-registry pairs at 10,000 notes, publish outcomes and independently verify. |
+| RF-275 | done | wrapper | RF-267 | Reproduce the spurious exit, preserve failures and record a verifiable terminal result. |
+| RF-276 | done | comparator | RF-267 | Reject mutated, incomplete and inconsistent published benchmark reports. |
+| RF-277 | done | coordinator | RF-267 | Prove the registry ran, check unselected filtered rows and stabilize the 10,000-note input order. |
+| RF-278 | active | coordinator | RF-275,RF-276,RF-277 | Measure three alternating full-registry pairs at 10,000 notes, publish outcomes and independently verify. |
 
 ## Release evidence
 

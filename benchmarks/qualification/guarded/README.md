@@ -11,7 +11,9 @@ export RF_MODEL=/absolute/path/to/all-MiniLM-L6-v2
 export GF=/absolute/path/to/geist_fabrik/.venv/bin/gf
 benchmarks/qualification/check-encoder-builds build/rf build/rf-avx512 /path/to/previous/rf
 export RF_CPUS=0-3 RF_AVX512=1
-benchmarks/qualification/paired "$GF" "$PWD/build/rf-avx512" /tmp/paired-results
+(exec benchmarks/qualification/with-status /tmp/paired-status.json \
+    benchmarks/qualification/paired "$GF" "$PWD/build/rf-avx512" /tmp/paired-results)
+jq -e '.command=="paired" and .state=="exited" and .exit_code==0 and .signal==null' /tmp/paired-status.json
 node benchmarks/qualification/check-pairs.cjs /tmp/paired-results
 ```
 
@@ -42,4 +44,10 @@ Six blocks, three fresh pairs per size, produced 60 process records. All 30 matc
 
 The host had an Intel Xeon Platinum 8573C, a four-CPU quota, affinity to CPUs 0–3 and a 16 GiB memory limit. Both CLIs ran offline, with time zone UTC, locale C.UTF-8 and a fixed session day of 2026-01-31. The common model and tokenizer digests appear in the [fresh replay](../scale-fresh.json). Input sizes were 845,516 and 1,032,840 bytes of Markdown. These are short synthetic notes. Three pairs are enough to state the observed ranges and medians, with no extrapolation to other computers or longer documents.
 
-The outer measurement command returned status 1 after writing the tables. The cause is unknown. All 60 recorded subprocesses and all six individual comparisons returned zero. Rerunning the aggregation from the six unchanged, closed blocks exited zero and reproduced the samples, evidence and deltas byte for byte. The [independent check](../check-pairs.cjs) also passed. A separate reviewer checked individual timings against the original timer files, confirmed that the transcript hashes agreed with the recorded results, verified binary and model identities and checked all six closed database sizes. We retained all observations. The [earlier global build](../global-v4/) failed compatibility and is excluded.
+### Why the original shell returned 1
+
+The original login shell returned 1 after writing the tables. A replay of the original wrapper on the retained blocks reproduced that result. The wrapper returned 0 and then Bash ran the host’s logout hook. Its `clear_console -q` failed on a non-console under `set -e`. A minimal reproduction changed both an explicit exit 0 and an explicit exit 7 to 1. The old run had no direct-child receipt, so we cannot recover its original wait status. The [regression test](../test-status) uses a disposable home directory and a failing logout hook. Use `exec` with [with-status](../with-status) and a fresh receipt path.
+
+There was an independent bug inside the benchmark script. A comparison returning 1 with an empty report could be hidden by successful aggregation. The new [fault tests](../test-paired) exercise that failure, mismatches, subprocess errors and altered totals. The [report tests](../test-pairs.cjs) mutate the published data and retain slower observations.
+
+All 60 recorded subprocesses and all six individual comparisons returned zero. Rerunning the aggregation from the six unchanged, closed blocks exited zero and reproduced the samples, evidence and deltas byte for byte. The [independent check](../check-pairs.cjs) also passed. A separate reviewer checked individual timings against the original timer files, confirmed that the transcript hashes agreed with the recorded results, verified binary and model identities and checked all six closed database sizes. We retained all observations. The original sessions contain raw and sampled output and aggregate generator totals. They cannot establish the identity of each healthy abstention or the content of every unselected filtered row. The [earlier global build](../global-v4/) failed compatibility and is excluded.
