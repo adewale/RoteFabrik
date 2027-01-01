@@ -1,0 +1,34 @@
+namespace rotefabrik.attempt
+
+// Serialized host transitions for a single admitted attempt. Each caller must
+// address the right attempt ID before dispatch. The host owns persistence.
+@derive(Copy, Eq, Show)
+pub enum Phase { Running, Claimed, Returning, Done }
+
+@derive(Copy, Eq, Show)
+pub enum Event { ClaimResult, CommitSuccess, Return, Timeout }
+
+@derive(Copy, Eq, Show)
+pub enum Effect { None, Reset, Increment }
+
+pub fn advance(mut phase: Phase, event: Event) -> Effect {
+    match (phase, event) {
+        (.Running, .ClaimResult) => {
+            phase = .Claimed
+            .None
+        },
+        (.Running, .Timeout) => {
+            phase = .Done
+            .Increment
+        },
+        (.Claimed, .CommitSuccess) => {
+            phase = .Returning
+            .Reset
+        },
+        (.Returning, .Return) => {
+            phase = .Done
+            .None
+        },
+        _ => .None
+    }
+}

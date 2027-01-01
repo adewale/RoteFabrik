@@ -1,0 +1,49 @@
+namespace rotefabrik.trace
+
+// A test driver for the serialized reducer, without a database or actual timer.
+fn label(p: rotefabrik.attempt.Phase) -> str {
+    match p {
+        .Running => "running",
+        .Claimed => "claimed",
+        .Returning => "returning",
+        .Done => "done"
+    }
+}
+
+fn event_name(e: rotefabrik.attempt.Event) -> str {
+    match e {
+        .ClaimResult => "ClaimResult",
+        .CommitSuccess => "CommitSuccess",
+        .Timeout => "Timeout",
+        .Return => "Return"
+    }
+}
+
+@derive(std.Json)
+struct Snapshot { phase: Vec<str>, writes: Vec<u64>, failures: u64 }
+
+pub fn main() fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let phases = [rotefabrik.attempt.Phase.Running, rotefabrik.attempt.Phase.Running]
+        let state = Snapshot { phase: [label(phases[0]), label(phases[1])], writes: [0, 0], failures: 1 }
+        std.sys.Stdio.write_out("{\"state\":${std.json.encode(state)}}\n")?
+        // A competing timeout for attempt one arrives after its success.
+        let steps: Vec<(u64, rotefabrik.attempt.Event)> = [
+            (0, .ClaimResult), (1, .Timeout), (0, .CommitSuccess), (0, .Timeout), (0, .Return)
+        ]
+        for step in steps {
+            let i = step.0
+            let before = phases[i]
+            let effect = rotefabrik.attempt.advance(mut phases[i], step.1)
+            if effect != .None {
+                state.writes[i] += 1
+                state.failures = if effect == .Reset { 0 } else { state.failures + 1 }
+            }
+            if before != phases[i] || effect != .None {
+                state.phase[i] = label(phases[i])
+                let action = event_name(step.1)
+                std.sys.Stdio.write_out("{\"action\":\"$action\",\"params\":[${i + 1}],\"state\":${std.json.encode(state)}}\n")?
+            }
+        }
+    }
+}

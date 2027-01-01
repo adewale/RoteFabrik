@@ -1,0 +1,28 @@
+namespace rotefabrik.attempt
+
+test "only the first valid result or deadline can win" (seed: u64, mut t: std.Tape) {
+    let events = [Event.ClaimResult, Event.Timeout, Event.CommitSuccess, Event.Return]
+    let phase = Phase.Running
+    let winner = Effect.None
+    let writes = 0u64
+    let actual = Effect.None
+    // Include duplicates, stale timers and out-of-order callbacks. The suffix
+    // makes every partial schedule finish, even an empty input.
+    let schedule: Vec<Event> = [events[t.pick(4)] for _ in 0..t.pick(32)]
+    for e in events { schedule.push(e) }
+    for e in schedule {
+        if winner == .None {
+            if e == .ClaimResult { winner = .Reset }
+            if e == .Timeout { winner = .Increment }
+        }
+        let effect = advance(mut phase, e)
+        if effect != .None {
+            writes += 1
+            actual = effect
+            assert actual == winner
+        }
+        assert writes <= 1
+    }
+    assert phase == .Done
+    assert writes == 1
+}
