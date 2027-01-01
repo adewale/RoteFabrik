@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Live, local differential checks. Supply the materialized MiniLM directory via
+# RF_MODEL. An optional new output directory keeps the transcripts for replay.
+set -euo pipefail
+if (( $# < 2 || $# > 3 )) || [[ ! -x $1 || ! -x $2 ]]; then
+    echo 'usage: tools/check-feature-pair /path/to/gf /path/to/rf [new-output-directory]' >&2
+    exit 2
+fi
+: "${RF_MODEL:?Provide the local MiniLM directory}"
+gf=$(realpath -e "$1")
+rf=$(realpath -e "$2")
+RF_MODEL=$(realpath -e "$RF_MODEL")
+export RF_MODEL
+export TZ=UTC LC_ALL=C.UTF-8 GEISTFABRIK_OFFLINE=1 HF_HUB_OFFLINE=1 PYTHONHASHSEED=0
+unset RF_AUDIT_GEISTS RF_OBSERVED_DAY
+if (( $# == 3 )); then
+    mkdir -- "$3"
+    out=$(realpath -e "$3")
+else
+    out=$(mktemp -d)
+    out=$(realpath -e "$out")
+    trap 'rm -rf -- "$out"' EXIT
+fi
+cd "$(dirname "$0")/.."
+tools/stage-sample density "$out/source"
+mkdir "$out/source/.obsidian"
+echo 'default_geists: {what_if: true}' >"$out/partial.yaml"
+
+# Keep every source note, its modification time and directory order fixed.
+manifest() (
+    cd "$1"
+    sha256sum -- *.md
+    stat -c '%n %y' -- *.md
+    find . -maxdepth 1 -name '*.md' -print
+)
+manifest "$out/source" >"$out/manifest"
+
+capture() {
+    local key=$1 expected=$2 rc=0
+    shift 2
+    "$cli" "$@" >"$dir/$key.out" 2>"$dir/$key.err" || rc=$?
+    printf '%s %s\n' "$key" "$rc" >>"$dir/status"
+    if ((rc!=expected)); then
+        cat "$dir/$key.err" >&2
+        echo "$engine $key returned $rc, expected $expected" >&2
+        exit 1
+    fi
+    manifest "$vault" | cmp "$out/manifest" -
+}
+
+run_engine() {
+    local engine=$1 cli=$2 dir="$out/$1" id=link_density_analyser day=2024-01-31
+    local vault="$dir/density" ids
+    local -a json=()
+    if [[ $engine == rf ]]; then json=(--json); fi
+    mkdir "$dir"
+    cp -a "$out/source" "$vault"
+    capture init 0 init "$vault"
+    capture test 0 test "$id" "$vault" --date "$day" "${json[@]}"
+    capture all 0 test-all "$vault" --date "$day" "${json[@]}"
+    capture validate 0 validate "$vault" --format json
+    capture strict 0 validate "$vault" --geist what_if --strict --format json
+    capture missing 1 validate "$vault" --geist nonexistent --format json
+    capture quiet 0 invoke "$vault" --date "$day" --quiet --no-filter --geist "$id"
+    capture count 0 invoke "$vault" --date "$day" --count 2 "${json[@]}"
+    capture before 0 stats "$vault" --json --history 36500
+    test ! -e "$vault/geist journal/$day.md"
+    capture raw 0 invoke "$vault" --date "$day" --no-filter --write "${json[@]}"
+    cp "$vault/geist journal/$day.md" "$dir/written.md"
+    capture diff 0 invoke "$vault" --date 2024-02-01 --no-filter --diff
+    capture stats 0 stats "$vault" --json --history 36500
+    capture latest 0 invoke "$vault" --date 2024-03-31 --geist "$id" --no-filter --diff
+    capture stale 0 invoke "$vault" --date 2024-04-01 --geist "$id" --no-filter --diff
+    capture recent 0 invoke "$vault" --date 2024-02-01 --full --explain
+    cmp "$vault/geist journal/$day.md" "$dir/written.md"
+    test "$(find "$vault/geist journal" -name '*.md' | wc -l)" = 1
+
+    # GF extends its scratch settings after discovery. Start every requested
+    # order from the original partial file, including reverse execution.
+    for ids in "$id,contradictor" "contradictor,$id" what_if,contradictor contradictor,what_if \
+        what_if,contradictor,what_if; do
+        vault="$dir/$ids"
+        cp -a "$out/source" "$vault"
+        capture "$ids-init" 0 init "$vault"
+        mkdir -p "$vault/_geistfabrik"
+        cp "$out/partial.yaml" "$vault/_geistfabrik/config.yaml"
+        capture "$ids" 0 invoke "$vault" --date "$day" --geists "$ids" --no-filter "${json[@]}"
+        if [[ $engine == rf ]]; then cmp "$out/partial.yaml" "$vault/_geistfabrik/config.yaml"; fi
+    done
+
+    vault="$dir/filtered"
+    cp -a "$out/source" "$vault"
+    capture filtered-init 0 init "$vault"
+    capture full 0 invoke "$vault" --date "$day" --full "${json[@]}"
+    capture explain 0 invoke "$vault" --date "$day" --full --explain
+}
+
+run_engine gf "$gf"
+run_engine rf "$rf"
+node tools/feature-pair.cjs "$out"
