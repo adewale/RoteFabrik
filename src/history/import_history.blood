@@ -80,7 +80,9 @@ fn read_window(mut db: bsqlite.Database, cutoff: str, day: str, evidence: bool, 
     out
 }
 
-fn window(directory: str, cutoff: str, day: str, evidence: bool, include_native: bool)
+// Single-view readers are test helpers. Production reads both views at
+// the same database generation with history().
+priv fn window(directory: str, cutoff: str, day: str, evidence: bool, include_native: bool)
     -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError, bsqlite.Error, Error } {
     date(cutoff)?
     date(day)?
@@ -93,22 +95,22 @@ fn window(directory: str, cutoff: str, day: str, evidence: bool, include_native:
     })?
 }
 
-pub fn prior(directory: str, cutoff: str, day: str) -> Vec<str> needs { std.sys.Fs }
+priv fn prior(directory: str, cutoff: str, day: str) -> Vec<str> needs { std.sys.Fs }
     fails { std.sys.IoError, bsqlite.Error, Error } {
     window(directory,cutoff,day,false,false)?
 }
 
-pub fn keys(directory: str, day: str) -> Vec<str> needs { std.sys.Fs }
+priv fn keys(directory: str, day: str) -> Vec<str> needs { std.sys.Fs }
     fails { std.sys.IoError, bsqlite.Error, Error } {
     window(directory,"0001-01-01",day,true,false)?
 }
 
-pub fn all_prior(directory: str, cutoff: str, day: str) -> Vec<str> needs { std.sys.Fs }
+priv fn all_prior(directory: str, cutoff: str, day: str) -> Vec<str> needs { std.sys.Fs }
     fails { std.sys.IoError, bsqlite.Error, Error } {
     window(directory,cutoff,day,false,true)?
 }
 
-pub fn all_keys(directory: str, day: str) -> Vec<str> needs { std.sys.Fs }
+priv fn all_keys(directory: str, day: str) -> Vec<str> needs { std.sys.Fs }
     fails { std.sys.IoError, bsqlite.Error, Error } {
     window(directory,"0001-01-01",day,true,true)?
 }
