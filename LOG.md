@@ -195,3 +195,5 @@ RF-221 in review at 56f9f34. Initial 4 native import tests passed on a populated
 RF-190 integration checkpoint. The combined tree at 243e3e3 passed 132 VM and 166 native tests. Blood refused a global --timeout with --seeds before starting generated cases. Use the documented environment setting for the seeded lane, keep the full seed range, and continue verification.
 
 RF-225 claimed by coordinator from 4187fb5 on rf/225-retention. Own storage/vectors.blood storage/vectors_tests.blood semantic.blood docs/search.md. Check in at first green example or 30 minutes.
+
+RF-226 claimed by coordinator from 2526583 on rf/226-shadow. Own models/Shadow* tools/check-models docs/audits.md. Check in at first green example or 30 minutes.
