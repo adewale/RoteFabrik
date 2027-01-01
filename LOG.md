@@ -171,3 +171,5 @@ RF-207 in review at 36b6368. After review fixed bridge clipping, inline code and
 RF-209 in review at c9e05ab. Reviewed four dates, drift, rewrite and acceleration thresholds including floating-point edge caveat. Four ordered prompts matched the reference.
 
 RF-223 claimed by plugins from 9a454c3 on rf/223-dates. Own notes.blood notes_files.blood notes_dates*.blood sync.blood sync_dates*.blood semantic.blood lexical.blood. Check in at first green example or 30 minutes.
+
+RF-224 claimed by storage from 083175e on rf/224-evidence. Own journal*.blood storage/journal.blood storage/history.blood evidence*.blood. Check in at first green example or 30 minutes.
