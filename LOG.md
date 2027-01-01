@@ -167,3 +167,5 @@ RF-205 in review at c1f6b6f. Examined eligible ordering and scoped lookup. Nativ
 RF-208 in review at 3b1e897. Six ordered suggestions on a 52-note seasonal reference with 1000 winter cases and four native checks.
 
 RF-207 in review at 36b6368. After review fixed bridge clipping, inline code and heading boundaries. Reran 2 VM and 3 native, including eight ordered reference prompts.
+
+RF-209 in review at c9e05ab. Reviewed four dates, drift, rewrite and acceleration thresholds including floating-point edge caveat. Four ordered prompts matched the reference.

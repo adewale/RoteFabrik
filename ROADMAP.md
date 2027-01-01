@@ -40,7 +40,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-206 | review | plugins | RF-060,RF-100,RF-105 | Match metadata, structural and voice geists with bounded input. |
 | RF-207 | review | coordinator | RF-120,RF-100 | Replay bridge hunter, method scrambler, pattern finder and creative collision. |
 | RF-208 | review | inference | RF-120 | Verify seasonal patterns, temporal clustering and recent focus geists. |
-| RF-209 | active | plugins | RF-120 | Verify assumption challenger, scale shifter and concept drift. |
+| RF-209 | review | plugins | RF-120 | Verify assumption challenger, scale shifter and concept drift. |
 | RF-210 | todo | - | RF-170,RF-180,RF-190,RF-200,RF-201,RF-202,RF-203,RF-204,RF-205,RF-206,RF-207,RF-208,RF-209 | Split geists by family and verify per-geist outputs, errors and abstentions across all 42 code geists. |
 | RF-221 | active | storage | RF-140 | Import date-keyed suggestions from a copied GeistFabrik history without modifying it. Verify duplicate and conflict handling. |
 | RF-222 | active | plugins | RF-145 | Parse and validate vault settings for selection, count and exclusions. |
