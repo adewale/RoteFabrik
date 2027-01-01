@@ -46,7 +46,7 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env }
                 } else if rotefabrik.semantic_geists.ids().contains(id) {
                     rotefabrik.semantic_geists.one(id,ns,graph,day,mut rng,dir,model,cached.vectors)?
                 } else if rotefabrik.calendar.ids().contains(id) {
-                    rotefabrik.calendar.one(id,ns,graph,day,mut rng,[])
+                    rotefabrik.calendar.one(id,ns,graph,day,mut rng)
                 } else if rotefabrik.network.ids().contains(id) {
                     rotefabrik.network.one(id,ns,graph,index,mut rng)?
                 } else if rotefabrik.paths.ids().contains(id) {

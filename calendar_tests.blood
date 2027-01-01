@@ -1,27 +1,18 @@
 namespace rotefabrik.calendar
 
 @tag("native")
-test "leap day replay preserves discovery order, sampled tasks, age and anniversary" {
-    provide { std.sys.Host, std.os.Libc } {
+test "leap day replay preserves path order, sampled tasks, age and anniversary" {
+    provide { std.sys.Host } {
         let notes = rotefabrik.notes.read("fixtures/calendar/input")?
         let graph = rotefabrik.resolved.build(notes, [])
         let stream = rotefabrik.rng.seeded(20240229)
         let day = std.time.parse_date("2024-02-29")?
         let want = std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(std.sys.Fs.read_text("fixtures/calendar/expected.json")?)?
         let out: Vec<rotefabrik.sdk.Suggestion> = []
-        // Reproduce the recorded directory listing independently of the test filesystem.
-        let recorded: Vec<u64> = [3,4,1,2,0]
         for id in ids() {
-            for row in one(id, notes, graph, day, mut stream, recorded) { out.push(row.clone()) }
+            for row in one(id, notes, graph, day, mut stream) { out.push(row.clone()) }
         }
         assert out.len() == 6 && want == out
-        let observed = discovery("fixtures/calendar/input", notes, graph)?
-        let native: Vec<str> = []
-        for name in raw_entries("fixtures/calendar/input")? { if name.ends_with(".md") { native.push(name.clone()) } }
-        assert observed.len() == native.len()
-        for i in 0..observed.len() { assert notes[observed[i]].source == native[i] }
-        observed.sort()
-        assert observed == graph.eligible
     }
 }
 

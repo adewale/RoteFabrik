@@ -106,8 +106,7 @@ fn generate(opts: Options, directory: str, snapshot: rotefabrik.sync.Snapshot,
                 rotefabrik.density.suggest_with_rng(input.rows, mut stream)
             }
         } else if rotefabrik.calendar.ids().contains(id) {
-            let order: Vec<u64> = if id == "creation_burst" { rotefabrik.calendar.discovery(opts.root, ns, graph)? } else { [] }
-            let items = rotefabrik.calendar.one(id,ns,graph,day,mut stream,order)
+            let items = rotefabrik.calendar.one(id,ns,graph,day,mut stream)
             if id == "creation_burst" && !items.is_empty() {
                 let extra = rotefabrik.temporal.rewrites(prior,ns,items[0].notes)
                 items[0].text.push(extra)

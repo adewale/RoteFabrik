@@ -10,13 +10,12 @@ fn item(id: str, text: str, refs: Vec<str>) -> rotefabrik.sdk.Suggestion {
 }
 
 fn burst(notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
-    today: std.time.Date, mut stream: rotefabrik.rng.Rng, discovery: Vec<u64>) -> Vec<rotefabrik.sdk.Suggestion> {
-    let by_day: Map<str,Vec<str>> = Map.new()
+    today: std.time.Date, mut stream: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> {
+    let by_day: Map<str,Vec<u64>> = Map.new()
     let limit = std.time.format_date(today)
-    let order = if discovery.is_empty() { graph.eligible.clone() } else { discovery.clone() }
-    for i in order {
+    for i in graph.eligible {
         let n = notes[i]
-        if n.created != "" && n.created <= limit { by_day.push_entry(n.created.clone(), n.link_text.clone()) }
+        if n.created != "" && n.created <= limit { by_day.push_entry(n.created.clone(), i) }
     }
     let days: Vec<str> = []
     for day in by_day.keys_view() {
@@ -32,10 +31,18 @@ fn burst(notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
         if x == y { a.cmp(b) } else { y.cmp(x) }
     }
     let day = days[rotefabrik.rng.sample(mut stream, days.len(), 1)[0]]
-    let .Some(links) = by_day.get_view(day) else { return [] }
-    let n = links.len()
+    // Sort the sampled cohort by full note path, including virtual sections.
+    // Eligibility and the displayed count use the whole cohort. Only the
+    // bounded prefix is cited and considered for the rewrite sentence.
+    let .Some(group) = by_day.lookup(day) else { return [] }
+    group.sort_by { a,b => notes[a].path.cmp(notes[b].path) }
+    let n = group.len()
+    let links: Vec<str> = []
+    for i in 0..std.num.min(n, rotefabrik.sdk.MAX_REFERENCES) {
+        links.push(notes[group[i]].link_text.clone())
+    }
     let list: Vec<str> = []
-    for i in 0..std.num.min(n, 8u64) { list.push("[[${links[i]}]]") }
+    for i in 0..std.num.min(links.len(), 8u64) { list.push("[[${links[i]}]]") }
     let names = std.text.join(list, ", ")
     if n > 8 { names.push(", and ${n-8} more") }
     let question = if n >= 6 { "What was special about that day?" } else { "What were you circling around that day?" }
@@ -154,8 +161,8 @@ fn anniversary(notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Gra
 }
 
 pub fn one(id: str, notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
-    day: std.time.Date, mut stream: rotefabrik.rng.Rng, discovery: Vec<u64> = []) -> Vec<rotefabrik.sdk.Suggestion> {
-    if id == "creation_burst" { return burst(notes, graph, day, mut stream, discovery) }
+    day: std.time.Date, mut stream: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> {
+    if id == "creation_burst" { return burst(notes, graph, day, mut stream) }
     if id == "task_archaeology" { return tasks(notes, graph, day, mut stream) }
     if id == "temporal_drift" { return drift(notes, graph, day, mut stream) }
     if id == "this_time_last_year" { return anniversary(notes, graph, day, mut stream) }

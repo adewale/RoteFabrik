@@ -1,5 +1,7 @@
 namespace rotefabrik.sdk
 
+pub const MAX_REFERENCES: u64 = 100
+
 /// RF/1 core suggestion. References keep the emitter's Obsidian link spelling.
 @derive(std.Json, Eq, Show)
 pub struct Suggestion { geist_id: str, text: str, notes: Vec<str> }
@@ -11,7 +13,7 @@ pub fn valid(payload: str, id: str) -> bool {
     let .Ok(items) = try std.json.decode<Vec<Suggestion>>(payload) else { return false }
     if items.len() > 100 { return false }
     for row in items {
-        if row.geist_id != id || row.text.len() > 65536 || row.notes.len() > 100 { return false }
+        if row.geist_id != id || row.text.len() > 65536 || row.notes.len() > MAX_REFERENCES { return false }
         for name in row.notes {
             if std.text.char_count(name) > 1024 { return false }
         }
