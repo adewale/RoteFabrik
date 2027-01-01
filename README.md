@@ -54,13 +54,20 @@ Run `build/rf invoke "$vault" --write` to save the session. Open `geist journal/
 
 ## Benchmarks against GeistFabrik
 
-Median elapsed time across three pairs on 10,000 generated notes, with all 45 geists enabled.
+Median seconds for GeistFabrik (GF) and RoteFabrik (RF), three pairs per generated vault. First run includes indexing and the first five suggestions. Repeat uses the same day and index.
 
-| Operation | GeistFabrik | RoteFabrik | Speedup |
-| --- | ---: | ---: | ---: |
-| First preview after indexing | 182.03 s | 116.89 s | 1.56× |
-| Repeat preview | 68.27 s | 5.61 s | 12.16× |
+| Notes | First run (GF → RF) | Speedup | Repeat (GF → RF) | Speedup |
+| ---: | ---: | ---: | ---: | ---: |
+| 128 | 18.556 → 2.769 | 6.70× | 9.271 → 0.062 | 149.96× |
+| 1,024 | 30.525 → 13.175 | 2.32× | 10.179 → 0.525 | 19.38× |
+| 4,096 | 77.492 → 46.877 | 1.65× | 16.498 → 1.885 | 8.75× |
+| 5,001 | 94.678 → 56.302 | 1.68× | 26.585 → 2.399 | 11.08× |
+| 10,000 | 198.205 → 117.924 | 1.68× | 71.843 → 5.663 | 12.69× |
 
-RoteFabrik used 45% less peak memory on the first preview and 7.6% more disk space for the database. The [five-size study](benchmarks/qualification/matrix/README.md) compared `76edd58` with GeistFabrik `5466be6` on four Linux CPUs with the [optional AVX-512 build](docs/encoder.md#optional-avx-512-projections). All 1,353 ordered results matched. See the [current build’s 128-note results](benchmarks/qualification/features/README.md#fresh-timing-on-128-notes) for a fresh comparison.
+All 45 geists ran and all 1,353 ordered results matched, including repeats. At 10,000 notes, RoteFabrik used 45.1% less peak memory on the first run and 7.6% more database space.
+
+[All phases, CPU, memory and disk](benchmarks/qualification/matrix-7e416fe/metrics.md) · [Method and raw data](benchmarks/qualification/matrix-7e416fe/README.md)
+
+We compared GF `5466be6` and RF `7e416fe` on the same four Linux CPUs using RF’s [optional AVX-512 build](docs/encoder.md#optional-avx-512-projections).
 
 [User guide](docs/README.md) · [Report a bug](https://github.com/adewale/RoteFabrik/issues/new/choose) · [Contribute](.github/CONTRIBUTING.md) · [Porting lessons](Porting_lessons.md) · [Release checklist](docs/release-0.0.1.md) · [Licensing](docs/README.md#attribution)

@@ -18,7 +18,7 @@ Start with the [specification](project/SPEC.md) and [plan](project/PLAN.md). The
 
 Start with [contributing](../.github/CONTRIBUTING.md) and [running the tests](../tests/README.md). Read the [compatibility policy](testing.md), [state-machine reviews](audits.md) and [0.0.1 release checklist](release-0.0.1.md). The [roadmap](project/ROADMAP.md) and [log](project/LOG.md) record dependencies, fixes and remaining platform checks. The [porting lessons](../Porting_lessons.md) explain how to divide a port among agents.
 
-See the [five-size measurements](../benchmarks/qualification/matrix/README.md), [corpus replays](../benchmarks/corpora/README.md) and [platform checks](portability.md). The [initial comparison](comparison.md) and [earlier scale study](scale.md) preserve failures that shaped the current checks.
+See the [five-size measurements](../benchmarks/qualification/matrix-7e416fe/README.md), [corpus replays](../benchmarks/corpora/README.md) and [platform checks](portability.md). The [initial comparison](comparison.md) and [earlier scale study](scale.md) preserve failures that shaped the current checks.
 
 ## Attribution
 

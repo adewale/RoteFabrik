@@ -258,6 +258,12 @@ Show the cost that got worse, too. On the measured Linux x86-64 AVX-512 host, th
 
 ## 8. Test the benchmark
 
+### Retime every size you put in the headline
+
+A small run can tell you the timer works. It cannot tell you how performance scales. We retimed 128 notes after CLI changes and replayed the larger vaults for correctness. That left the performance question open. When the compiler changed during the next run, we discarded the partial series, rebuilt the port and started the matrix again. On [one consistent build](benchmarks/qualification/matrix-7e416fe/README.md), the repeat speedup ranged from 8.75× to 149.96×. The fastest ratio came from the smallest vault.
+
+Treat a directory reorganization as a measurement change too. A filename list carried over from an earlier version counted only three of nine CLI files. Test the [source counter](benchmarks/qualification/test-footprint.cjs) against both layouts, and require archived results to reproduce on their original commits.
+
 ### Give reviewers different ways to break the benchmark
 
 Ask for a failing test on the runner before trusting an improvement. Split the review into three independent assignments.

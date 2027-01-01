@@ -2,6 +2,10 @@
 
 **Proposed scope** — a Linux x86-64 command-line preview, built from source, with optional prebuilt binaries. No 0.0.1 release has been published. The [specification](project/SPEC.md) sets the compatibility and performance requirements. The [roadmap](project/ROADMAP.md) records what still needs hardware.
 
+## Evidence already available
+
+The [five-size study](../benchmarks/qualification/matrix-7e416fe/README.md) passed on `7e416fe` with Blood 0.0.30. A local test extracted the standard build into a read-only directory and ran it from a separate working directory. It passed the 45-generator diagnostic, explicit plugin tests, preview, write, replay and missing-asset checks. That executable needs x86-64-v3 and glibc 2.38. This was a test archive without release notices. Repeat the checks on the final artifact.
+
 ## Decide the scope and terms
 
 - [ ] Choose a project license and confirm redistribution rights. [Third-party notices](README.md#attribution) apply to individual materials. They do not license the whole port. Review the [sort implementation](clusters.md), the compiled Blood runtime, SQLite, YAML and other linked code before distributing binaries.

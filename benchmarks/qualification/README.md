@@ -4,7 +4,11 @@ This directory records separate experiments. Each result applies to the identifi
 
 ## Current comparison
 
-[Feature and command checks](features/README.md) cover the current application, including the CLI verifier's negative controls and the large-vault replay.
+[RoteFabrik 7e416fe and GeistFabrik 5466be6](matrix-7e416fe/README.md) matched all 1,353 ordered output positions across 15 fresh pairs. The [phase tables](matrix-7e416fe/metrics.md) include all five sizes, CPU, memory and storage. See [the procedure](matrix-7e416fe/README.md#reproduce) for the Blood 0.0.30 build and [the separate command check](matrix-7e416fe/commands.json) for 29 live comparisons.
+
+## Earlier results on Blood 0.0.29
+
+[Feature and command checks](features/README.md) cover the CLI verifier’s negative controls, a large-vault replay and fresh timing on 128 notes.
 
 [Five sizes on the corrected implementations](matrix/README.md) covers three fresh pairs at 128, 1,024, 4,096, 5,001 and 10,000 notes. All 15 pairs matched. The [phase tables](matrix/metrics.md) include elapsed time, CPU, peak RSS, storage and ranges for the same builds. Follow the [matrix procedure](matrix/README.md#reproduce-and-verify) to reproduce this comparison with GeistFabrik 5466be6.
 
