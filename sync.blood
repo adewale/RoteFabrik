@@ -3,6 +3,7 @@ namespace rotefabrik.sync
 @derive(std.Json)
 pub struct Snapshot {
     pub notes: Vec<rotefabrik.notes.Note>,
+    pub fingerprints: Map<str,str>,
     pub changed: u64,
     pub removed: u64,
     pub unchanged: u64
@@ -85,10 +86,12 @@ pub fn refresh(root: str, dates: rotefabrik.notes.DatePolicy = rotefabrik.notes.
     refresh_locked(root,dir,directory,dates,mut store)?
 }
 
+pub struct Target { path: str = "", excluded: Vec<str> = [] }
+
 // Caller owns the managed sync lease for the entire operation. This lets
 // lexical observation consume exactly the projections it requested.
 fn refresh_locked(root: str, dir: str, directory: std.sys.Stat, dates: rotefabrik.notes.DatePolicy,
-    mut store: storage.Store) -> Snapshot needs { std.sys.Fs }
+    mut store: storage.Store, target: Target = Target {}) -> Snapshot needs { std.sys.Fs }
     fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit, bsqlite.Error } {
     let before = store.fingerprints()?
     let sources = rotefabrik.notes.paths(root)?
@@ -115,6 +118,15 @@ fn refresh_locked(root: str, dir: str, directory: std.sys.Stat, dates: rotefabri
         }
         changes.push(storage.Change { source: source.clone(), fingerprint: digest, rows })
     }
+    // Guard against both a genuinely missing lookup and transient deletions.
+    // Check the staged projection under the same lease, before history pruning.
+    if !target.path.is_empty() {
+        let found = false
+        for note in notes {
+            if note.path == target.path && rotefabrik.resolved.admitted(note,target.excluded) { found = true; break }
+        }
+        if !found { fail std.sys.io(.Invalid,target.path) }
+    }
     let removed: Vec<str> = []
     for path in before.keys_view() {
         if !observed.contains(path) { removed.push(path.clone()) }
@@ -135,6 +147,6 @@ fn refresh_locked(root: str, dir: str, directory: std.sys.Stat, dates: rotefabri
     }
     store.publish(before, changes.view_of(), removed.view_of())?
     notes.sort_by { a, b => a.path.cmp(b.path) }
-    Snapshot { notes, changed: changes.len(), removed: removed.len(),
+    Snapshot { notes, fingerprints:move observed, changed: changes.len(), removed: removed.len(),
         unchanged: sources.len() - changes.len() }
 }

@@ -27,6 +27,12 @@ fn visible(path: str, excluded: Vec<str>) -> bool {
     true
 }
 
+pub fn admitted(note: rotefabrik.notes.Note, excluded: Vec<str>) -> bool {
+    let prefixes = normalize_prefixes(excluded)
+    visible(std.path.normalize(note.path.replace("\\", "/")), prefixes)
+        && visible(std.path.normalize(note.source.replace("\\", "/")), prefixes)
+}
+
 fn index(notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>) -> Index {
     let idx = Index { paths: Map.new(), forms: Map.new(), visible: [], parents: [] }
     for i in 0..notes.len() {

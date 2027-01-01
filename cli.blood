@@ -77,12 +77,14 @@ fn density(directory: str, bin: str, plugin: str, attempt: u64, notes: Vec<rotef
     std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(data)?
 }
 
-fn generate(opts: Options, directory: str, ns: Vec<rotefabrik.notes.Note>,
+fn generate(opts: Options, directory: str, snapshot: rotefabrik.sync.Snapshot,
+    dates: rotefabrik.notes.DatePolicy,
     graph: rotefabrik.resolved.Graph, day: std.time.Date, index: rotefabrik.semantic.Index,
     vectors: Vec<Vec<f32>>, model: str, docs: Vec<rotefabrik.lexical.Document>, excluded: Vec<str>,
     cfg: rotefabrik.config.Config, mut evidence: Map<str,str>)
     -> Vec<rotefabrik.sdk.Suggestion> needs { std.tasks.Tasks, std.os.Libc, std.sys.Process, std.sys.Clock, std.sys.Fs, std.sys.Stdio }
     fails { std.sys.IoError, Invalid, std.json.Bad, bsqlite.Error, rotefabrik.semantic.InvalidVector, rotefabrik.history_import.Error, rotefabrik.config.Error, rotefabrik.burst.Error, std.DivByZero, rotefabrik.lexical.Error, rotefabrik.clusters.Invalid, rotefabrik.tracery.Error, std.Malformed, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding } {
+    let ns = snapshot.notes
     let binary = std.sys.Process.self_path()?
     let .Some(bin) = std.path.parent_view(binary) else { fail Invalid.Plugin }
     let folder = std.path.join(bin, "grammars")
@@ -120,6 +122,9 @@ fn generate(opts: Options, directory: str, ns: Vec<rotefabrik.notes.Note>,
                 let n = ns[i]
                 let content = if n.date.is_empty() {
                     let raw = std.sys.Fs.read_regular_bounded_nofollow(std.path.join(opts.root,n.source),16777216)?
+                    if snapshot.fingerprints.lookup(n.source) != .Some(rotefabrik.sync.policy_fingerprint(raw,n.source,dates)) {
+                        fail std.sys.io(.WouldBlock,n.source)
+                    }
                     raw.to_str()?.replace("\r\n","\n").replace("\r","\n")
                 } else { n.body.clone() }
                 let path = rotefabrik.burst.ascii_json(n.path)
@@ -221,16 +226,19 @@ fn execute(input: Options) -> u8
     let excluded = cfg.lexical_excluded.clone()
     for prefix in opts.excluded { excluded.push(prefix.clone()) }
     let docs: Vec<rotefabrik.lexical.Document> = []
-    let snapshot = if opts.ids.contains("word_burst") {
-        let policy = rotefabrik.lexical.Policy { excluded: excluded.clone(), enabled: cfg.lexical_enabled,
-            capture: cfg.capture_observed, include_quotes: cfg.include_quotes, ngram_max: cfg.ngram_max }
-        let (report,source) = rotefabrik.lexical.observe_snapshot(opts.root,std.time.format_date(date),policy,dates)?
-        if cfg.lexical_enabled {
-            if cfg.burst.history_mode == "observed_additions" { docs = move report.additions }
-            else { docs = move report.current }
-        }
-        source
-    } else { rotefabrik.sync.refresh(opts.root,dates)? }
+    // The observation clock describes a sync, independent of the requested session.
+    let observed = std.sys.Env.var_non_empty("RF_OBSERVED_DAY") ?? std.time.format_date(std.time.utc(std.sys.Clock.wall()).date)
+    let policy = rotefabrik.lexical.Policy { excluded: excluded.clone(), enabled: cfg.lexical_enabled,
+        capture: cfg.capture_observed, include_quotes: cfg.include_quotes, ngram_max: cfg.ngram_max }
+    let guard = if opts.command == "nearest" {
+        rotefabrik.sync.Target { path:opts.note.clone(), excluded:opts.excluded.clone() }
+    } else { rotefabrik.sync.Target {} }
+    let words = opts.ids.contains("word_burst")
+    let (report,snapshot) = rotefabrik.lexical.observe_snapshot(opts.root,observed,policy,dates,guard,words)?
+    if words && cfg.lexical_enabled {
+        if cfg.burst.history_mode == "observed_additions" { docs = move report.additions }
+        else { docs = move report.current }
+    }
     if opts.command == "validate" && snapshot.notes != rotefabrik.notes.read(opts.root,dates)? {
         fail Invalid.InvalidIndex
     }
@@ -267,7 +275,7 @@ fn execute(input: Options) -> u8
         return 0
     }
     let evidence: Map<str,str> = Map.new()
-    let raw = generate(opts, dir, snapshot.notes, graph, date, index, vectors, model, docs, excluded,cfg,mut evidence)?
+    let raw = generate(opts, dir, snapshot, dates, graph, date, index, vectors, model, docs, excluded,cfg,mut evidence)?
     let items = if opts.raw {
         if opts.explain {
             std.sys.Stdio.write_out("Raw preview for ${std.time.format_date(date)}\nGeists run: ${opts.ids.len()}\nRaw: ${raw.len()}\nFiltering: disabled\nSampling: disabled\nSelected: ${raw.len()}\n")?
