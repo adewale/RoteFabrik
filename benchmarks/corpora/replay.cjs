@@ -8,18 +8,24 @@ const [profile,stream,source,oracle,inventory,program,out]=process.argv.slice(2)
 const narrative=profile==='dated_cohorts'||profile==='observed_additions'
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'))
 const report=read(oracle)
-const steps=manifest(narrative?'mara':profile,stream,source,read(inventory).manifest_sha256)
+const prefix=profile==='large-prefix'
+const inventoryProfile=prefix?'large':narrative?'mara':profile
+const verified=manifest(inventoryProfile,stream,source,read(inventory).manifest_sha256)
+const steps=prefix?verified.slice(0,2):verified
 assert.equal(steps.length,report.snapshots.length)
 assert.deepEqual(report.errors,[])
 if(narrative){assert.equal(report.mode,profile);assert.equal(report.ngram_max,3)}
-else {assert.equal(report.initial_notes,({smoke:128,standard:1000,large:10000})[profile]);assert.equal(report.ngram_max,profile==='large'?3:2)}
+else {assert.equal(report.initial_notes,({smoke:128,standard:1000,large:10000})[inventoryProfile]);assert.equal(report.ngram_max,profile==='large'?3:2)}
 const root=path.join(out,'vault')
 fs.mkdirSync(out)
 fs.mkdirSync(root)
 if(narrative){
   const state=path.join(root,'_rotefabrik')
   fs.mkdirSync(state)
-  fs.writeFileSync(path.join(state,'config.yaml'),'lexical_analysis: {ngram_max: 3}\nword_burst: {history_mode: '+profile+'}\n')
+  assert.equal(report.expected_geists.length,45)
+  assert.deepEqual(report.config.default_geists,Object.fromEntries(report.expected_geists.map(id=>[id,true])))
+  const order='default_geists:\n'+report.expected_geists.map(id=>'  '+id+': true\n').join('')
+  fs.writeFileSync(path.join(state,'config.yaml'),order+'lexical_analysis: {ngram_max: 3}\nword_burst: {history_mode: '+profile+'}\n')
 }
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 const summary={profile,manifest:read(inventory).manifest_sha256,oracle:digest(fs.readFileSync(oracle)),binary:digest(fs.readFileSync(program)),
@@ -70,7 +76,8 @@ async function replay(){
     }
     if(narrative){
       assert.equal(expected.exit_code,0)
-      assert.equal(expected.execution_log.length,45)
+      assert.deepEqual(expected.execution_log.map(e=>e.geist_id),report.expected_geists)
+      assert(expected.execution_log.every(e=>e.status==='success'))
       const invoke=['invoke',root,'--date',date,'--json']
       compare(date,'raw',expected.raw,await run([...invoke,'--no-filter']))
       compare(date,'filtered',expected.filtered,await run([...invoke,'--full']))

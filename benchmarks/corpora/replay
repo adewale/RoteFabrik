@@ -16,10 +16,16 @@ life=$ref/word_burst_lifecycle_repairs
 source=$gf/testdata/narrative_vault
 "$d/corpora" "$source" >"$d/mara.ndjson"
 status=0
-for profile in smoke standard large dated_cohorts observed_additions; do
+for profile in smoke standard large dated_cohorts observed_additions large-prefix; do
     inventory=$d/$profile.json
     oracle=$inventory
     case "$profile" in
+        large-prefix)
+            input=large
+            inventory=$d/large.json
+            oracle=$inventory
+            program=$bin/probe
+            ;;
         dated_cohorts|observed_additions)
             xzcat "$life/narrative-$profile-after.json.xz" >"$inventory"
             input=mara
