@@ -73,3 +73,5 @@ Integrated verification at a64b9b4 covered the combined SDK, encoder, host and i
 RF-110 claimed by coordinator from a64b9b4 on rf/110-density. Own density*.blood, fixtures/density and tools/check-density. Check in at first green example or 30 minutes.
 
 RF-120 claimed by inference from a389078 on rf/120-search. Own semantic*.blood, time_notes*.blood, storage/vectors*.blood, fixtures/temporal, docs/search.md and tools/check-search. Check in at first green example or 30 minutes.
+
+RF-200 claimed by plugins from 00d58cb on rf/200-plugins. Own tracery*, extensions*, grammars, fixtures/tracery, docs/extensions.md and tools/check-extensions. Check in at first green example or 30 minutes.
