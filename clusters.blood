@@ -19,13 +19,42 @@ priv fn width(row: [f32]) -> u64 {
     if row.len() == 387 { 384 } else { row.len() }
 }
 
-priv fn distance(a: [f32], b: [f32], d: u64) -> f64 {
+// Compare squared distances and take a square root only for chosen edges.
+// A prefix whose squared distance already exceeds the current bound cannot
+// change either neighbour list. Keep four independent accumulators to avoid
+// a long scalar dependency chain in the two quadratic scans.
+priv fn squared(a: [f64], b: [f64], limit: f64) -> f64 {
+    let n = a.len()
     let sum = 0.0f64
-    for k in 0..d {
-        let delta = a[k].to_f64() - b[k].to_f64()
+    if n == 384 {
+        for block in 0..3u64 {
+            let p = std.simd.f64x4.splat(0.0)
+            let q = p
+            let r = p
+            let s = p
+            for lane in 0..8u64 {
+                let j = block*128 + lane*16
+                let x = std.simd.f64x4.sub(std.simd.f64x4.load_slice(a, j), std.simd.f64x4.load_slice(b, j))
+                let y = std.simd.f64x4.sub(std.simd.f64x4.load_slice(a, j+4), std.simd.f64x4.load_slice(b, j+4))
+                let z = std.simd.f64x4.sub(std.simd.f64x4.load_slice(a, j+8), std.simd.f64x4.load_slice(b, j+8))
+                let t = std.simd.f64x4.sub(std.simd.f64x4.load_slice(a, j+12), std.simd.f64x4.load_slice(b, j+12))
+                p = std.simd.f64x4.fma(x, x, p)
+                q = std.simd.f64x4.fma(y, y, q)
+                r = std.simd.f64x4.fma(z, z, r)
+                s = std.simd.f64x4.fma(t, t, s)
+            }
+            let left = std.simd.f64x4.add(p, q)
+            let right = std.simd.f64x4.add(r, s)
+            sum += std.simd.f64x4.reduce_add(std.simd.f64x4.add(left, right))
+            if sum >= limit { return sum }
+        }
+        return sum
+    }
+    for k in 0..n {
+        let delta = a[k] - b[k]
         sum += delta * delta
     }
-    std.f64.sqrt(sum)
+    sum
 }
 
 priv fn see(i: u64, value: f64, mut first: [f64], mut second: [f64]) {
@@ -37,13 +66,13 @@ priv fn see(i: u64, value: f64, mut first: [f64], mut second: [f64]) {
 
 // min_samples=3 counts the row itself, so its second other neighbour
 // defines the core distance. Scan pairs twice to keep linear scratch space.
-priv fn linkage(v: Vec<Vec<f32>>, d: u64) -> Vec<Edge> {
+priv fn linkage(v: Vec<Vec<f64>>) -> Vec<Edge> {
     let n = v.len()
     let first = Vec.filled<f64>(n, 1.0e300)
     let core = Vec.filled<f64>(n, 1.0e300)
     for i in 0..n {
         for j in 0..i {
-            let delta = distance(v[i], v[j], d)
+            let delta = squared(v[i], v[j], std.num.max(core[i], core[j]))
             see(i, delta, mut first.view_of_mut(), mut core.view_of_mut())
             see(j, delta, mut first.view_of_mut(), mut core.view_of_mut())
         }
@@ -54,6 +83,7 @@ priv fn linkage(v: Vec<Vec<f32>>, d: u64) -> Vec<Edge> {
     let reach = Vec.filled<f64>(n, 1.0e300)
     let edges: Vec<Edge> = []
     let current = 0u64
+    let source = Vec.filled<u64>(n, 0)
     for _ in 1..n {
         visited[current] = true
         let chosen = n
@@ -61,12 +91,18 @@ priv fn linkage(v: Vec<Vec<f32>>, d: u64) -> Vec<Edge> {
             if visited[i] { continue }
             let lower = std.num.max(core[current], core[i])
             if lower < reach[i] {
-                let delta = distance(v[current], v[i], d)
-                reach[i] = std.num.min(reach[i], std.num.max(lower, delta))
+                let delta = squared(v[current], v[i], reach[i])
+                if delta < reach[i] {
+                    source[i] = current
+                    reach[i] = std.num.max(lower, delta)
+                }
             }
             if chosen == n || reach[i] < reach[chosen] { chosen = i }
         }
-        edges.push(Edge { a: current, b: chosen, distance: reach[chosen] })
+        // GF switches from a brute-force Prim path to a tree above 5,000
+        // rows. Its tree retains the original source of the closest edge.
+        let origin = if n > 5000 { source[chosen] } else { current }
+        edges.push(Edge { a: origin, b: chosen, distance: std.f64.sqrt(reach[chosen]) })
         current = chosen
     }
     // sklearn orders this path by np.argsort(distance). A stable sort
@@ -171,5 +207,7 @@ pub fn partition(vectors: Vec<Vec<f32>>, minimum: u64 = 5) -> Vec<i64> fails { I
         for j in 0..d { if !std.f32.is_finite(row[j]) { fail .Value } }
     }
     if vectors.len() / 2 < minimum { return Vec.filled<i64>(vectors.len(), -1) }
-    condense(tree(linkage(vectors, d)), minimum)
+    let wide: Vec<Vec<f64>> = []
+    for v in vectors { wide.push([v[j].to_f64() for j in 0..d]) }
+    condense(tree(linkage(wide)), minimum)
 }

@@ -154,3 +154,18 @@ test "large linked and vocabulary ranks are ordered permutations" {
         }
     }
 }
+
+test "squared semantic distances preserve each lane and only stop above a bound" {
+    let a = Vec.filled<f64>(384, 0.0)
+    let b = Vec.filled<f64>(384, 0.0)
+    let expected = 0.0f64
+    for i in 0..384u64 {
+        a[i] = (i%11).to_f64()
+        b[i] = (i%23).to_f64()
+        expected += (a[i] - b[i]) * (a[i] - b[i])
+    }
+    assert squared(a, b, expected+1.0) == expected
+    assert squared(a, b, expected) == expected
+    let early = squared(b, a, 1.0)
+    assert early >= 1.0 && early < expected
+}
