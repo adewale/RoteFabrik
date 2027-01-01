@@ -3,9 +3,9 @@ set -eu
 cd "$(dirname "$0")/.."
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
-tools/build --dev
+if [ "$#" -eq 0 ]; then tools/build --dev; fi
 cp -R fixtures/density/input "$d/vault"
-rf="$PWD/build/rf"
+rf=${1:-$PWD/build/rf}
 if "$rf" invoke "$d/vault" --date 2023-02-29 --no-filter 2>/dev/null; then exit 1; fi
 test ! -e "$d/vault/_rotefabrik"
 "$rf" init "$d/vault" --json | jq -e '.sources==9 and .notes==9 and .edges==3 and .orphans==1 and .changed==9' >/dev/null
