@@ -1,26 +1,36 @@
 namespace rotefabrik.encoder
 
-// Preserve individual FMA rounding, lane assignments and the final horizontal sum.
-test "projection tiles preserve the exact sequential SIMD result on fractional inputs" {
-    for rows in [3u64, 4u64, 5u64, 6u64, 7u64, 8u64, 9u64] {
-        for width in [2u64, 3u64, 4u64, 6u64, 12u64, 13u64, 15u64] {
-            let cols = 24u64
-            let x: Vec<f32> = [(i%37).to_f32() / 17.0 - 1.0 for i in 0..rows*cols]
-            let w: Vec<f32> = [(i%29).to_f32() / 13.0 - 1.0 for i in 0..width*cols]
-            let b: Vec<f32> = [i.to_f32() / 9.0 for i in 0..width]
-            let y = Vec.filled<f32>(rows * width, 0.0)
-            project(x, w, b, mut y.view_of_mut())
-            for i in 0..rows {
-                for j in 0..width {
-                    let sum = std.simd.f32x8.splat(0.0)
-                    for p in 0..cols/8 {
-                        let a = std.simd.f32x8.load_slice(w, j*cols + p*8)
-                        let v = std.simd.f32x8.load_slice(x, i*cols + p*8)
-                        sum = std.simd.f32x8.fma(a, v, sum)
-                    }
-                    assert y[i*width+j] == std.simd.f32x8.reduce_add(sum) + b[j]
+// SGEMM for the pinned CPU model accumulates each 384-component block
+// independently and adds each completed partial to the biased result.
+priv fn compare_projection(rows: u64, width: u64, cols: u64) {
+    let x: Vec<f32> = [(i%37).to_f32() / 17.0 - 1.0 for i in 0..rows*cols]
+    let w: Vec<f32> = [(i%29).to_f32() / 13.0 - 1.0 for i in 0..width*cols]
+    let b: Vec<f32> = [i.to_f32() / 9.0 for i in 0..width]
+    let y = Vec.filled<f32>(rows * width, 0.0)
+    let packed = pack_kernel(w, width)
+    project(x, packed, b, mut y.view_of_mut())
+    for i in 0..rows {
+        for j in 0..width {
+            let expected = b[j]
+            for start in 0..(cols+383)/384 {
+                let partial = 0.0f32
+                for k in start*384..std.num.min(cols, (start+1)*384) {
+                    partial = std.f32.fma(w[j*cols+k], x[i*cols+k], partial)
                 }
+                expected += partial
             }
+            assert y[i*width+j].to_bits() == expected.to_bits()
         }
     }
+}
+
+test "packed output columns preserve the CPU reduction order on fractional inputs" {
+    for rows in [3u64, 4u64, 5u64, 6u64, 7u64, 8u64, 9u64] {
+        for width in [2u64, 3u64, 4u64, 6u64, 12u64, 13u64, 15u64, 48u64, 49u64] {
+            compare_projection(rows, width, 24)
+        }
+    }
+    compare_projection(2, 7, 384)
+    compare_projection(3, 5, 385)
+    compare_projection(2, 3, 1536)
 }

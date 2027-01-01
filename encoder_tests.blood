@@ -6,7 +6,7 @@ test "SIMD affine projection agrees with scalar rows and a final tail" {
                              0.0, 0.0, 1.0, 0.0, 0.0, -1.0, 0.0, 0.0]
     let bias: Vec<f32> = [1.0, 5.0]
     let out = Vec.filled<f32>(10, 0.0)
-    project(x, weights, bias, mut out.view_of_mut())
+    project(x, pack_kernel(weights, bias.len()), bias, mut out.view_of_mut())
     let expected: Vec<f32> = [8.0, 2.0, 24.0, 2.0, 40.0, 2.0, 56.0, 2.0, 72.0, 2.0]
     assert out == expected
 }
@@ -22,8 +22,8 @@ test "row norm uses population variance, learned scale and bias" {
 
 test "stable softmax and erf GELU" {
     let scores: Vec<f32> = [1000.0, 1000.0, -1000.0]
-    softmax(mut scores.view_of_mut())
-    assert scores[0] == 0.5 && scores[1] == 0.5 && scores[2] == 0.0
+    let gain = softmax(mut scores.view_of_mut())
+    assert scores[0]*gain == 0.5 && scores[1]*gain == 0.5 && scores[2] == 0.0
     assert std.f32.abs(gelu(1.0) - 0.84134475) < 0.000001
     assert std.f32.abs(gelu(-1.0) + 0.15865525) < 0.000001
 }
@@ -59,12 +59,26 @@ test "SIMD affine matches small exact integer dot products" (seed: u64, mut t: s
     let w: Vec<f32> = [t.pick(9).to_f32() - 4.0 for _ in 0..width * cols]
     let b: Vec<f32> = [t.pick(5).to_f32() - 2.0 for _ in 0..width]
     let got = Vec.filled<f32>(rows * width, 0.0)
-    project(x, w, b, mut got.view_of_mut())
+    project(x, pack_kernel(w, width), b, mut got.view_of_mut())
     for i in 0..rows {
         for j in 0..width {
             let expected = b[j]
             for k in 0..cols { expected += x[i * cols + k] * w[j * cols + k] }
             assert got[i * width + j] == expected
         }
+    }
+}
+
+test "attention weights preserve complete SIMD groups and the scalar tail" {
+    for n in [15u64, 16u64, 17u64, 32u64, 61u64, 64u64] {
+        let xs: Vec<f32> = [-(j%34).to_f32()/4.0 for j in 0..n]
+        let gain = softmax(mut xs.view_of_mut())
+        let mass = 0.0f64
+        for j in 0..n {
+            let expected = std.f64.exp(-(j%34).to_f64()/4.0)
+            assert std.f64.abs(xs[j].to_f64() - expected) <= 0.0000003*expected
+            mass += xs[j].to_f64()*gain.to_f64()
+        }
+        assert std.f64.abs(mass - 1.0) < 0.000001
     }
 }
