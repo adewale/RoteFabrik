@@ -56,6 +56,8 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-220 | done | coordinator | RF-140,RF-210,RF-212,RF-213,RF-221,RF-222,RF-223,RF-224,RF-225,RF-226 | Check full CLI, config, validation, statistics, session diff, journal replay, history import and extension migration. |
 | RF-230 | done | coordinator | RF-220,RF-211 | Release candidate passes offline install, copy-only migration, audit replay, benchmarks and platform matrix. |
 | RF-240 | done | coordinator | RF-230 | Capture the product specification, implementation sequence, release criteria and verified limits. |
+| RF-250 | active | coordinator | RF-240 | Measure larger vaults with the pinned engines, expose output differences and audit benchmark validity. |
+| RF-251 | todo | - | RF-240 | Check standalone external plugin coverage and platform limits. |
 
 ## Release evidence
 
