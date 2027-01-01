@@ -181,3 +181,26 @@ test "generated excerpts keep up to six neighbouring words around an expanded fo
     let kept_right = " leaf".repeat(std.num.min(after,6))
     assert snippet(text, "strasse", false) == "${kept_left}Straße$kept_right"
 }
+
+test "resolved link destinations and image ids stay out of excerpts and phrase counts" {
+    let body = "Across ![still water][North  Lake] and [moss](woods/green.md) today\n\n[north lake]: /albums/forest \"Secret title\""
+    let expected = "Across still water and moss today"
+    assert terms(body,Policy {}) == terms(expected,Policy {})
+    assert snippet(body,"still water",false) == expected
+    let unresolved = "[Keep][unknown]\n\n[^note]: This is prose"
+    assert snippet(unresolved,"unknown",false) == "Keep][unknown"
+    assert snippet(unresolved,"prose",false) == "note]: This is prose"
+    assert snippet("[name][id]\n\n```\n[id]: hidden\n```","id",false) == "name][id"
+}
+
+test "formatting tags do not swallow later paragraphs or expose hidden text" {
+    let body = "first <del class=\"x > y\">draft</del> edition <em>\n\nNext section\n<code>secret\nway</code> Last"
+    let expected = "first draft edition\n\nNext section\nLast"
+    assert terms(body,Policy {}) == terms(expected,Policy {})
+    assert snippet(body,"draft",false) == "first draft edition"
+    assert snippet("plain <span>parts</span> here","parts",false) == "plain parts here"
+    assert snippet("first<br>second","first second",false) == ""
+    assert snippet("one <pre/> two","two",false) == "two"
+    assert snippet("one < 2 trees","trees",false) == "one < 2 trees"
+    assert snippet("a <!-- secret\n--> counter","secret",false) == ""
+}
