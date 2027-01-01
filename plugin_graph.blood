@@ -1,0 +1,15 @@
+namespace rotefabrik.graph_plugin
+
+// A tiny standalone graph plugin. The payload is typed here rather than
+// in the transport so each plugin can express its own input contract.
+@derive(std.Json)
+struct Links { outgoing: Vec<u64>, backlinks: Vec<u64> }
+
+pub fn main() fails { std.sys.IoError, rotefabrik.plugin.Error, std.json.Bad } {
+    provide { std.sys.Host } {
+        let request = rotefabrik.plugin.receive("graph_1")?
+        let links = std.json.decode<Links>(request.payload)?
+        let ids = rotefabrik.graph_neighbours(links.outgoing, links.backlinks)
+        rotefabrik.plugin.reply(request.attempt, std.json.encode(ids))?
+    }
+}

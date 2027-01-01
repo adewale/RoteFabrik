@@ -1,0 +1,45 @@
+namespace rotefabrik.probe
+
+// Negative controls. Spawn this probe without arguments as a faulty peer.
+fn faulty_peer() needs { std.sys.Stdio, std.sys.Env } fails { std.sys.IoError, rotefabrik.plugin.Error } {
+    if std.sys.Env.var("RF_PROBE") == .Some("protocol") {
+        let data = std.bytes.Bytes.new()
+        let _ = std.sys.Stdio.read_in_max(mut data, 19)?
+        std.sys.Stdio.write_out("RF/2 READY graph_1\n")?
+        return
+    }
+    let req = rotefabrik.plugin.receive("graph_1")?
+    if req.payload == "wrong" {
+        rotefabrik.plugin.reply(req.attempt + 1, "x")?
+    } else {
+        rotefabrik.plugin.reply(req.attempt, "x")?
+        rotefabrik.plugin.reply(req.attempt, "y")?
+    }
+}
+
+pub fn main() fails { std.sys.IoError, rotefabrik.plugin.Error } {
+    provide { std.sys.Host } {
+        let program = std.sys.Env.arg(0) ?? ""
+        if program == "" {
+            faulty_peer()?
+            return
+        }
+        let mode = std.sys.Env.var("RF_PROBE") ?? ""
+        if mode == "" {
+            let query = "{\"outgoing\":[4,2,4],\"backlinks\":[3,2,1,3]}"
+            let result = rotefabrik.plugin.invoke(program, "graph_1", 7, query, 5000000000)?
+            std.sys.Stdio.write_out("$result\n")?
+        } else {
+            let caught = try {
+                let _ = rotefabrik.plugin.invoke(program, "graph_1", 7, mode, 5000000000)?
+                "accepted"
+            } catch {
+                rotefabrik.plugin.Error.Handshake => "handshake",
+                rotefabrik.plugin.Error.WrongAttempt => "attempt",
+                rotefabrik.plugin.Error.Size => "size",
+                e => fail e
+            }
+            std.sys.Stdio.write_out("$caught\n")?
+        }
+    }
+}

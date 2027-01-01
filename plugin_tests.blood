@@ -1,0 +1,43 @@
+namespace rotefabrik.plugin
+
+fn invalid(data: [u8]) -> bool {
+    try {
+        let _ = decode(data)?
+        false
+    } catch { _ => true }
+}
+
+test "big endian attempt, byte count and exact UTF-8 payload" {
+    let data: Vec<u8> = [0,0,0,0,0,0,0,7, 0,0,0,2, 195,169]
+    let frame = decode(data)?
+    assert frame.attempt == 7
+    assert frame.payload == "é"
+    assert encode(7, "é")? == data
+    assert invalid(data[..13])
+    assert invalid(data[..11])
+    assert invalid([0,0,0,0,0,0,0,0, 0,0,0,0])
+    assert invalid([0,0,0,0,0,0,0,5, 0,0,0,1, 255])
+    assert invalid([0,0,0,0,0,0,0,5, 0,64,0,1])
+    assert invalid([0,0,0,0,0,0,0,5, 0,0,0,0, 0])
+}
+
+test "handshake binds protocol and plugin before dispatch" {
+    assert hello("graph_1")? == "RF/1 HELLO graph_1\n"
+    assert ready("graph_1")? == "RF/1 READY graph_1\n"
+    assert (hello("") ?? "") == ""
+    assert (hello("x\n") ?? "") == ""
+    assert (hello("a b") ?? "") == ""
+}
+
+test "a frame never accepts a prefix or appended bytes" (seed: u64, mut t: std.Tape) {
+    let id = 1 + t.pick(100000)
+    let n = t.pick(64)
+    let raw: Vec<u8> = [t.pick(128).to_u8() for _ in 0..n]
+    let payload = std.text.from_utf8_slice(raw)?
+    let data = encode(id, payload)?
+    let decoded = decode(data)?
+    assert decoded.attempt == id && decoded.payload == payload
+    assert invalid(data[..t.pick(data.len())])
+    data.push(0)
+    assert invalid(data)
+}
