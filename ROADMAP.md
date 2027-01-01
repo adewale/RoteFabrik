@@ -91,9 +91,11 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-290 | done | coordinator | RF-286 | Compare public commands and implement missing CLI paths and option checks. |
 | RF-292 | done | host | RF-286 | Verify the statistics graph against upstream hub and orphan definitions. |
 | RF-293 | done | calendar | RF-286 | Compare fresh upstream CLI runs on identical copies and test the comparison itself. |
-| RF-291 | active | coordinator | RF-287,RF-288,RF-289,RF-290,RF-292,RF-293 | Run active feature tests and update the README and lessons. |
+| RF-291 | done | coordinator | RF-287,RF-288,RF-289,RF-290,RF-292,RF-293 | Run active feature tests and update the README and lessons. |
 
 ## Release evidence
+
+The [feature review](benchmarks/qualification/features/README.md) covers the application at 8134667 on Linux x86-64. It passed all 29 live pairs and 451 ordered positions in archived replays. A separate three-pair 128-note measurement used the guarded build.
 
 The [10,000-note full-registry runs](benchmarks/qualification/large/README.md) and [six upstream replays](benchmarks/qualification/minilm-v3/README.md) passed at dbde446 on Linux x86-64 with Blood 0.0.29 and Clang 19. All three pairs matched all measured outputs and saved assignments. The [earlier 4,096 and 5,001 runs](benchmarks/qualification/guarded/README.md) used 5344ba5. See the [failed 10,000-note run](benchmarks/qualification/large-v2/README.md), [test commands](docs/testing.md) and [task log](LOG.md) for the differences between checks.
 

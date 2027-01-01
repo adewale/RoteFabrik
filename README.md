@@ -48,6 +48,6 @@ Median elapsed time across three pairs on 10,000 generated notes, with all 45 ge
 | First preview after indexing | 182.03 s | 116.89 s | 1.56× |
 | Repeat preview | 68.27 s | 5.61 s | 12.16× |
 
-RoteFabrik used 45% less peak memory on the first preview and 7.6% more disk space for the database. The [five-size study](benchmarks/qualification/matrix/README.md) compared `76edd58` with GeistFabrik `5466be6` on four Linux CPUs with the [optional AVX-512 build](docs/encoder.md#optional-avx-512-projections). All 1,353 ordered results matched.
+RoteFabrik used 45% less peak memory on the first preview and 7.6% more disk space for the database. The [five-size study](benchmarks/qualification/matrix/README.md) compared `76edd58` with GeistFabrik `5466be6` on four Linux CPUs with the [optional AVX-512 build](docs/encoder.md#optional-avx-512-projections). All 1,353 ordered results matched. See the [current build’s 128-note results](benchmarks/qualification/features/README.md#fresh-timing-on-128-notes) for a fresh comparison.
 
 [Feature compatibility](docs/compatibility.md) · [User guide](docs/README.md) · [Porting lessons](Porting_lessons.md) · [Contributing](AGENTS.md) · [Report an issue](https://github.com/adewale/RoteFabrik/issues)

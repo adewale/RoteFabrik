@@ -1,0 +1,29 @@
+[
+  {
+    "rep": 1,
+    "first": "gf",
+    "matches": 77,
+    "closedBytes": {
+      "gf": 991232,
+      "rf": 1044480
+    }
+  },
+  {
+    "rep": 2,
+    "first": "rf",
+    "matches": 77,
+    "closedBytes": {
+      "gf": 991232,
+      "rf": 1044480
+    }
+  },
+  {
+    "rep": 3,
+    "first": "gf",
+    "matches": 77,
+    "closedBytes": {
+      "gf": 991232,
+      "rf": 1044480
+    }
+  }
+]

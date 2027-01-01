@@ -40,3 +40,36 @@ All **451 ordered positions** matched. The checks covered 20,249 note instances 
 All 45 geists ran in each full preview. The producing column counts those with at least one raw suggestion. The graph phase ran just the standalone density peer. The tests used the standard release. At 10,000 notes the process also requested the wide kernel with `RF_AVX512=1`. That flag alone does not build an optimized executable. These replays ran alongside other tests and supply no timings. The [published measurements](../matrix/README.md) used a separately compiled, guarded build at a different revision.
 
 [Results and checked projections](replays.json) · [Rerun on your machine](../../../docs/testing.md#replay-a-large-vault-without-retiming-it)
+
+## Fresh timing on 128 notes
+
+We timed the current application separately on the same generated 128-note input. Each row reports medians across three paired vaults. Each command used a new process. The repeat kept the database and embedding caches. Peak RSS is in MiB. CPU seconds add user and system time for each command. These ratios include CLI startup and do not predict performance on larger vaults.
+
+| Phase | GF elapsed | RF elapsed | Speedup | GF RSS | RF RSS | GF CPU | RF CPU |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Index | 7.696 s | 0.037 s | 208.78× | 427.4 | 10.1 | 8.35 | 0.02 |
+| First preview | 10.811 s | 2.908 s | 3.72× | 622.5 | 234.0 | 19.28 | 7.76 |
+| Repeat preview | 8.912 s | 0.059 s | 149.93× | 597.1 | 12.5 | 12.68 | 0.04 |
+| Raw | 8.218 s | 0.056 s | 145.86× | 513.3 | 12.5 | 10.66 | 0.05 |
+| All filtered | 9.054 s | 0.059 s | 152.95× | 597.1 | 12.5 | 12.59 | 0.05 |
+| Density only | 7.748 s | 0.047 s | 165.34× | 430.2 | 11.5 | 8.44 | 0.03 |
+
+GeistFabrik ran first in pairs 1 and 3 and RoteFabrik ran first in pair 2. The runner checked all six phases, recorded the 45 per-generator outcomes and compared database snapshots before and after a separate diagnostic. All three pairs matched all 77 ordered positions apiece. The closed databases used 991,232 bytes in GeistFabrik and 1,044,480 bytes in RoteFabrik, a 5.4% increase. RoteFabrik's three repeat previews took 59.440, 114.559 and 58.941 ms. Speedup uses unrounded median elapsed times.
+
+[All 36 process measurements](timing.csv) · [Per-pair checks and database bytes](pairs.json)
+
+The host and model settings follow the [matrix procedure](../matrix/README.md#reproduce-and-verify). We used Linux x86-64 on four Intel Xeon Platinum 8573C CPUs, Clang 19 and Blood 0.0.29. For timing only, replace the standard `rf` in [the input list](inputs.sha256) with the [guarded AVX-512 build](../../../docs/encoder.md#optional-avx-512-projections) at SHA-256 `fd2de69423da05cb8b2aca7002865adcc7317acace7f8f534a47e39a3db6d999`. To rerun with the same environment variables and prerequisites, use Bash from the repository root with `RF` pointing to that build.
+
+```bash
+set -euo pipefail
+export TZ=UTC RF_AVX512=1
+root=$(mktemp -d)
+for rep in 1 2 3; do
+    first=gf
+    if [[ $rep == 2 ]]; then first=rf; fi
+    export OUT="$root/128-$rep-$first-audited"
+    taskset -c 0-3 tools/scale-run "$GF" "$RF" 128 "$rep" "$first" audited
+    node --no-warnings tools/scale-compare "$OUT" >"$OUT/comparison.json"
+    node --no-warnings benchmarks/scale/check-preview.cjs "$OUT" >"$OUT/preview.json"
+done
+```
