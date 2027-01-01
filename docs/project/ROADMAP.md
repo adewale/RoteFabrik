@@ -102,6 +102,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-301 | done | recovery | RF-298 | Make negative plugin, sync and storage tests detect unexpected failure causes. |
 | RF-302 | done | coordinator | RF-298 | Version and stage a Linux release candidate, run upstream profiles, record lessons and audit blockers. |
 | RF-303 | done | coordinator | RF-302 | Document replaceable dependencies, migration tests and 0.0.1 distribution evidence. |
+| RF-304 | active | coordinator | RF-303 | Turn dependency, upgrade and release evidence into reusable guidance for agent-assisted ports. |
 
 ## Release evidence
 
