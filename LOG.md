@@ -222,3 +222,5 @@ RF-213. Both flat file manifests matched the independently captured order on Lin
 RF-210 verification on a56fb01. Combined current release trial passed all 45 IDs, all 66 raw and 15 default suggestions, three warm repeats, summary counts, unchanged source files, compiled peer isolation and copied v15 import. The prior integrated executable and EveryState gates also passed after resuming at the supported seed flag.
 
 RF-220 claimed by coordinator from a56fb01 on rf/220-cli. Own CLI, peers, pipeline, semantic task-pool wiring and operator docs. Integrate the tested detached trial and finalize import and retention switches.. Check in at first green example or 30 minutes.
+
+RF-220 in review at 4747bc0. Fresh reviewer confirmed peer admission, both snapshot fixes and import integrity. The release tree matches the candidate source. Verified default and invalid configs, no writes before rejection, real v15 import with idempotent retry and external extension parity. Final combined checks running.
