@@ -4,6 +4,8 @@ RoteFabrik reads an Obsidian vault and suggests connections between notes. It ru
 
 **Start on a scratch copy.** RoteFabrik owns `_rotefabrik/`. It keeps a separate index, embeddings, receipts and session history. Both programs use the same journal filenames. Preview updates managed state. Only `--write` creates a journal entry. Do not use `--force` on a journal you want to keep.
 
+Read the [product specification](SPEC.md) for behaviour and limits, and the [implementation plan](PLAN.md) for the build sequence, swarm workflow and release checks.
+
 ## Build
 
 Use [Blood 0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and Clang 16 or later. The tested platform is Linux x86-64 with Clang 19. Fetch the locked Blood packages once and build offline.

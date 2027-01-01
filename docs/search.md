@@ -17,9 +17,11 @@ Pass a complete sync snapshot to refresh. The returned vectors match its order. 
 
 The cooperating sync lease covers source validation, inference, vector publication and close. Physical inputs include frontmatter. Virtual entries use their own bodies. Refresh checks path membership, projections and raw fingerprints before encoding. It rechecks membership, bytes, identity and times before publication. A writer external to this protocol can still edit a note after its final check. Retry a stale snapshot from sync.
 
-Cache signatures bind content to a pinned model and an encoder revision. Cache misses use local [MiniLM files](encoder.md). A full hit works without a model directory. The changed and unchanged counts refer to semantic computations. Replacing a source invalidates its cache, including all its virtual entries. The calendar suffix is always recomputed.
+Cache signatures bind content to a pinned model and an encoder revision. Cache misses use local [MiniLM files](encoder.md). The refresh API can reuse a complete cache without loading the model. The CLI still requires `--model DIR` or `RF_MODEL` for `nearest`, filtered invocations and raw invocations of semantic geists. The changed and unchanged counts refer to semantic computations. Replacing a source invalidates its cache, including all its virtual entries. The calendar suffix is always recomputed.
 
-An immediate transaction verifies the base fingerprints and complete path set before publishing cache entries and the day's rows together. Repeated days replace matching paths. The sync transaction prunes history after all replacements, so edits keep earlier days and deleted paths lose their history before reuse. Read one day through `Store.session_vectors(day)` and decode BLOBs with `rotefabrik.semantic.unpack`. Retention limits are not implemented.
+An immediate transaction verifies the base fingerprints and complete path set before publishing cache entries and the day's rows together. Repeated days replace matching paths. The sync transaction prunes history after all replacements, so edits keep earlier days and deleted paths lose their history before reuse. Read one day through `Store.session_vectors(day)` and decode BLOBs with `rotefabrik.semantic.unpack`.
+
+The CLI uses `session_embedding_retention` to keep the selected day plus the most recent N other dates. The default is 730. Zero keeps all dates. Pruning and vector publication share a transaction. Earlier saved suggestions remain available for novelty and replay.
 
 ## Exact scoring
 
@@ -32,5 +34,3 @@ Native tests cover rollback, stale input, delete and re-add, virtual entries and
 ```sh
 tools/check-search /path/to/all-MiniLM-L6-v2
 ```
-
-The CLI uses `session_embedding_retention` to keep the selected day plus the most recent N other dates. The default is 730. Zero keeps all dates. Pruning and vector publication share a transaction. Earlier saved suggestions remain available for novelty and replay.
