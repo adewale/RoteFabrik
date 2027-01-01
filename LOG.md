@@ -141,3 +141,5 @@ The VM retry passed 79/79. The concurrently running native suite reached its 30-
 RF-170 in review at 296d827. Reviewed exact-ratio bounds, event evidence, resumable progress keyed to one immutable population and conservative refusal. Synthetic positive and negative cases. Coverage gaps documented in docs/burst.md.
 
 RF-180 in review at 04a2389. Reviewed hierarchy, eligibility, cache population guard and deterministic tie policy. Twelve independent synthetic notes matched KeyBERT and TF-IDF labels and representatives.
+
+RF-201 in review at d662423. Inspected shared stream advancement, Markdown scanner and both reference vaults. Compared 14 ordered suggestions across eight geists.
