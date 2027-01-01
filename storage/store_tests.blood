@@ -61,6 +61,26 @@ test "terminal status effects commit once per geist and attempt, including late 
 }
 
 @tag("native")
+test "only a successful fresh diagnostic restores a disabled geist" {
+    provide { std.sys.MemFs } {
+        let store = Store.open("/managed")?
+        defer Store.close(move store)
+        assert store.record("g", "1", .Increment, 1)? == .Applied
+        assert store.record("g", "2", .Reset, 9)? == .Disabled
+        assert !store.settled("g", "2")?
+        assert store.record_probe("g", "2", .Increment, 9)? == .Applied
+        assert store.record_probe("g", "2", .Reset, 9)? == .Duplicate
+        assert store.status("g")? == Status { failures: 2, disabled: true }
+        assert store.record("g", "3", .Increment, 9)? == .Disabled
+        assert store.record_probe("g", "3", .Reset, 9)? == .Applied
+        assert store.record("g", "3", .Increment, 9)? == .Duplicate
+        assert store.status("g")? == Status { failures: 0, disabled: false }
+        assert store.record("g", "4", .Increment, 9)? == .Applied
+        assert store.status("g")? == Status { failures: 1, disabled: false }
+    }
+}
+
+@tag("native")
 test "a foreign database is rejected without upgrading its data" {
     provide { std.sys.MemFs } {
         {
