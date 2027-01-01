@@ -47,6 +47,9 @@ function verify(read) {
     }
     assert.deepEqual(s,p.postAudit,'Explanation changed stored state')
     assert.deepEqual(s,preview[0].postTiming,'Preview state changed across repetitions')
+    assert.deepEqual([b.database.groups.gf,b.database.groups.gfAssigned],[290,7599])
+    assert.deepEqual([b.registry.produced,b.registry.empty,b.registry.raw,b.registry.filtered],[24,21,50,32])
+    assert(Number.isSafeInteger(s.exactSemantic) && s.exactSemantic>=0 && s.exactSemantic<=s.vectors)
     assert.deepEqual([s.notes,s.vectors,s.sessions,s.disabled,s.failures,s.suggestionsSaved],
       [b.notes,b.notes,1,0,0,0])
     for(const key of ['terms','termDocuments','occurrences','gfStatuses','rfStatuses','rfAttempts'])

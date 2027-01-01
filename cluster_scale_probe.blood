@@ -56,7 +56,7 @@ priv fn check_partition(rows: Vec<Vec<f32>>, n: u64, expected: str) -> bool
     digest == expected
 }
 
-priv fn check_all(rows: Vec<Vec<f32>>) -> bool
+priv fn check_population(rows: Vec<Vec<f32>>) -> bool
     needs { std.sys.Stdio } fails { std.sys.IoError, rotefabrik.clusters.Invalid } {
     let sizes: Vec<u64> = [128, 512, 1024, 4096, 5001]
     let expected = [
@@ -66,11 +66,10 @@ priv fn check_all(rows: Vec<Vec<f32>>) -> bool
         "d7704851d691ce98bfbf2c950066b98ef9e593bf4e6fe5575ed8e0999b01d53d",
         "db39fc67c67479e7e09fc93519b7068bf832a48acb5d52061406abd53f25a0ef"
     ]
-    let passed = true
     for i in 0..sizes.len() {
-        if !check_partition(rows, sizes[i], expected[i])? { passed = false }
+        if rows.len() == sizes[i] { return check_partition(rows, sizes[i], expected[i])? }
     }
-    passed
+    false
 }
 
 pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs }
@@ -92,14 +91,19 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs }
         let tokenizer = rotefabrik.wordpiece.load_tokenizer("$model/tokenizer.json")?
         let wide = std.sys.Env.var_non_empty("RF_AVX512") == .Some("1")
         if wide && !std.cpu.has_avx512_v4() { return 2 }
-        let encoded = rotefabrik.encoder.encode_batch_parallel(weights, tokenizer, texts, wide)?
-        if encoded.len() != texts.len() { return 1 }
-        // Only the 384 semantic components participate in clustering.
+        // The set of cache misses determines the CPU batch widths. Slicing
+        // a larger run's vectors would test a different population.
+        let sizes: Vec<u64> = if quick { [texts.len()] } else { [128,512,1024,4096,5001] }
         let day = std.time.parse_date("2026-01-31")?
-        let rows: Vec<Vec<f32>> = []
-        for vector in encoded { rows.push(rotefabrik.semantic.combine(vector, day, day)?) }
-        let ordered = check_order(rows, quick)?
-        let complete = quick || check_all(rows)?
-        if ordered && complete { 0 } else { 1 }
+        let passed = true
+        for n in sizes {
+            let encoded = rotefabrik.encoder.encode_batch_parallel(weights, tokenizer, texts.slice(0,n), wide)?
+            if encoded.len() != n { return 1 }
+            let rows: Vec<Vec<f32>> = []
+            for vector in encoded { rows.push(rotefabrik.semantic.combine(vector, day, day)?) }
+            if (quick || n == 5001) && !check_order(rows, quick)? { passed = false }
+            if !quick && !check_population(rows)? { passed = false }
+        }
+        if passed { 0 } else { 1 }
     }
 }

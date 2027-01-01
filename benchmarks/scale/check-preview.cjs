@@ -174,9 +174,19 @@ function compare(g,r,sources) {
   for(const {term,documents} of g.prepare('SELECT term,documents FROM lexical_terms').iterate()) {
     assert(docs.get(term)===documents,'Different document frequency')
   }
+  // Bitwise identity is an additional observation, separate from the
+  // numerical tolerance and the hard gate on downstream label decisions.
+  const semantic=g.prepare('SELECT note_path,embedding FROM embeddings ORDER BY note_path').iterate()
+  const cache=r.prepare('SELECT path,semantic FROM vector_cache ORDER BY path').iterate()
+  let exactSemantic=0
+  for(const {path} of sources){
+    const l=semantic.next().value, c=cache.next().value
+    assert(l.note_path===path && c.path===path && l.embedding.length===384*4 && c.semantic.length===384*4)
+    if(Buffer.from(l.embedding).equals(c.semantic))exactSemantic++
+  }
   // Successful status records are implementation-specific. Expose their
   // counts while requiring zero failures and no disabled generators.
-  return {notes,terms:docs.size,termDocuments,occurrences,sessions:1,vectors:notes,
+  return {notes,terms:docs.size,termDocuments,occurrences,sessions:1,vectors:notes,exactSemantic,
     gfStatuses:count(g,'geist_status'),rfStatuses:count(r,'status'),rfAttempts:count(r,'attempts'),
     failures:0,disabled:0,suggestionsSaved:0,digest:digest.digest('hex')}
 }
