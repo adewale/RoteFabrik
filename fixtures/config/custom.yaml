@@ -1,0 +1,14 @@
+default_geists:
+  what_if: true
+  quote_harvester: false
+  concept_drift: true
+session:
+  default_suggestions: 9
+filtering:
+  boundary:
+    exclude_paths: [Private/, Archive/]
+  novelty: {window_days: 15, threshold: 0.9}
+  diversity: {threshold: 0.8}
+  quality: {min_length: 4, max_length: 500}
+geist_execution: {timeout: 12, max_failures: 4}
+date_collection: {enabled: false}

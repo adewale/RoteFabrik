@@ -1,0 +1,101 @@
+namespace rotefabrik.config
+
+fn assign_burst(doc: yaml.Doc, id: yaml.NodeId, key: str, mut b: Burst) fails { Error } {
+    if key == "word_burst.history_mode" { b.history_mode = choice(doc,id,key,["dated_cohorts","observed_additions"])? }
+    else if key == "word_burst.window_weeks" { b.window_weeks = integer(doc,id,key,1,5200)? }
+    else if key == "word_burst.min_documents" { b.min_documents = integer(doc,id,key,1,1000000)? }
+    else if key == "word_burst.min_populated_bins" { b.min_populated_bins = integer(doc,id,key,1,5200)? }
+    else if key == "word_burst.min_support" { b.min_support = integer(doc,id,key,1,1000000)? }
+    else if key == "word_burst.min_support_bins" { b.min_support_bins = integer(doc,id,key,1,5200)? }
+    else if key == "word_burst.max_states" { b.max_states = integer(doc,id,key,1,16)? }
+    else if key == "word_burst.max_suggestions" { b.max_suggestions = integer(doc,id,key,1,100)? }
+    else if key == "word_burst.gamma" { b.gamma = number(doc,id,key,1000000.0)? }
+    else if key == "word_burst.s" {
+        b.s = number(doc,id,key,1000000.0)?
+        if b.s <= 1.0 { fail .Range(key.clone()) }
+    } else if key == "word_burst.directions" {
+        b.directions = strings(doc,id,key)?
+        let seen: Set<str> = Set.new()
+        if b.directions.is_empty() { fail .Range(key.clone()) }
+        for name in b.directions {
+            if (name != "rising" && name != "declining") || !seen.insert(name.clone()) { fail .Range(key.clone()) }
+        }
+    } else { fail .Unknown(key.clone()) }
+}
+
+fn assign(doc: yaml.Doc, id: yaml.NodeId, key: str, mut cfg: Config) fails { Error } {
+    if key == "session.default_suggestions" { cfg.count = integer(doc,id,key,1,1000)? }
+    else if key == "session_embedding_retention" { cfg.retention = integer(doc,id,key,0,100000)? }
+    else if key == "enabled_modules" { cfg.modules = strings(doc,id,key)? }
+    else if key == "geist_execution.timeout" { cfg.timeout_ns = integer(doc,id,key,1,3600)? * 1000000000 }
+    else if key == "geist_execution.max_failures" { cfg.max_failures = integer(doc,id,key,1,100)?.to_i64() }
+    else if key == "filtering.boundary.enabled" { cfg.boundary = boolean(doc,id,key)? }
+    else if key == "filtering.boundary.exclude_paths" { cfg.excluded = strings(doc,id,key)? }
+    else if key == "filtering.novelty.window_days" { cfg.novelty_days = integer(doc,id,key,0,100000)?.to_i64() }
+    else if key == "filtering.novelty.threshold" { cfg.novelty_threshold = number(doc,id,key,1.0)? }
+    else if key == "filtering.diversity.threshold" { cfg.diversity_threshold = number(doc,id,key,1.0)? }
+    else if key == "filtering.quality.min_length" { cfg.min_length = integer(doc,id,key,0,1000000)? }
+    else if key == "filtering.quality.max_length" { cfg.max_length = integer(doc,id,key,1,1000000)? }
+    else if key == "date_collection.enabled" { cfg.split_dates = boolean(doc,id,key)? }
+    else if key == "date_collection.min_sections" { cfg.min_sections = integer(doc,id,key,1,100000)? }
+    else if key == "date_collection.date_threshold" { cfg.date_threshold = number(doc,id,key,1.0)? }
+    else if key == "date_collection.exclude_files" { cfg.exclude_files = strings(doc,id,key)? }
+    else if key == "clustering.labeling_method" { cfg.labeling_method = choice(doc,id,key,["keybert","tfidf"])? }
+    else if key == "clustering.min_cluster_size" { cfg.min_cluster_size = integer(doc,id,key,2,100000)? }
+    else if key == "clustering.n_label_terms" { cfg.n_label_terms = integer(doc,id,key,1,100)? }
+    else if key == "vector_search.backend" { cfg.backend = choice(doc,id,key,["in-memory","sqlite-vec"])? }
+    else if key == "vector_search.backends.in_memory.lazy_load" { let _ = boolean(doc,id,key)? }
+    else if key == "vector_search.backends.sqlite_vec.index_type" { let _ = choice(doc,id,key,["flat","hnsw","ivf"])? }
+    else if key == "vector_search.backends.sqlite_vec.cache_size_mb" { let _ = integer(doc,id,key,1,1048576)? }
+    else if key == "lexical_analysis.enabled" { cfg.lexical_enabled = boolean(doc,id,key)? }
+    else if key == "lexical_analysis.ngram_max" { cfg.ngram_max = integer(doc,id,key,1,3)? }
+    else if key == "lexical_analysis.include_quotes" { cfg.include_quotes = boolean(doc,id,key)? }
+    else if key == "lexical_analysis.capture_observed" { cfg.capture_observed = boolean(doc,id,key)? }
+    else if key == "lexical_analysis.exclude_paths" { cfg.lexical_excluded = strings(doc,id,key)? }
+    else if key.starts_with("word_burst.") { assign_burst(doc,id,key,mut cfg.burst)? }
+    else { fail .Unknown(key.clone()) }
+}
+
+fn visit(doc: yaml.Doc, map: yaml.NodeId, section: str, mut cfg: Config) fails { Error } {
+    if !(doc.kind(map) is .Map) { fail .Type(section.clone()) }
+    let sections: Vec<str> = ["default_geists","session","geist_execution","filtering","filtering.boundary",
+        "filtering.novelty","filtering.diversity","filtering.quality","date_collection","clustering",
+        "vector_search","vector_search.backends","vector_search.backends.in_memory","vector_search.backends.sqlite_vec",
+        "lexical_analysis","word_burst"]
+    let next = doc.first_child(map)
+    while next.is_some() {
+        let .Some(k) = next else { break }
+        let .Some(v) = doc.next_child(map,k) else { fail .Yaml }
+        next = doc.next_child(map,v)
+        let name = string(doc,k,section)?
+        if section == "default_geists" {
+            if !boolean(doc,v,"$section.$name")? { cfg.disabled.push(name.clone()) }
+            cfg.geists.push(move name)
+            continue
+        }
+        if name.contains(".") { fail .Unknown(name.clone()) }
+        let key = if section.is_empty() { name.clone() } else { "$section.$name" }
+        if sections.contains(key) { visit(doc,v,key,mut cfg)? }
+        else { assign(doc,v,key,mut cfg)? }
+    }
+}
+
+pub fn parse(source: str) -> Config fails { Error } {
+    if source.len() > 1048576 { fail .Yaml }
+    let .Ok(doc) = try yaml.Doc.parse(source,yaml.Options {
+        max_input_bytes:1048576, max_depth:100, max_nodes:20000, max_alias_expansions:0,
+        allow_duplicate_keys:false, validate_aliases:true
+    }) else { fail .Yaml }
+    for i in 0..doc.node_count() {
+        let id = yaml.NodeId { idx:i.to_u32() }
+        if doc.kind(id) is .Alias || doc.tag(id).is_some() { fail .Yaml }
+    }
+    let .Some(root) = doc.root_id() else { return Config {} }
+    if doc.kind(root) is .Scalar && doc.scalar_style(root) is .Plain && null_value(doc.as_str(root) ?? "") {
+        return Config {}
+    }
+    let cfg = Config {}
+    visit(doc,root,"",mut cfg)?
+    if cfg.min_length > cfg.max_length { fail .Range("filtering.quality.min_length") }
+    cfg
+}

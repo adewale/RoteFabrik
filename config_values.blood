@@ -1,0 +1,76 @@
+namespace rotefabrik.config
+
+fn scalar(doc: yaml.Doc, id: yaml.NodeId, key: str) -> str fails { Error } {
+    let .Some(s) = doc.as_str(id) else { fail .Type(key.clone()) }
+    s
+}
+
+fn plain(doc: yaml.Doc, id: yaml.NodeId, key: str) -> str fails { Error } {
+    if !(doc.scalar_style(id) is .Plain) { fail .Type(key.clone()) }
+    scalar(doc,id,key)?
+}
+
+fn boolean_value(text: str) -> Option<bool> {
+    let lower = std.text.ascii_lower_str(text)
+    if !text.is_empty() && text != lower && text != std.text.ascii_upper_str(text) {
+        if text.byte(0) < 65 || text.byte(0) > 90 || text[1..text.len()] != lower[1..lower.len()] { return .None }
+    }
+    if lower == "true" || lower == "yes" || lower == "on" { return .Some(true) }
+    if lower == "false" || lower == "no" || lower == "off" { return .Some(false) }
+    .None
+}
+
+fn boolean(doc: yaml.Doc, id: yaml.NodeId, key: str) -> bool fails { Error } {
+    let .Some(v) = boolean_value(plain(doc,id,key)?) else { fail .Type(key.clone()) }
+    v
+}
+
+fn integer(doc: yaml.Doc, id: yaml.NodeId, key: str, lo: u64, hi: u64) -> u64 fails { Error } {
+    let .Some(value) = doc.as_i64(id) else { fail .Type(key.clone()) }
+    if value < lo.to_i64() || value > hi.to_i64() { fail .Range(key.clone()) }
+    value.to_u64()
+}
+
+fn number(doc: yaml.Doc, id: yaml.NodeId, key: str, hi: f64) -> f64 fails { Error } {
+    if doc.as_i64(id) is .Some(n) {
+        if n < 0 || n.to_f64() > hi { fail .Range(key.clone()) }
+        return n.to_f64()
+    }
+    let .Some(value) = doc.as_f64(id) else { fail .Type(key.clone()) }
+    if !std.f64.is_finite(value) || value < 0.0 || value > hi { fail .Range(key.clone()) }
+    value
+}
+
+fn null_value(text: str) -> bool {
+    text.is_empty() || text == "~" || std.text.ascii_lower_str(text) == "null"
+}
+
+fn string(doc: yaml.Doc, id: yaml.NodeId, key: str) -> str fails { Error } {
+    let s = scalar(doc,id,key)?
+    if doc.scalar_style(id) is .Plain {
+        let numeric = doc.as_i64(id).is_some() || doc.as_f64(id).is_some()
+        let date = try std.time.parse_date(s)
+        if null_value(s) || boolean_value(s).is_some() || numeric || date is .Ok(_) {
+            fail .Type(key.clone())
+        }
+    }
+    s
+}
+
+fn choice(doc: yaml.Doc, id: yaml.NodeId, key: str, allowed: Vec<str>) -> str fails { Error } {
+    let s = string(doc,id,key)?
+    if !allowed.contains(s) { fail .Range(key.clone()) }
+    s
+}
+
+fn strings(doc: yaml.Doc, id: yaml.NodeId, key: str) -> Vec<str> fails { Error } {
+    if !(doc.kind(id) is .Seq) { fail .Type(key.clone()) }
+    let result: Vec<str> = []
+    let next = doc.first_child(id)
+    while next.is_some() {
+        let .Some(child) = next else { break }
+        result.push(string(doc,child,key)?)
+        next = doc.next_child(id,child)
+    }
+    result
+}
