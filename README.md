@@ -66,6 +66,8 @@ Compatibility covers the [recorded contracts](docs/testing.md) and [measured wor
 
 **Compatibility update.** After parser and clustering repairs, a [replay of all five retained vaults](benchmarks/qualification/README.md) matched **214/214 raw suggestions, 25/25 default selections and 162/162 stored label groups**. The replay reused verified RoteFabrik vectors. The two [24-month Mara histories](benchmarks/corpora/README.md) matched at all 144 recorded output stages. The [10,000-file lexical check](benchmarks/corpora/terms/README.md) matched all 10,141,507 path-term counts. These are separate tests with different scopes.
 
+**Temporal replay.** The [historical runs](benchmarks/qualification/README.md#independent-checks) matched 924/924 calls across 32 weeks each at 128 and 1,000 initial notes and two weeks at 10,000. A [different 32-week trigram archive](benchmarks/qualification/README.md#when-reference-versions-disagree) matched only 9/64 calls, all empty. It predates changes to the reference algorithm.
+
 ### Original paired measurements
 
 The following table describes the earlier build, before these repairs. Its timings and discrepancies belong together.
