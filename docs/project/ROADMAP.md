@@ -103,7 +103,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-302 | done | coordinator | RF-298 | Version and stage a Linux release candidate, run upstream profiles, record lessons and audit blockers. |
 | RF-303 | done | coordinator | RF-302 | Document replaceable dependencies, migration tests and 0.0.1 distribution evidence. |
 | RF-304 | done | coordinator | RF-303 | Turn dependency, upgrade and release evidence into reusable guidance for agent-assisted ports. |
-| RF-305 | review | coordinator | RF-304 | Recover the omitted parallel encoder check and verify that all integration branches are included. |
+| RF-305 | done | coordinator | RF-304 | Recover the omitted parallel encoder check and verify that all integration branches are included. |
 
 ## Release evidence
 
