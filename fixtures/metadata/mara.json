@@ -1,0 +1,33 @@
+[
+  {
+    "geist_id": "question_generator",
+    "text": "What if you reframed [[Routes]] as a question: \"What question is “Routes” an answer to?\"",
+    "notes": [
+      "Routes"
+    ]
+  },
+  {
+    "geist_id": "question_generator",
+    "text": "What if you reframed [[Pottery]] as a question: \"How does “Pottery” work?\"",
+    "notes": [
+      "Pottery"
+    ]
+  },
+  {
+    "geist_id": "question_generator",
+    "text": "What if you reframed [[A seed order is a weather forecast]] as a question: \"How does “A seed order is a weather forecast” work?\"",
+    "notes": [
+      "A seed order is a weather forecast"
+    ]
+  },
+  {
+    "geist_id": "self_and_other",
+    "text": "These notes say 'I': [[Tuesday bus connections]], [[A seed order is a weather forecast]], [[The first bowl cracks at the foot]]. These notes say 'we': [[Journal|Working journal]]. When do you think alone, and when do you think with others?",
+    "notes": [
+      "Tuesday bus connections",
+      "A seed order is a weather forecast",
+      "The first bowl cracks at the foot",
+      "Journal|Working journal"
+    ]
+  }
+]
