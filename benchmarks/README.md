@@ -1,5 +1,7 @@
 # Measuring the local CLIs
 
+For 10,000 notes, follow the [audited full-registry procedure](qualification/README.md#auditing-a-10000-note-run) and see the [measured results](qualification/large/README.md). The instructions below cover the original small vaults.
+
 Use the absolute paths of an installed GeistFabrik checkout at ca5ffd26 and a
 release build of RoteFabrik. Neither repository calls the other at runtime.
 The benchmark script is separate from the offline compatibility suite. It

@@ -182,4 +182,12 @@ Keep the failing inputs until a reviewer can trace a wrong output back to the ar
 2. Compare intermediate tensors at each operation, starting with a single real input. Use the reference library as a development oracle. We found exact equality through the first 86,016 intermediate projection values, then 22,271 differences at the activation.
 3. Give independent agents different hypotheses and the same holdout set. Check one operator at a time. Direct tests let us leave layer normalization alone, correct the activation and pooling arithmetic, and reproduce a separate one-query attention path.
 4. Recompute smaller workloads independently. A change to the set of cache misses can alter the batch shape and move the end of a vectorized loop. Our earlier shortcut of computing the largest input once and slicing it into prefixes missed that effect.
-5. Version the affected caches. Run both an upgrade from a real old binary and a fresh installation. Compare stored decisions, not just vector error. Publish the old failure alongside the corrected result.
+5. Version the affected caches. Run both an upgrade from a real old binary and a fresh installation. Check both vector error and stored decisions. Publish the old failure alongside the [corrected result](benchmarks/qualification/large/README.md).
+
+### Check that your comparison preserves identity
+
+Before grouping by a human-readable name, count distinct IDs and distinct names. If those totals differ, keep the groups separate and compare their actual members. When IDs vary across implementations, sort items by a stable key and represent each group by its first member. Compare the resulting assignment list and the display names separately.
+
+At 10,000 notes we found 291 clusters and 290 display labels. Two groups shared one label, so comparing saved names could miss a transfer between groups. The reference saved only the name. We [reconstructed the split](docs/clusters.md#checking-a-reused-label) from reference vectors and checked the six-note and 72-note memberships separately. Label a reconstruction as such. Preserve the reference's direct observations alongside it.
+
+Apply the same principle to the report itself. Our first checker rejected a damaged count in one repetition but accepted the same wrong count in every repetition. For a fixed workload, record the reference inventory independently and mutate all copies together. Include a case that swaps two generators' counts while preserving the total.

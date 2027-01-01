@@ -1,6 +1,6 @@
 # How the port scales
 
-**Historical measurements at 69c1035.** See the [new qualification results](../benchmarks/qualification/README.md) for repairs and separate replays. All figures and failures on this page refer to the earlier build.
+**Historical measurements at 69c1035.** See the [full-registry comparison on 10,000 notes](../benchmarks/qualification/large/README.md) and [qualification results](../benchmarks/qualification/README.md) for subsequent measurements and repairs. All figures and failures on this page refer to the earlier build.
 
 **The original larger cases failed exact compatibility.** The default five suggestions can
 match while the candidate pool and stored history differ. The first-invocation

@@ -80,11 +80,11 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-279 | done | registry | RF-277 | Check sibling and grandchild creation-burst ordering against the pinned reference. |
 | RF-280 | done | coordinator | RF-277 | Compare raw directory order to the emitted creation-burst references and distinguish it from find order. |
 | RF-281 | done | coordinator | RF-277 | Explain and repair the 10,000-note label differences without changing the oracle, tied-edge order or tolerances. |
-| RF-282 | active | coordinator | RF-278,RF-279,RF-280,RF-281 | Requalify the corrected build on the paired workload and preserve the failed diagnostic comparison. |
+| RF-282 | done | coordinator | RF-278,RF-279,RF-280,RF-281 | Requalify the corrected build on the paired workload and preserve the failed diagnostic comparison. |
 
 ## Release evidence
 
-The implementation and the [measured Linux x86-64 contracts](benchmarks/qualification/README.md) passed at 5344ba5 with Blood 0.0.29 and Clang 19. The [paired runs](benchmarks/qualification/guarded/README.md) include the independent recheck, latency, peak memory and the larger database sizes. See the [test commands](docs/testing.md) and [task log](LOG.md) for the scope.
+The [10,000-note full-registry runs](benchmarks/qualification/large/README.md) and [six upstream replays](benchmarks/qualification/minilm-v3/README.md) passed at dbde446 on Linux x86-64 with Blood 0.0.29 and Clang 19. All three pairs matched all measured outputs and saved assignments. The [earlier 4,096 and 5,001 runs](benchmarks/qualification/guarded/README.md) used 5344ba5. See the [failed 10,000-note run](benchmarks/qualification/large-v2/README.md), [test commands](docs/testing.md) and [task log](LOG.md) for the differences between checks.
 
 RF-266 and therefore RF-270 remain blocked. The available environment runs Linux on x86-64. The [additional ABI checks](docs/portability.md) used native x86-64 musl and emulated AArch64 on the same kernel. Native ARM, additional operating systems and recovery on those targets need their own machines. Third-party executables can be assessed against the three defined contracts individually.
 

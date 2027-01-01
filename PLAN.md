@@ -75,3 +75,9 @@ All 36 timed pairs showed lower elapsed time and peak RSS. First invocation medi
 ### Larger-vault follow-up
 
 At [5344ba5](https://github.com/adewale/RoteFabrik/tree/5344ba5), all [six upstream profiles](benchmarks/qualification/minilm-v2/README.md) and the [fresh five-vault replay](benchmarks/qualification/scale-fresh.json) passed the recorded contracts. The [paired 4,096 and 5,001 runs](benchmarks/qualification/guarded/README.md) matched output and checked state on every pair. Every phase had lower median time on the measured Linux x86-64 AVX-512 host. The closed database grew at both sizes. See the [roadmap](ROADMAP.md#release-evidence) for the native testing required before extending the release to other platforms. [PORTING.md](PORTING.md) gives other teams a reusable version of the process.
+
+### Adversarial review and 10,000-note qualification
+
+RF-275 through RF-282 separated process status, evidence validation and generator coverage. We added a direct exit receipt, injected wrapper faults, verified the identities and outcomes of all 45 generators, compared every filtered row before sampling and reopened the databases before and after diagnostic calls. The [failed comparison](benchmarks/qualification/large-v2/README.md) exposed two assignment errors despite matching output and in-tolerance vectors.
+
+The [corrected build](benchmarks/qualification/minilm-v3/README.md) passed all six upstream replays and the [new three-pair benchmark](benchmarks/qualification/large/README.md). Repeat these checks on each future release candidate. The 10,000-note comparison includes empty results, ordered outputs, saved labels, a separate check for two groups sharing a label, and timing and memory for every phase. The native platform requirements in RF-266 and RF-270 remain open.

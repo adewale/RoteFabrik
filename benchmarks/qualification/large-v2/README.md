@@ -1,5 +1,7 @@
 # A fast run that failed compatibility
 
+The [corrected run](../large/README.md) passed all three pairs. This page preserves the original failure.
+
 These are **diagnostic timings** from [49056d9](https://github.com/adewale/RoteFabrik/tree/49056d9cb984821b71b802b468b65afce3ee3056). The guarded CLI had SHA-256 `b7a80b5b61aefab8f76fe5286c679e6f59204e2f90a07e8dcae640cc6c91d21b`. We used the [audited procedure](../README.md#auditing-a-10000-note-run) and the reference checkout at ca5ffd26. The run used MiniLM cache revision 2. Its [direct-child receipt](status.json) records exit 1. The [three comparisons](evidence.json) all show the same failure.
 
 | Check per block | Matched |

@@ -66,26 +66,27 @@ Compatibility covers the [recorded contracts](docs/testing.md) and [measured wor
 
 ## Benchmarks against GeistFabrik
 
-**All six paired runs matched on ordered outputs and checked database state.** RoteFabrik used less elapsed time and peak memory in all 30 phase comparisons. Its final database was 11–12% larger.
+**At 10,000 notes, RoteFabrik took 39.0% less time on first invocation and ran 11.07× faster on repeat.** All three fresh pairs matched on ordered results and checked database state. RoteFabrik used less time and peak memory in all 18 phase comparisons. The database was 10.7% larger.
 
-These are medians of three fresh pairs at each size with the full registry. Times read **GeistFabrik → RoteFabrik**. The first invocation includes process startup and excludes initialization. Repeat launches a new process against the populated database.
+Times are medians of three pairs per size with the full registry, shown as **GeistFabrik → RoteFabrik**. First invocation includes process startup and excludes initialization. Repeat launches a new process against the populated database. The two smaller sizes used an earlier build, so changes across rows reflect both size and implementation.
 
 | Notes | First (s) | Time saved | Repeat (s) | Repeat speedup | First peak RSS | Database size |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 4,096 | 61.01 → 49.44 | 19.0% | 15.66 → 1.77 | 8.84× | −65.3% | +11.2% |
 | 5,001 | 89.72 → 65.04 | 27.5% | 31.27 → 2.31 | 13.52× | −54.9% | +11.6% |
+| 10,000 | 201.34 → 122.91 | 39.0% | 73.61 → 6.65 | 11.07× | −45.0% | +10.7% |
 
-Including initialization, median time to first result fell **34.4%** at 4,096 notes and **38.3%** at 5,001. Every pair matched all five selections, 50 unfiltered suggestions, three density prompts and every stored label group (99 and 98 respectively).
+Including initialization, median time to first result at **10,000 notes** was 229.59 seconds for GeistFabrik and 124.60 for RoteFabrik. Returning all filtered results with `--full` took 73.10 versus 6.69 seconds on the populated database. All 45 generators completed. Each pair matched 50 raw results, 32 filtered results, five selections, five repeats and three isolated density results. The [first attempt](benchmarks/qualification/large-v2/README.md) matched those outputs but dropped two assignments. After the fix, both engines assigned the same 7,599 paths across all 290 distinct stored label groups.
 
-We used [5344ba5](https://github.com/adewale/RoteFabrik/tree/5344ba5) with the [opt-in AVX-512 build](docs/encoder.md#optional-avx-512-projections) and `RF_AVX512=1`, on Linux x86-64 with a four-CPU quota. Both engines ran offline with identical model files. These synthetic notes are short. The separate 10,000-note checks below establish correctness on specific workloads, with no full-registry timing claim at that size.
+The [10,000-note measurements](benchmarks/qualification/large/README.md) used dbde446. The [4,096 and 5,001 measurements](benchmarks/qualification/guarded/README.md) used 5344ba5 and covered raw output, selections, repeats, density and stored state. Only the newer run checked every generator's outcome and all filtered rows before sampling. Both studies used short synthetic notes, Linux x86-64 with a four-CPU quota, the [opt-in AVX-512 build](docs/encoder.md#optional-avx-512-projections) and `RF_AVX512=1`. Both engines ran offline with identical model files. GeistFabrik's [installed package versions](benchmarks/qualification/large/reference-packages.txt) differed from its lockfile.
 
-[Conditions, ranges and verification notes](benchmarks/qualification/guarded/README.md) · [Raw timings](benchmarks/qualification/guarded/samples.csv) · [All phase deltas](benchmarks/qualification/guarded/deltas.csv) · [Database sizes](benchmarks/qualification/guarded/databases.csv)
+[Raw timings](benchmarks/qualification/large/samples.csv) · [All phase deltas](benchmarks/qualification/large/deltas.csv) · [Database sizes](benchmarks/qualification/large/databases.csv) · [Coverage and comparisons](benchmarks/qualification/large/evidence.json) · [Verification procedure](benchmarks/qualification/README.md#auditing-a-10000-note-run)
 
 ### Other compatibility checks
 
-**Fresh replay.** With a new index and embeddings for each of [five retained vaults](benchmarks/qualification/README.md), the release candidate matched **214/214 raw suggestions, 25/25 default selections and 162/162 stored label groups**. All 5,926 semantic vectors passed tolerance. All calendar components matched bit for bit. The two [24-month Mara histories](benchmarks/qualification/minilm-v2/README.md#monthly-sessions) matched at all 144 recorded output stages. The [10,000-file lexical check](benchmarks/corpora/terms/README.md) matched all 10,141,507 path-term counts. These are separate tests with different scopes.
+**Fresh replay.** With a new index and embeddings for each of [five retained vaults](benchmarks/qualification/minilm-v3/fresh.json), dbde446 matched **214/214 raw suggestions, 25/25 default selections and 162/162 stored label groups**. All 5,926 semantic vectors passed tolerance. All calendar components matched bit for bit. The two [24-month Mara histories](benchmarks/qualification/minilm-v3/README.md#replayed-upstream-histories) matched at all 144 recorded output stages. The [10,000-file lexical check](benchmarks/corpora/terms/README.md) matched all 10,141,507 path-term counts. These are separate tests with different scopes.
 
-**Temporal replay.** The [semantic and lexical profiles](benchmarks/qualification/minilm-v2/README.md#weekly-observations) matched 924/924 calls across 32 weeks each at 128 and 1,000 initial notes and two weeks at 10,000. The separate 32-week lexical run at 10,000 notes matched [64/64 calls and 165/165 ordered suggestions](benchmarks/qualification/minilm-v2/large.json) against live GeistFabrik ca5ffd26. An older archive matched only 9/64 calls. It predates changes to the reference algorithm.
+**Temporal replay.** The [semantic and lexical profiles](benchmarks/qualification/minilm-v3/README.md#replayed-upstream-histories) matched 924/924 calls across 32 weeks each at 128 and 1,000 initial notes and two weeks at 10,000. The separate 32-week lexical run at 10,000 notes matched [64/64 calls and 165/165 ordered suggestions](benchmarks/qualification/minilm-v3/large.json) against results recorded from GeistFabrik ca5ffd26. An older archive matched only 9/64 calls. It predates changes to the reference algorithm.
 
 <details>
 <summary>Historical results before the parser, grouping and encoder repairs</summary>
@@ -111,7 +112,7 @@ Read time and memory figures as **GeistFabrik / RoteFabrik**. Both default invoc
 
 **Workloads.** The four synthetic vaults contained 25,588–845,516 bytes of Markdown. The human-written narrative vault contained 83,990 bytes. Both CLIs ran offline on the same Linux x86-64 host with a four-CPU quota and the same MiniLM weights. Some [installed GeistFabrik package versions](docs/comparison.md#measurement-conditions) differed from its [lockfile](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/uv.lock).
 
-The [original samples](docs/comparison.md) contained just 9–21 notes. RoteFabrik matched **112/112** ordered suggestions across eight sessions and ran 5.70–9.74× faster on first invocation. The separate [10,000-note test](docs/scale.md#indexing-and-fresh-density-previews) covered only indexing and link density. Both programs returned the same three suggestions, but GeistFabrik saved 10,000 session vectors and RoteFabrik saved none.
+The [original samples](docs/comparison.md) contained just 9–21 notes. RoteFabrik matched **112/112** ordered suggestions across eight sessions and ran 5.70–9.74× faster on first invocation. The original [10,000-note test](docs/scale.md#indexing-and-fresh-density-previews) covered only indexing and link density. Both programs returned the same three suggestions, but GeistFabrik saved 10,000 session vectors and RoteFabrik saved none.
 
 [Full scale study](docs/scale.md) · [Raw timings](benchmarks/scale/samples.csv) · [Deltas](benchmarks/scale/deltas.csv) · [Reproduction steps](benchmarks/scale/README.md) · [Port audit](benchmarks/scale/audit.md) · [Platform and plugin checks](docs/portability.md)
 

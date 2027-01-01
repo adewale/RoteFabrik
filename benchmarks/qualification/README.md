@@ -2,9 +2,15 @@
 
 This directory records separate experiments. Each result applies to the identified binary and procedure. The original [scale study](../../docs/scale.md) remains a record of the earlier version. Its timings do not belong to these results.
 
+## Results at dbde446
+
+- [Full registry on 10,000 notes](large/README.md) records three fresh pairs. First invocation took 39.0% less time and repeat was 11.07× faster. Peak memory fell and disk usage rose. The [receipt](large/status.json), [phase inventory](large/evidence.json) and [closed state checks](large/preview.json) cover different failure modes.
+- The [earlier failed run](large-v2/README.md) matched every suggestion but changed two assignments in each pair. The wrapper preserved the failure. Keep its timings separate.
+- [Correctness and cache migration](minilm-v3/README.md) records the fresh replays, independent populations, upgrade and all six upstream histories. The [first timing study](guarded/README.md#why-the-original-shell-returned-1) explains the two distinct shell and aggregation failures.
+
 ## Auditing a 10,000-note run
 
-Build the [guarded executable](../../docs/encoder.md#optional-avx-512-projections), prepare the pinned [reference installation](../../docs/comparison.md#measurement-conditions) and follow the [scale prerequisites](../scale/README.md). Use a clean editable checkout of GeistFabrik ca5ffd26. Verify the launcher's installation points to that checkout and check its bundled model and tokenizer against the files in RF_MODEL. The runner checksums those local files, the reference sources, launcher, compiled CLI, density peer and grammars. A launcher's digest alone cannot identify the code it imports.
+Build the [guarded executable](../../docs/encoder.md#optional-avx-512-projections), prepare the pinned [reference installation](../../docs/comparison.md#measurement-conditions) and follow the [scale prerequisites](../scale/README.md). Use a clean editable checkout of GeistFabrik ca5ffd26. Compare the environment with the [installed package inventory](large/reference-packages.txt) before measuring. The original reference installation differs from its lockfile. Verify the launcher's installation points to that checkout and check its bundled model and tokenizer against the files in RF_MODEL. The runner checksums those local files, the reference sources, launcher, compiled CLI, density peer and grammars. A launcher's digest alone cannot identify the code it imports.
 
 Before measuring, run the local negative controls. The first two commands simulate process failures without invoking either engine. The remaining commands exercise altered reports and transcripts.
 
