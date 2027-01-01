@@ -31,7 +31,7 @@ Names omit the `rotefabrik.` namespace prefix. Each row names a place to cut and
 
 **One encoder has three callers.** Route [note refresh](../src/search/semantic.blood), [prompt filtering](../src/session/pipeline_cache.blood) and [cluster phrase scoring](../src/clusters/cluster_keybert.blood) through the same adapter. They have different batch boundaries. Avoid combining their requests while proving equivalence. [NumPy-compatible ordering](../src/clusters/numpy_order.blood) is shared by the encoder and clustering. Move it below both or pass the permutation explicitly to avoid a package cycle. A stable sort can change padding or cluster membership.
 
-**Moving the encoder can break the guarded build.** Only note refresh requests the wide path today. The [compiler wrapper](../tools/cc-avx512) and [IR checks](../tools/avx512.awk) match the compiled `rotefabrik_rotefabrik.encoder.wide_project` and `wide_fma` symbols. Keep those kernels local or update both matchers and [their tests](../tools/test-avx512) together. Recheck the [ordinary and accelerated builds](../benchmarks/qualification/check-encoder-builds).
+**Moving the encoder can break the guarded build.** Only note refresh passes the acceleration request. Calls with fewer than two texts always use the ordinary path. The [compiler wrapper](../tools/cc-avx512) and [IR checks](../tools/avx512.awk) match the compiled `rotefabrik_rotefabrik.encoder.wide_project` and `wide_fma` symbols. Keep those kernels local or update both matchers and [their tests](../tools/test-avx512) together. Recheck the [ordinary and accelerated builds](../benchmarks/qualification/check-encoder-builds).
 
 ### Text, dates and decisions
 
@@ -45,7 +45,7 @@ Names omit the `rotefabrik.` namespace prefix. Each row names a place to cut and
 
 ### State and extensions
 
-- **Storage.** [`storage.Store`](../storage/src/store.blood) owns the local schema. [Sync](../src/vault/sync.blood), [import](../src/history/import.blood) and [history reads](../src/history/import_history.blood) also expose or use `bsqlite` directly. Run `git grep -n 'bsqlite\.' -- src storage/src` before estimating a database swap. Isolate transactions, errors and the v15 reader first. Hold the sync lease across source publication and lexical observation. Keep [closed-copy import](import.md), native-day precedence and the single history snapshot. Never point a replacement writer at the reference database.
+- **Storage.** [`storage.Store`](../storage/src/store.blood) owns the core schema. The importer creates `imported_sessions` independently. [Sync](../src/vault/sync.blood), [import](../src/history/import.blood) and [history reads](../src/history/import_history.blood) also expose or use `bsqlite` directly. Run `git grep -n 'bsqlite\.' -- src storage/src` before estimating a database swap. Isolate transactions, errors and the v15 reader first. Hold the sync lease across source publication and lexical observation. Keep [closed-copy import](import.md), native-day precedence and the single history snapshot. Never point a replacement writer at the reference database.
 - **Journal.** [`journal.write` and `recover`](../src/history/journal.blood) coordinate SQLite with real Markdown files. Preserve the writer lock, pending generation, backup, file identity checks and handling of ambiguous recovery. Test exceptions as well as abrupt exits before and after publication. A database rollback alone cannot restore a hand edit.
 - **Plugins.** [RF/1](plugins.md) is an existing process boundary. Separate [framing](../src/plugins/plugin.blood) and [payload types](sdk.md) from the [host](host.md) that owns deadlines, attempt receipts, disablement and recovery. A trusted replacement peer must pass the handshake, attempt ID, payload and exit checks. Linked Blood generators run in-process. Python modules loaded by GeistFabrik require a port to a [supported contract](extensions.md).
 
@@ -75,7 +75,7 @@ Start with `blood test --frozen --engine vm --skip-tag native src/session/rng_te
 
 ### Focused checks
 
-Run `tools/build` from the project root after [setup](testing.md). Set `RF_MODEL` to the verified model directory and `RF_IMPORT_MARA_DB` to a closed v15 copy for the relevant checks. Pick the row for the change, then run the release checks below.
+Run `tools/build` from the project root after [setup](testing.md). Export `RF_MODEL` with the verified model directory and `RF_IMPORT_MARA_DB` with a closed v15 copy. Without the latter, the import and statistics checks skip the recorded snapshot. Pick the row for the change, then run the release checks below.
 
 | Change | Commands |
 | --- | --- |
