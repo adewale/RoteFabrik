@@ -1,174 +1,124 @@
 namespace rotefabrik.encoder
 
-// Blood 0.0.29 exposes strict vector FMA through f32x8. The optional
-// x86-64-v4 build vectorizes this fixed loop of explicit scalar FMAs. Each
-// element must round only once, just as it does in the portable kernel.
+// The optional compiler adapter vectorizes only this loop of explicit
+// scalar FMAs. Each lane calculates a different output column.
 @inline
-priv fn wide_fma(x: [f32; 16], y: [f32; 16], z: [f32; 16]) -> [f32; 16] {
+priv fn wide_fma(x: f32, weights: [f32; 16], sums: [f32; 16]) -> [f32; 16] {
     let out = [0.0f32; 16]
-    for i in 0..16u64 { out[i] = std.f32.fma(x[i], y[i], z[i]) }
+    for i in 0..16u64 { out[i] = std.f32.fma(x, weights[i], sums[i]) }
     out
 }
 
-@inline
-priv fn pair_weight(x: [f32], k: u64) -> [f32; 16] {
-    let v = std.simd.f32x8.to_array(std.simd.f32x8.load_slice(x, k))
-    [v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]]
-}
-
-@inline
-priv fn pack_pair(a: [f32], k: u64, cols: u64) -> [f32; 16] {
-    let v = std.simd.f32x8.to_array(std.simd.f32x8.load_slice(a, k))
-    let w = std.simd.f32x8.to_array(std.simd.f32x8.load_slice(a, k+cols))
-    [v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]]
-}
-
-// Each row pair is two independent eight-lane accumulators. A single
-// aligned record holds the corresponding input lanes of all eight tokens.
-@align(64)
-priv struct TokenPairs {
-    a: [f32; 16]
-    b: [f32; 16]
-    c: [f32; 16]
-    d: [f32; 16]
-}
-
-// Keep 8 rows by 6 output columns live, split into pairs of rows.
-// Unrolled accumulators let LLVM keep the 24 partial sums in registers.
-// The final block can overlap the previous one. Both compute identical
-// results for the shared rows.
-priv fn wide_project(x: [f32], kernel: [f32], bias: [f32], mut out: [f32]) {
+// SGEMM adds each completed 384-element partial to the biased output.
+// Keep 8 tokens by 48 independent output columns in registers.
+priv fn wide_project(x: [f32], kernel: [Panel], bias: [f32], mut out: [f32]) {
     let width = bias.len()
-    let cols = kernel.len() / width
-    let rows = x.len() / cols
-    let tiles = cols / 8
-    if rows < 8 || width % 6 != 0 {
-        project(x, kernel, bias, mut out)
-        return
-    }
-    let blocks = (rows+7)/8
-    let packed: Vec<TokenPairs> = Vec.with_capacity(blocks*tiles)
-    for block in 0..blocks {
-        let i = std.num.min(block*8, rows-8)
-        for k in 0..tiles {
-            packed.push(TokenPairs {
-                a: pack_pair(x, i*cols+k*8, cols),
-                b: pack_pair(x, (i+2)*cols+k*8, cols),
-                c: pack_pair(x, (i+4)*cols+k*8, cols),
-                d: pack_pair(x, (i+6)*cols+k*8, cols)
-            })
-        }
-    }
-    let end = 0u64
-    while end < width {
-        let first = end
-        end = std.num.min(first+24, width)
-        for block in 0..blocks {
-            let i = std.num.min(block*8, rows-8)
-            let start = block*tiles
-            let input = packed.view_of()[start..start+tiles]
-            let j = first
-            while j < end {
-                let w = j*cols
-                let w0 = kernel[w..w+cols]
-                let w1 = kernel[w+cols..w+2*cols]
-                let w2 = kernel[w+2*cols..w+3*cols]
-                let w3 = kernel[w+3*cols..w+4*cols]
-                let w4 = kernel[w+4*cols..w+5*cols]
-                let w5 = kernel[w+5*cols..w+6*cols]
+    let panels = (width+47)/48
+    let cols = kernel.len()/panels
+    let rows = x.len()/cols
+    initialize(mut out, bias)
+    for group in 0..panels {
+        for phase in 0..(cols+D-1)/D {
+            let start = phase*D
+            let end = std.num.min(cols, start+D)
+            let weights = kernel[group*cols+start..group*cols+end]
+            for block in 0..(rows+7)/8 {
+                let i = block*8
+                let p0 = std.num.min(i+0,rows-1)*cols
+                let p1 = std.num.min(i+1,rows-1)*cols
+                let p2 = std.num.min(i+2,rows-1)*cols
+                let p3 = std.num.min(i+3,rows-1)*cols
+                let p4 = std.num.min(i+4,rows-1)*cols
+                let p5 = std.num.min(i+5,rows-1)*cols
+                let p6 = std.num.min(i+6,rows-1)*cols
+                let p7 = std.num.min(i+7,rows-1)*cols
+                let x0 = x[p0+start..p0+end]
+                let x1 = x[p1+start..p1+end]
+                let x2 = x[p2+start..p2+end]
+                let x3 = x[p3+start..p3+end]
+                let x4 = x[p4+start..p4+end]
+                let x5 = x[p5+start..p5+end]
+                let x6 = x[p6+start..p6+end]
+                let x7 = x[p7+start..p7+end]
                 let a0 = [0.0f32; 16]
                 let b0 = [0.0f32; 16]
                 let c0 = [0.0f32; 16]
-                let d0 = [0.0f32; 16]
                 let a1 = [0.0f32; 16]
                 let b1 = [0.0f32; 16]
                 let c1 = [0.0f32; 16]
-                let d1 = [0.0f32; 16]
                 let a2 = [0.0f32; 16]
                 let b2 = [0.0f32; 16]
                 let c2 = [0.0f32; 16]
-                let d2 = [0.0f32; 16]
                 let a3 = [0.0f32; 16]
                 let b3 = [0.0f32; 16]
                 let c3 = [0.0f32; 16]
-                let d3 = [0.0f32; 16]
                 let a4 = [0.0f32; 16]
                 let b4 = [0.0f32; 16]
                 let c4 = [0.0f32; 16]
-                let d4 = [0.0f32; 16]
                 let a5 = [0.0f32; 16]
                 let b5 = [0.0f32; 16]
                 let c5 = [0.0f32; 16]
-                let d5 = [0.0f32; 16]
-                for t in 0..tiles {
-                    let k = t*8
-                    let u0 = pair_weight(w0, k)
-                    let u1 = pair_weight(w1, k)
-                    let u2 = pair_weight(w2, k)
-                    let u3 = pair_weight(w3, k)
-                    let u4 = pair_weight(w4, k)
-                    let u5 = pair_weight(w5, k)
-                    a0 = wide_fma(u0, input[t].a, a0)
-                    a1 = wide_fma(u1, input[t].a, a1)
-                    a2 = wide_fma(u2, input[t].a, a2)
-                    a3 = wide_fma(u3, input[t].a, a3)
-                    a4 = wide_fma(u4, input[t].a, a4)
-                    a5 = wide_fma(u5, input[t].a, a5)
-                    b0 = wide_fma(u0, input[t].b, b0)
-                    b1 = wide_fma(u1, input[t].b, b1)
-                    b2 = wide_fma(u2, input[t].b, b2)
-                    b3 = wide_fma(u3, input[t].b, b3)
-                    b4 = wide_fma(u4, input[t].b, b4)
-                    b5 = wide_fma(u5, input[t].b, b5)
-                    c0 = wide_fma(u0, input[t].c, c0)
-                    c1 = wide_fma(u1, input[t].c, c1)
-                    c2 = wide_fma(u2, input[t].c, c2)
-                    c3 = wide_fma(u3, input[t].c, c3)
-                    c4 = wide_fma(u4, input[t].c, c4)
-                    c5 = wide_fma(u5, input[t].c, c5)
-                    d0 = wide_fma(u0, input[t].d, d0)
-                    d1 = wide_fma(u1, input[t].d, d1)
-                    d2 = wide_fma(u2, input[t].d, d2)
-                    d3 = wide_fma(u3, input[t].d, d3)
-                    d4 = wide_fma(u4, input[t].d, d4)
-                    d5 = wide_fma(u5, input[t].d, d5)
+                let a6 = [0.0f32; 16]
+                let b6 = [0.0f32; 16]
+                let c6 = [0.0f32; 16]
+                let a7 = [0.0f32; 16]
+                let b7 = [0.0f32; 16]
+                let c7 = [0.0f32; 16]
+                for k in 0..weights.len() {
+                    let w0 = weights[k].a
+                    let w1 = weights[k].b
+                    let w2 = weights[k].c
+                    a0 = wide_fma(x0[k], w0, a0)
+                    b0 = wide_fma(x0[k], w1, b0)
+                    c0 = wide_fma(x0[k], w2, c0)
+                    a1 = wide_fma(x1[k], w0, a1)
+                    b1 = wide_fma(x1[k], w1, b1)
+                    c1 = wide_fma(x1[k], w2, c1)
+                    a2 = wide_fma(x2[k], w0, a2)
+                    b2 = wide_fma(x2[k], w1, b2)
+                    c2 = wide_fma(x2[k], w2, c2)
+                    a3 = wide_fma(x3[k], w0, a3)
+                    b3 = wide_fma(x3[k], w1, b3)
+                    c3 = wide_fma(x3[k], w2, c3)
+                    a4 = wide_fma(x4[k], w0, a4)
+                    b4 = wide_fma(x4[k], w1, b4)
+                    c4 = wide_fma(x4[k], w2, c4)
+                    a5 = wide_fma(x5[k], w0, a5)
+                    b5 = wide_fma(x5[k], w1, b5)
+                    c5 = wide_fma(x5[k], w2, c5)
+                    a6 = wide_fma(x6[k], w0, a6)
+                    b6 = wide_fma(x6[k], w1, b6)
+                    c6 = wide_fma(x6[k], w2, c6)
+                    a7 = wide_fma(x7[k], w0, a7)
+                    b7 = wide_fma(x7[k], w1, b7)
+                    c7 = wide_fma(x7[k], w2, c7)
                 }
-                let dest = i*width+j
-                write_column(mut out, dest, width, combine_pairs(a0, b0, c0, d0, bias[j]))
-                write_column(mut out, dest+1, width, combine_pairs(a1, b1, c1, d1, bias[j+1]))
-                write_column(mut out, dest+2, width, combine_pairs(a2, b2, c2, d2, bias[j+2]))
-                write_column(mut out, dest+3, width, combine_pairs(a3, b3, c3, d3, bias[j+3]))
-                write_column(mut out, dest+4, width, combine_pairs(a4, b4, c4, d4, bias[j+4]))
-                write_column(mut out, dest+5, width, combine_pairs(a5, b5, c5, d5, bias[j+5]))
-                j += 6
+                let j = group*48
+                add_group(mut out, i+0, j+0, width, a0)
+                add_group(mut out, i+0, j+16, width, b0)
+                add_group(mut out, i+0, j+32, width, c0)
+                add_group(mut out, i+1, j+0, width, a1)
+                add_group(mut out, i+1, j+16, width, b1)
+                add_group(mut out, i+1, j+32, width, c1)
+                add_group(mut out, i+2, j+0, width, a2)
+                add_group(mut out, i+2, j+16, width, b2)
+                add_group(mut out, i+2, j+32, width, c2)
+                add_group(mut out, i+3, j+0, width, a3)
+                add_group(mut out, i+3, j+16, width, b3)
+                add_group(mut out, i+3, j+32, width, c3)
+                add_group(mut out, i+4, j+0, width, a4)
+                add_group(mut out, i+4, j+16, width, b4)
+                add_group(mut out, i+4, j+32, width, c4)
+                add_group(mut out, i+5, j+0, width, a5)
+                add_group(mut out, i+5, j+16, width, b5)
+                add_group(mut out, i+5, j+32, width, c5)
+                add_group(mut out, i+6, j+0, width, a6)
+                add_group(mut out, i+6, j+16, width, b6)
+                add_group(mut out, i+6, j+32, width, c6)
+                add_group(mut out, i+7, j+0, width, a7)
+                add_group(mut out, i+7, j+16, width, b7)
+                add_group(mut out, i+7, j+32, width, c7)
             }
         }
     }
-}
-
-// Each lane holds one token during this reduction. Add lanes 0 through 7
-// in the same order as reduce_columns, then add bias once.
-@inline
-priv fn combine_pairs(a: [f32; 16], b: [f32; 16], c: [f32; 16], d: [f32; 16], bias: f32) -> [f32; 8] {
-    let sum = std.simd.f32x8.from_array([a[0], a[8], b[0], b[8], c[0], c[8], d[0], d[8]])
-    sum = std.simd.f32x8.add(sum, std.simd.f32x8.from_array([a[1], a[9], b[1], b[9], c[1], c[9], d[1], d[9]]))
-    sum = std.simd.f32x8.add(sum, std.simd.f32x8.from_array([a[2], a[10], b[2], b[10], c[2], c[10], d[2], d[10]]))
-    sum = std.simd.f32x8.add(sum, std.simd.f32x8.from_array([a[3], a[11], b[3], b[11], c[3], c[11], d[3], d[11]]))
-    sum = std.simd.f32x8.add(sum, std.simd.f32x8.from_array([a[4], a[12], b[4], b[12], c[4], c[12], d[4], d[12]]))
-    sum = std.simd.f32x8.add(sum, std.simd.f32x8.from_array([a[5], a[13], b[5], b[13], c[5], c[13], d[5], d[13]]))
-    sum = std.simd.f32x8.add(sum, std.simd.f32x8.from_array([a[6], a[14], b[6], b[14], c[6], c[14], d[6], d[14]]))
-    sum = std.simd.f32x8.add(sum, std.simd.f32x8.from_array([a[7], a[15], b[7], b[15], c[7], c[15], d[7], d[15]]))
-    std.simd.f32x8.to_array(std.simd.f32x8.add(sum, std.simd.f32x8.splat(bias)))
-}
-
-@inline
-priv fn write_column(mut out: [f32], dest: u64, width: u64, values: [f32; 8]) {
-    out[dest] = values[0]
-    out[dest+width] = values[1]
-    out[dest+2*width] = values[2]
-    out[dest+3*width] = values[3]
-    out[dest+4*width] = values[4]
-    out[dest+5*width] = values[5]
-    out[dest+6*width] = values[6]
-    out[dest+7*width] = values[7]
 }

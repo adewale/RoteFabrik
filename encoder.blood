@@ -4,163 +4,244 @@ priv const D: u64 = rotefabrik.minilm.WIDTH
 priv const HEADS: u64 = 12
 priv const HEAD: u64 = 32
 
-// One output tile keeps twelve vector accumulators live. Check each row
-// boundary once when taking its slice. Every input retains the original
-// eight-lane FMA order and a single horizontal reduction at the end.
-priv fn project(x: [f32], kernel: [f32], bias: [f32], mut out: [f32]) {
-    let width = bias.len()
-    let cols = kernel.len() / width
-    let rows = x.len() / cols
-    let tiles = cols / 8
-    // Work on a narrow panel of weights across all tokens before moving
-    // to the next panel. A full feed-forward kernel exceeds 2 MiB.
-    let limit = if rows < 4 { 0u64 } else { width - width % 3 }
-    let end = 0u64
-    while end < limit {
-        let first = end
-        end = std.num.min(first + 12, limit)
-        let i = 0u64
-        while i + 4 <= rows {
-            let start = i * cols
-            let x0 = x[start..start + cols]
-            let x1 = x[start + cols..start + 2*cols]
-            let x2 = x[start + 2*cols..start + 3*cols]
-            let x3 = x[start + 3*cols..start + 4*cols]
-            let j = first
-            while j < end {
-                let w = j * cols
-                let w0 = kernel[w..w + cols]
-                let w1 = kernel[w + cols..w + 2*cols]
-                let w2 = kernel[w + 2*cols..w + 3*cols]
-                let a0 = std.simd.f32x8.splat(0.0)
-                let b0 = a0
-                let c0 = a0
-                let d0 = a0
-                let a1 = a0
-                let b1 = a0
-                let c1 = a0
-                let d1 = a0
-                let a2 = a0
-                let b2 = a0
-                let c2 = a0
-                let d2 = a0
-                for t in 0..tiles {
-                    let k = t * 8
-                    let u = std.simd.f32x8.load_slice(w0, k)
-                    let v = std.simd.f32x8.load_slice(w1, k)
-                    let z = std.simd.f32x8.load_slice(w2, k)
-                    let a = std.simd.f32x8.load_slice(x0, k)
-                    a0 = std.simd.f32x8.fma(u, a, a0)
-                    a1 = std.simd.f32x8.fma(v, a, a1)
-                    a2 = std.simd.f32x8.fma(z, a, a2)
-                    let b = std.simd.f32x8.load_slice(x1, k)
-                    b0 = std.simd.f32x8.fma(u, b, b0)
-                    b1 = std.simd.f32x8.fma(v, b, b1)
-                    b2 = std.simd.f32x8.fma(z, b, b2)
-                    let c = std.simd.f32x8.load_slice(x2, k)
-                    c0 = std.simd.f32x8.fma(u, c, c0)
-                    c1 = std.simd.f32x8.fma(v, c, c1)
-                    c2 = std.simd.f32x8.fma(z, c, c2)
-                    let d = std.simd.f32x8.load_slice(x3, k)
-                    d0 = std.simd.f32x8.fma(u, d, d0)
-                    d1 = std.simd.f32x8.fma(v, d, d1)
-                    d2 = std.simd.f32x8.fma(z, d, d2)
-                }
-                let sum0 = reduce_columns(a0, b0, c0, d0, bias[j])
-                let sum1 = reduce_columns(a1, b1, c1, d1, bias[j+1])
-                let sum2 = reduce_columns(a2, b2, c2, d2, bias[j+2])
-                let dest = i * width + j
-                out[dest] = sum0[0]
-                out[dest+1] = sum1[0]
-                out[dest+2] = sum2[0]
-                out[dest+width] = sum0[1]
-                out[dest+width+1] = sum1[1]
-                out[dest+width+2] = sum2[1]
-                out[dest+2*width] = sum0[2]
-                out[dest+2*width+1] = sum1[2]
-                out[dest+2*width+2] = sum2[2]
-                out[dest+3*width] = sum0[3]
-                out[dest+3*width+1] = sum1[3]
-                out[dest+3*width+2] = sum2[3]
-                j += 3
+// Transpose each dense matrix once per batch into panels of 48 output
+// columns. All 16 elements of a lane group contribute to distinct outputs.
+// Both CPU paths therefore preserve the reference order along the input.
+@align(64)
+priv struct Panel {
+    a: [f32; 16] = [0.0; 16]
+    b: [f32; 16] = [0.0; 16]
+    c: [f32; 16] = [0.0; 16]
+}
+
+priv fn pack_kernel(weights: [f32], width: u64) -> Vec<Panel> {
+    let cols = weights.len() / width
+    let panels = (width + 47) / 48
+    let output: Vec<Panel> = Vec.with_capacity(panels * cols)
+    for block in 0..panels {
+        for k in 0..cols {
+            let p = Panel {}
+            for lane in 0..16u64 {
+                let j = block*48 + lane
+                if j < width { p.a[lane] = weights[j*cols+k] }
+                if j + 16 < width { p.b[lane] = weights[(j+16)*cols+k] }
+                if j + 32 < width { p.c[lane] = weights[(j+32)*cols+k] }
             }
-            // Reuse the four-row path for a short tail. The final tile
-            // overlaps at most three rows and writes the same rounded values.
-            if i + 4 == rows { break }
-            i = std.num.min(i + 4, rows - 4)
+            output.push(move p)
         }
-    }
-    if limit != width {
-        for row in 0..rows {
-            project_tail(x, kernel, bias, mut out, row, limit, cols)
-        }
-    }
-}
-
-// Transpose the four independent token sums into SIMD lanes. The lane
-// order within each dot stays 0 through 7, with bias added only at the end.
-// Fixed indices let the compiler lower this to shuffles and packed adds.
-priv fn reduce_columns(v0: simd<f32, 8>, v1: simd<f32, 8>, v2: simd<f32, 8>, v3: simd<f32, 8>, bias: f32) -> [f32; 4] {
-    let a = std.simd.f32x8.to_array(v0)
-    let b = std.simd.f32x8.to_array(v1)
-    let c = std.simd.f32x8.to_array(v2)
-    let d = std.simd.f32x8.to_array(v3)
-    let sum = std.simd.f32x4.from_array([a[0], b[0], c[0], d[0]])
-    sum = std.simd.f32x4.add(sum, std.simd.f32x4.from_array([a[1], b[1], c[1], d[1]]))
-    sum = std.simd.f32x4.add(sum, std.simd.f32x4.from_array([a[2], b[2], c[2], d[2]]))
-    sum = std.simd.f32x4.add(sum, std.simd.f32x4.from_array([a[3], b[3], c[3], d[3]]))
-    sum = std.simd.f32x4.add(sum, std.simd.f32x4.from_array([a[4], b[4], c[4], d[4]]))
-    sum = std.simd.f32x4.add(sum, std.simd.f32x4.from_array([a[5], b[5], c[5], d[5]]))
-    sum = std.simd.f32x4.add(sum, std.simd.f32x4.from_array([a[6], b[6], c[6], d[6]]))
-    sum = std.simd.f32x4.add(sum, std.simd.f32x4.from_array([a[7], b[7], c[7], d[7]]))
-    std.simd.f32x4.to_array(std.simd.f32x4.add(sum, std.simd.f32x4.splat(bias)))
-}
-
-priv fn project_tail(x: [f32], kernel: [f32], bias: [f32], mut out: [f32], i: u64, first: u64, cols: u64) {
-    let start = i * cols
-    let row = x[start..start+cols]
-    for j in first..bias.len() {
-        let offset = j * cols
-        let weights = kernel[offset..offset+cols]
-        let sum = std.simd.f32x8.splat(0.0)
-        for t in 0..cols/8 {
-            let a = std.simd.f32x8.load_slice(weights, t*8)
-            let b = std.simd.f32x8.load_slice(row, t*8)
-            sum = std.simd.f32x8.fma(a, b, sum)
-        }
-        out[i*bias.len()+j] = std.simd.f32x8.reduce_add(sum) + bias[j]
-    }
-}
-
-priv fn dense(w: rotefabrik.minilm.Weights, name: str, x: [f32], wide: bool) -> Vec<f32>
-    fails { std.NotFound } {
-    let kernel = w.tensor("${name}.weight")?
-    let bias = w.tensor("${name}.bias")?
-    let rows = x.len() / (kernel.len() / bias.len())
-    let output = Vec.filled<f32>(rows * bias.len(), 0.0)
-    if wide {
-        wide_project(x, kernel, bias, mut output.view_of_mut())
-    } else {
-        project(x, kernel, bias, mut output.view_of_mut())
     }
     output
+}
+
+priv struct Affine {
+    kernel: Vec<Panel>
+    bias: Vec<f32>
+}
+
+priv struct Layer {
+    query: Affine
+    key: Affine
+    value: Affine
+    attention: Affine
+    intermediate: Affine
+    output: Affine
+}
+
+priv fn pack_affine(w: rotefabrik.minilm.Weights, name: str) -> Affine fails { std.NotFound } {
+    let bias = w.tensor("${name}.bias")?
+    let kernel = pack_kernel(w.tensor("${name}.weight")?, bias.len())
+    Affine { kernel: move kernel, bias: bias.to_vec() }
+}
+
+priv fn pack_layers(w: rotefabrik.minilm.Weights) -> Vec<Layer> fails { std.NotFound } {
+    let layers: Vec<Layer> = []
+    for i in 0..rotefabrik.minilm.LAYERS {
+        let name = "encoder.layer.$i"
+        layers.push(Layer {
+            query: pack_affine(w, "${name}.attention.self.query")?,
+            key: pack_affine(w, "${name}.attention.self.key")?,
+            value: pack_affine(w, "${name}.attention.self.value")?,
+            attention: pack_affine(w, "${name}.attention.output.dense")?,
+            intermediate: pack_affine(w, "${name}.intermediate.dense")?,
+            output: pack_affine(w, "${name}.output.dense")?
+        })
+    }
+    layers
+}
+
+priv fn initialize(mut out: [f32], bias: [f32]) {
+    for i in 0..out.len()/bias.len() {
+        for j in 0..bias.len() { out[i*bias.len()+j] = bias[j] }
+    }
+}
+
+@inline
+priv fn add_group(mut out: [f32], row: u64, col: u64, width: u64, values: [f32; 16]) {
+    if col >= width || row >= out.len()/width { return }
+    for j in 0..std.num.min(16u64, width-col) { out[row*width+col+j] += values[j] }
+}
+
+@inline
+priv fn add_half(mut out: [f32], row: u64, col: u64, width: u64, values: simd<f32, 8>) {
+    if col >= width || row >= out.len()/width { return }
+    let p = row*width + col
+    if width-col >= 8 {
+        let sum = std.simd.f32x8.add(std.simd.f32x8.load_slice(out,p), values)
+        std.simd.f32x8.store_slice(sum, mut out, p)
+    } else {
+        let tail = std.simd.f32x8.to_array(values)
+        for j in 0..width-col { out[p+j] += tail[j] }
+    }
+}
+
+// SGEMM adds each completed 384-element partial to the biased output.
+// Keep 4 tokens by 24 independent output columns in registers.
+priv fn project(x: [f32], kernel: [Panel], bias: [f32], mut out: [f32]) {
+    let width = bias.len()
+    let panels = (width+47)/48
+    let cols = kernel.len()/panels
+    let rows = x.len()/cols
+    initialize(mut out, bias)
+    for group in 0..panels {
+        for phase in 0..(cols+D-1)/D {
+            let start = phase*D
+            let end = std.num.min(cols, start+D)
+            let weights = kernel[group*cols+start..group*cols+end]
+            for half in 0..2u64 {
+                for block in 0..(rows+3)/4 {
+                    let i = block*4
+                    let p0 = std.num.min(i+0,rows-1)*cols
+                    let p1 = std.num.min(i+1,rows-1)*cols
+                    let p2 = std.num.min(i+2,rows-1)*cols
+                    let p3 = std.num.min(i+3,rows-1)*cols
+                    let x0 = x[p0+start..p0+end]
+                    let x1 = x[p1+start..p1+end]
+                    let x2 = x[p2+start..p2+end]
+                    let x3 = x[p3+start..p3+end]
+                    let a0 = std.simd.f32x8.splat(0.0)
+                    let b0 = std.simd.f32x8.splat(0.0)
+                    let c0 = std.simd.f32x8.splat(0.0)
+                    let a1 = std.simd.f32x8.splat(0.0)
+                    let b1 = std.simd.f32x8.splat(0.0)
+                    let c1 = std.simd.f32x8.splat(0.0)
+                    let a2 = std.simd.f32x8.splat(0.0)
+                    let b2 = std.simd.f32x8.splat(0.0)
+                    let c2 = std.simd.f32x8.splat(0.0)
+                    let a3 = std.simd.f32x8.splat(0.0)
+                    let b3 = std.simd.f32x8.splat(0.0)
+                    let c3 = std.simd.f32x8.splat(0.0)
+                    for k in 0..weights.len() {
+                        let w0 = std.simd.f32x8.load_slice(weights[k].a, half*8)
+                        let w1 = std.simd.f32x8.load_slice(weights[k].b, half*8)
+                        let w2 = std.simd.f32x8.load_slice(weights[k].c, half*8)
+                        a0 = std.simd.f32x8.fma(std.simd.f32x8.splat(x0[k]), w0, a0)
+                        b0 = std.simd.f32x8.fma(std.simd.f32x8.splat(x0[k]), w1, b0)
+                        c0 = std.simd.f32x8.fma(std.simd.f32x8.splat(x0[k]), w2, c0)
+                        a1 = std.simd.f32x8.fma(std.simd.f32x8.splat(x1[k]), w0, a1)
+                        b1 = std.simd.f32x8.fma(std.simd.f32x8.splat(x1[k]), w1, b1)
+                        c1 = std.simd.f32x8.fma(std.simd.f32x8.splat(x1[k]), w2, c1)
+                        a2 = std.simd.f32x8.fma(std.simd.f32x8.splat(x2[k]), w0, a2)
+                        b2 = std.simd.f32x8.fma(std.simd.f32x8.splat(x2[k]), w1, b2)
+                        c2 = std.simd.f32x8.fma(std.simd.f32x8.splat(x2[k]), w2, c2)
+                        a3 = std.simd.f32x8.fma(std.simd.f32x8.splat(x3[k]), w0, a3)
+                        b3 = std.simd.f32x8.fma(std.simd.f32x8.splat(x3[k]), w1, b3)
+                        c3 = std.simd.f32x8.fma(std.simd.f32x8.splat(x3[k]), w2, c3)
+                    }
+                    let j = group*48 + half*8
+                    add_half(mut out, i+0, j+0, width, a0)
+                    add_half(mut out, i+0, j+16, width, b0)
+                    add_half(mut out, i+0, j+32, width, c0)
+                    add_half(mut out, i+1, j+0, width, a1)
+                    add_half(mut out, i+1, j+16, width, b1)
+                    add_half(mut out, i+1, j+32, width, c1)
+                    add_half(mut out, i+2, j+0, width, a2)
+                    add_half(mut out, i+2, j+16, width, b2)
+                    add_half(mut out, i+2, j+32, width, c2)
+                    add_half(mut out, i+3, j+0, width, a3)
+                    add_half(mut out, i+3, j+16, width, b3)
+                    add_half(mut out, i+3, j+32, width, c3)
+                }
+            }
+        }
+    }
+}
+
+priv fn dense(layer: Affine, x: [f32], wide: bool) -> Vec<f32> {
+    let panels = layer.bias.len()/48
+    let cols = layer.kernel.len()/panels
+    let output = Vec.filled<f32>(x.len()/cols * layer.bias.len(), 0.0)
+    if wide && x.len()/cols >= 8 {
+        wide_project(x, layer.kernel, layer.bias, mut output.view_of_mut())
+    } else {
+        project(x, layer.kernel, layer.bias, mut output.view_of_mut())
+    }
+    output
+}
+
+// The reference CPU layer norm uses Welford's recurrence in eight lanes.
+// Each 384-value hidden row has three groups of sixteen vectors.
+@derive(Copy)
+priv struct Moments {
+    mean: simd<f32, 8>
+    sum: simd<f32, 8>
+}
+
+priv fn partial_moments(row: [f32], start: u64) -> Moments {
+    let mean = std.simd.f32x8.splat(0.0)
+    let sum = mean
+    for i in 0..16u64 {
+        let x = std.simd.f32x8.load_slice(row, start+i*8)
+        let d = std.simd.f32x8.sub(x, mean)
+        let weight = std.simd.f32x8.splat(1.0f32 / (i+1).to_f32())
+        mean = std.simd.f32x8.fma(weight, d, mean)
+        sum = std.simd.f32x8.fma(d, std.simd.f32x8.sub(x, mean), sum)
+    }
+    Moments { mean, sum }
+}
+
+priv fn merge_moments(left: Moments, right: Moments, ratio: f32) -> Moments {
+    // The left operand always contains sixteen samples per lane.
+    let d = std.simd.f32x8.sub(right.mean, left.mean)
+    let step = std.simd.f32x8.mul(d, std.simd.f32x8.splat(ratio))
+    let mass = std.simd.f32x8.mul(d, std.simd.f32x8.splat(16.0))
+    let mean = std.simd.f32x8.add(left.mean, step)
+    let sum = std.simd.f32x8.fma(mass, step, std.simd.f32x8.add(left.sum, right.sum))
+    Moments { mean, sum }
+}
+
+priv fn statistics(row: [f32]) -> (f32, f32) {
+    if row.len() != D {
+        let mean = 0.0f32
+        for x in row { mean += x }
+        mean /= row.len().to_f32()
+        let sum = 0.0f32
+        for x in row { sum += (x-mean)*(x-mean) }
+        return (mean, sum/row.len().to_f32())
+    }
+    let first = merge_moments(partial_moments(row, 0), partial_moments(row, 128), 0.5)
+    let all = merge_moments(partial_moments(row, 256), first, 2.0f32 / 3.0f32)
+    let means = std.simd.f32x8.to_array(all.mean)
+    let sums = std.simd.f32x8.to_array(all.sum)
+    let mean = 0.0f32
+    let sum = 0.0f32
+    for j in 0..8u64 {
+        let ratio = 1.0f32/(j+1).to_f32()
+        let d = means[j] - mean
+        mean = std.f32.fma(ratio, d, mean)
+        sum += std.f32.fma(d*d*ratio, (j*48).to_f32(), sums[j])
+    }
+    (mean, sum / D.to_f32())
 }
 
 priv fn layer_norm(mut x: [f32], scale: [f32], shift: [f32]) {
     let width = scale.len()
     for i in 0..x.len() / width {
         let start = i * width
-        let sum = 0.0f32
-        for j in 0..width { sum += x[start + j] }
-        let mean = sum / width.to_f32()
-        let squared = 0.0f32
+        let (mean, variance) = statistics(x[start..start + width])
+        let inverse = 1.0f32 / std.f32.sqrt(variance + 1e-12f32)
         for j in 0..width {
-            let delta = x[start + j] - mean
-            squared += delta * delta
-        }
-        let inverse = 1.0f32 / std.f32.sqrt(squared / width.to_f32() + 1e-12f32)
-        for j in 0..width {
-            x[start + j] = (x[start + j] - mean) * inverse * scale[j] + shift[j]
+            let normalized = (x[start + j] - mean) * inverse
+            x[start+j] = std.f32.fma(normalized, scale[j], shift[j])
         }
     }
 }
@@ -177,15 +258,44 @@ priv fn gelu(x: f32) -> f32 {
     0.5f32 * x * (1.0f32 + std.f32.erf(x * 0.7071067811865476f32))
 }
 
-priv fn softmax(mut scores: [f32]) {
+// Match the two-ULP exponential used for full 16-score groups by the CPU
+// attention kernel. Reduce by the nearest multiple of ln(2), evaluate its
+// degree-five polynomial, then scale by the corresponding power of two.
+// Scores have already had the row maximum subtracted. Use the scalar path
+// for the subnormal range. See docs/encoder.md for the coefficients.
+priv fn attention_exp(x: f32) -> f32 {
+    if x < -87.0 { return std.f64.exp(x.to_f64()).to_f32() }
+    let power = std.f32.floor(std.f32.fma(x, 1.4426950408889634f32, 0.5f32))
+    let residual = std.f32.fma(-power, 0.6931471805599453f32, x)
+    let r = std.f32.fma(power, 1.904654323148236e-9f32, residual)
+    let p = std.f32.fma(r, 0.00828929059f32, 0.0418978221f32)
+    p = std.f32.fma(r, p, 0.166676521f32)
+    p = std.f32.fma(r, p, 0.499991506f32)
+    p = std.f32.fma(r, p, 0.999999701f32)
+    let scale = std.f32.from_bits((power+127.0f32).to_u32() << 23)
+    std.f32.fma(r, p, 1.0f32) * scale
+}
+
+// Store the unnormalized weights and return the multiplier for the result
+// of the value projection. Dividing the weights earlier rounds differently.
+priv fn softmax(mut scores: [f32]) -> f32 {
     let largest = scores[0]
     for value in scores { if value > largest { largest = value } }
-    let sum = 0.0f32
-    for i in 0..scores.len() {
-        scores[i] = std.f32.exp(scores[i] - largest)
+    let full = scores.len()/16*16
+    let sums = [0.0f32; 16]
+    for i in 0..full {
+        scores[i] = attention_exp(scores[i] - largest)
+        sums[i%16] += scores[i]
+    }
+    for stride in [8u64, 4u64, 2u64, 1u64] {
+        for i in 0..stride { sums[i] += sums[i+stride] }
+    }
+    let sum = sums[0]
+    for i in full..scores.len() {
+        scores[i] = std.f64.exp((scores[i]-largest).to_f64()).to_f32()
         sum += scores[i]
     }
-    for i in 0..scores.len() { scores[i] /= sum }
+    1.0f32 / sum
 }
 
 priv fn attention(q: [f32], k: [f32], v: [f32]) -> Vec<f32> {
@@ -194,21 +304,34 @@ priv fn attention(q: [f32], k: [f32], v: [f32]) -> Vec<f32> {
     let result = Vec.filled<f32>(n * D, 0.0)
     let out = result.view_of_mut()
     let scale = 1.0f32 / std.f32.sqrt(HEAD.to_f32())
+    // Pack eight keys into independent lanes. Accumulate each dot
+    // from dimension zero to 31 in order without a horizontal sum.
+    let keys: Vec<simd<f32, 8>> = Vec.with_capacity((n+7)/8*HEAD)
     for head in 0..HEADS {
+        keys.clear()
+        for block in 0..(n+7)/8 {
+            for lane in 0..HEAD {
+                let data = [0.0f32; 8]
+                for t in 0..8u64 {
+                    let pos = block*8+t
+                    if pos < n { data[t] = k[pos*D + head*HEAD + lane] }
+                }
+                keys.push(std.simd.f32x8.from_array(data))
+            }
+        }
         for row in 0..n {
             let dest = row * D + head * HEAD
-            // One query row of the attention matrix at a time.
-            for j in 0..n {
-                let key = j * D + head * HEAD
+            let query = q[dest..dest+HEAD]
+            for block in 0..(n+7)/8 {
                 let dot = std.simd.f32x8.splat(0.0)
-                for lane in 0..4u64 {
-                    let a = std.simd.f32x8.load_slice(q, dest + lane * 8)
-                    let b = std.simd.f32x8.load_slice(k, key + lane * 8)
-                    dot = std.simd.f32x8.fma(a, b, dot)
+                for lane in 0..HEAD {
+                    let value = std.simd.f32x8.splat(query[lane])
+                    dot = std.simd.f32x8.fma(value, keys[block*HEAD+lane], dot)
                 }
-                scores[j] = std.simd.f32x8.reduce_add(dot) * scale
+                let values = std.simd.f32x8.to_array(std.simd.f32x8.mul(dot, std.simd.f32x8.splat(scale)))
+                for t in 0..std.num.min(8u64, n-block*8) { scores[block*8+t] = values[t] }
             }
-            softmax(mut scores.view_of_mut())
+            let gain = std.simd.f32x8.splat(softmax(mut scores.view_of_mut()))
             // Share each score across the whole 32-component value head.
             let a = std.simd.f32x8.splat(0.0)
             let b = a
@@ -222,27 +345,27 @@ priv fn attention(q: [f32], k: [f32], v: [f32]) -> Vec<f32> {
                 c = std.simd.f32x8.fma(std.simd.f32x8.load_slice(v, p+16), s, c)
                 d = std.simd.f32x8.fma(std.simd.f32x8.load_slice(v, p+24), s, d)
             }
-            std.simd.f32x8.store_slice(a, mut out, dest)
-            std.simd.f32x8.store_slice(b, mut out, dest+8)
-            std.simd.f32x8.store_slice(c, mut out, dest+16)
-            std.simd.f32x8.store_slice(d, mut out, dest+24)
+            std.simd.f32x8.store_slice(std.simd.f32x8.mul(a, gain), mut out, dest)
+            std.simd.f32x8.store_slice(std.simd.f32x8.mul(b, gain), mut out, dest+8)
+            std.simd.f32x8.store_slice(std.simd.f32x8.mul(c, gain), mut out, dest+16)
+            std.simd.f32x8.store_slice(std.simd.f32x8.mul(d, gain), mut out, dest+24)
         }
     }
     result
 }
 
-priv fn block(w: rotefabrik.minilm.Weights, i: u64, x: [f32], wide: bool) -> Vec<f32>
+priv fn block(w: rotefabrik.minilm.Weights, layer: Layer, i: u64, x: [f32], wide: bool) -> Vec<f32>
     fails { std.NotFound } {
     let name = "encoder.layer.$i"
-    let q = dense(w, "${name}.attention.self.query", x, wide)?
-    let k = dense(w, "${name}.attention.self.key", x, wide)?
-    let v = dense(w, "${name}.attention.self.value", x, wide)?
+    let q = dense(layer.query, x, wide)
+    let k = dense(layer.key, x, wide)
+    let v = dense(layer.value, x, wide)
     let context = attention(q, k, v)
-    let hidden = dense(w, "${name}.attention.output.dense", context, wide)?
+    let hidden = dense(layer.attention, context, wide)
     residual(w, "${name}.attention.output", mut hidden.view_of_mut(), x)?
-    let ff = dense(w, "${name}.intermediate.dense", hidden, wide)?
+    let ff = dense(layer.intermediate, hidden, wide)
     for j in 0..ff.len() { ff[j] = gelu(ff[j]) }
-    let out = dense(w, "${name}.output.dense", ff, wide)?
+    let out = dense(layer.output, ff, wide)
     residual(w, "${name}.output", mut out.view_of_mut(), hidden)?
     out
 }
@@ -252,14 +375,29 @@ pub enum InvalidEmbedding { ZeroNorm, NonFinite }
 
 priv fn pool(x: [f32], n: u64) -> Vec<f32> fails { InvalidEmbedding } {
     let pooled = Vec.filled<f32>(D, 0.0)
-    let norm = 0.0f32
     for j in 0..D {
         let sum = 0.0f32
         for i in 0..n { sum += x[i * D + j] }
         let mean = sum / n.to_f32()
         pooled[j] = mean
-        norm += mean * mean
     }
+    // Four eight-lane streams form the CPU vector-norm reduction.
+    let a = std.simd.f32x8.splat(0.0)
+    let b = a
+    let c = a
+    let d = a
+    for j in 0..D/32 {
+        let u = std.simd.f32x8.load_slice(pooled, j*32)
+        let v = std.simd.f32x8.load_slice(pooled, j*32+8)
+        let w = std.simd.f32x8.load_slice(pooled, j*32+16)
+        let z = std.simd.f32x8.load_slice(pooled, j*32+24)
+        a = std.simd.f32x8.fma(u, u, a)
+        b = std.simd.f32x8.fma(v, v, b)
+        c = std.simd.f32x8.fma(w, w, c)
+        d = std.simd.f32x8.fma(z, z, d)
+    }
+    let squares = std.simd.f32x8.add(std.simd.f32x8.add(std.simd.f32x8.add(a, b), c), d)
+    let norm = std.simd.f32x8.reduce_add(squares)
     if !std.f32.is_finite(norm) { fail .NonFinite }
     if norm == 0.0 { fail .ZeroNorm }
     let magnitude = std.f32.sqrt(norm)
@@ -269,7 +407,7 @@ priv fn pool(x: [f32], n: u64) -> Vec<f32> fails { InvalidEmbedding } {
 
 // Only the non-padding prefix participates in attention and mean pooling.
 // Include the two delimiters and any in-text special token such as [PAD].
-priv fn sentence(w: rotefabrik.minilm.Weights, row: rotefabrik.wordpiece.Input, wide: bool) -> Vec<f32>
+priv fn sentence(w: rotefabrik.minilm.Weights, layers: Vec<Layer>, row: rotefabrik.wordpiece.Input, wide: bool) -> Vec<f32>
     fails { std.NotFound, InvalidEmbedding } {
     let n = row.ids.len()
     while n > 0 && row.mask[n - 1] == 0 { n -= 1 }
@@ -285,15 +423,15 @@ priv fn sentence(w: rotefabrik.minilm.Weights, row: rotefabrik.wordpiece.Input, 
     }
     residual(w, "embeddings", mut x.view_of_mut(), [])?
     for i in 0..rotefabrik.minilm.LAYERS {
-        x = block(w, i, x, wide)?
+        x = block(w, layers[i], i, x, wide)?
     }
     pool(x, n)?
 }
 
 priv enum Outcome { Value(Vec<f32>), Missing(std.NotFound), Zero, Infinite }
 
-priv fn encode_row(w: rotefabrik.minilm.Weights, row: rotefabrik.wordpiece.Input, wide: bool) -> Outcome {
-    try { Outcome.Value(sentence(w, row, wide)?) } catch {
+priv fn encode_row(w: rotefabrik.minilm.Weights, layers: Vec<Layer>, row: rotefabrik.wordpiece.Input, wide: bool) -> Outcome {
+    try { Outcome.Value(sentence(w, layers, row, wide)?) } catch {
         InvalidEmbedding.ZeroNorm => .Zero,
         InvalidEmbedding.NonFinite => .Infinite,
         e => .Missing(e)
@@ -306,11 +444,12 @@ pub fn encode_batch_parallel(w: rotefabrik.minilm.Weights, tok: rotefabrik.wordp
     texts: Vec<str>, request_wide: bool = false)
     -> Vec<Vec<f32>> needs { std.tasks.Tasks } fails { std.NotFound, InvalidEmbedding } {
     if texts.len() < 2 { return encode_batch(w, tok, texts)? }
+    let layers = pack_layers(w)?
     let vectors: Vec<Vec<f32>> = []
     let wide = request_wide && std.cpu.has_avx512_v4()
     let rows = tok.batch(texts)
     let chunk_size = (rows.len() + 3) / 4
-    let values = std.tasks.par_map_dynamic(rows.view_of(), chunk_size) { row => encode_row(w, row, wide) }
+    let values = std.tasks.par_map_dynamic(rows.view_of(), chunk_size) { row => encode_row(w, layers, row, wide) }
     for entry in move values {
         match move entry {
             .Value(v) => vectors.push(move v),
@@ -325,9 +464,11 @@ pub fn encode_batch_parallel(w: rotefabrik.minilm.Weights, tok: rotefabrik.wordp
 /// Semantic vectors for single-sentence inputs in request order.
 pub fn encode_batch(w: rotefabrik.minilm.Weights, tok: rotefabrik.wordpiece.Tokenizer, texts: Vec<str>)
     -> Vec<Vec<f32>> fails { std.NotFound, InvalidEmbedding } {
+    if texts.is_empty() { return [] }
+    let layers = pack_layers(w)?
     let vectors: Vec<Vec<f32>> = []
     for row in tok.batch(texts) {
-        vectors.push(sentence(w, row, false)?)
+        vectors.push(sentence(w, layers, row, false)?)
     }
     vectors
 }

@@ -22,8 +22,8 @@ test "row norm uses population variance, learned scale and bias" {
 
 test "stable softmax and erf GELU" {
     let scores: Vec<f32> = [1000.0, 1000.0, -1000.0]
-    softmax(mut scores.view_of_mut())
-    assert scores[0] == 0.5 && scores[1] == 0.5 && scores[2] == 0.0
+    let gain = softmax(mut scores.view_of_mut())
+    assert scores[0]*gain == 0.5 && scores[1]*gain == 0.5 && scores[2] == 0.0
     assert std.f32.abs(gelu(1.0) - 0.84134475) < 0.000001
     assert std.f32.abs(gelu(-1.0) + 0.15865525) < 0.000001
 }
@@ -66,5 +66,19 @@ test "SIMD affine matches small exact integer dot products" (seed: u64, mut t: s
             for k in 0..cols { expected += x[i * cols + k] * w[j * cols + k] }
             assert got[i * width + j] == expected
         }
+    }
+}
+
+test "attention weights preserve complete SIMD groups and the scalar tail" {
+    for n in [15u64, 16u64, 17u64, 32u64, 61u64, 64u64] {
+        let xs: Vec<f32> = [-(j%34).to_f32()/4.0 for j in 0..n]
+        let gain = softmax(mut xs.view_of_mut())
+        let mass = 0.0f64
+        for j in 0..n {
+            let expected = std.f64.exp(-(j%34).to_f64()/4.0)
+            assert std.f64.abs(xs[j].to_f64() - expected) <= 0.0000003*expected
+            mass += xs[j].to_f64()*gain.to_f64()
+        }
+        assert std.f64.abs(mass - 1.0) < 0.000001
     }
 }

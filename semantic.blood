@@ -61,7 +61,7 @@ priv fn read_source(root: str, path: str, expected: str, dates: Option<rotefabri
 pub fn signature(content: str) -> str {
     // Bump the revision on encoder, tokenization or input interpretation changes.
     let digest = std.enc.hex_32(std.crypto.sha256(content))
-    "minilm-v1/${rotefabrik.minilm.MODEL_SHA256}/$digest"
+    "minilm-v2/${rotefabrik.minilm.MODEL_SHA256}/$digest"
 }
 
 pub fn refresh(directory: str, root: str, model: str, notes: Vec<rotefabrik.notes.Note>,
