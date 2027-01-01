@@ -17,7 +17,7 @@ priv fn selected(ids: Vec<str>, plugins: bool) -> Vec<str> fails { rotefabrik.tr
 pub fn dispatch(directory: str, grammar_dir: str, metadata: str, query: str,
     attempt_id: u64, ids: Vec<str>, notes: Vec<rotefabrik.notes.Note>,
     graph: rotefabrik.resolved.Graph, seed: u64, mut stream: rotefabrik.rng.Rng)
-    -> Vec<rotefabrik.sdk.Suggestion> needs { std.sys.Fs, std.sys.Process }
+    -> Vec<rotefabrik.sdk.Suggestion> needs { std.sys.Fs, std.sys.Process, std.sys.Stdio }
     fails { std.sys.IoError, bsqlite.Error, rotefabrik.tracery.Error, std.json.Bad } {
     let order = selected(ids, !metadata.is_empty() || !query.is_empty())?
     let result: Vec<rotefabrik.sdk.Suggestion> = []

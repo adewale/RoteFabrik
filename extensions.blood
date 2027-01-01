@@ -24,7 +24,7 @@ priv fn valid_ids(payload: str, n: u64) -> bool {
 
 priv fn metadata_words(directory: str, metadata: str, attempt_id: u64,
     notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph, timeout: u64, limit: i64)
-    -> Vec<u64> needs { std.sys.Fs, std.sys.Process }
+    -> Vec<u64> needs { std.sys.Fs, std.sys.Process, std.sys.Stdio }
     fails { std.sys.IoError, bsqlite.Error, rotefabrik.tracery.Error, std.json.Bad } {
     if metadata.is_empty() {
         let words: Vec<u64> = []
@@ -35,12 +35,18 @@ priv fn metadata_words(directory: str, metadata: str, attempt_id: u64,
     let total = 0u64
     for i in graph.eligible {
         total += notes[i].body.len() + 3
-        if total > rotefabrik.plugin.MAX_PAYLOAD { fail rotefabrik.tracery.Error.Limit }
+        if total > rotefabrik.plugin.MAX_PAYLOAD {
+            std.sys.Stdio.eprintln("words_1 metadata needs at least $total bytes. RF/1 limit: 4194304 bytes. Use built-in word counts or reduce eligible notes.")
+            fail rotefabrik.tracery.Error.Limit
+        }
         bodies.push(notes[i].body.clone())
     }
     let n = bodies.len()
     let payload = std.json.encode(bodies)
-    if payload.len() > rotefabrik.plugin.MAX_PAYLOAD { fail rotefabrik.tracery.Error.Limit }
+    if payload.len() > rotefabrik.plugin.MAX_PAYLOAD {
+        std.sys.Stdio.eprintln("words_1 metadata needs ${payload.len()} bytes. RF/1 limit: 4194304 bytes. Use built-in word counts or reduce eligible notes.")
+        fail rotefabrik.tracery.Error.Limit
+    }
     let reply = rotefabrik.host.run_validated_v1(directory, metadata, "words_1", attempt_id,
         payload, timeout, limit, |data: str| valid_counts(data,n))?
     let .Success(text) = reply else { fail rotefabrik.tracery.Error.Contract }
@@ -48,7 +54,7 @@ priv fn metadata_words(directory: str, metadata: str, attempt_id: u64,
 }
 
 priv fn hub_ids(directory: str, query: str, attempt_id: u64, rows: Vec<Counts>, timeout: u64, limit: i64)
-    -> Vec<u64> needs { std.sys.Fs, std.sys.Process }
+    -> Vec<u64> needs { std.sys.Fs, std.sys.Process, std.sys.Stdio }
     fails { std.sys.IoError, bsqlite.Error, rotefabrik.tracery.Error, std.json.Bad } {
     if query.is_empty() { return rotefabrik.hubs_peer.choose(rows) }
     let n = rows.len()
@@ -65,7 +71,7 @@ priv fn hub_ids(directory: str, query: str, attempt_id: u64, rows: Vec<Counts>, 
 pub fn external_pools(directory: str, metadata: str, query: str, attempt_id: u64,
     notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
     timeout: u64 = 5000000000, limit: i64 = 3)
-    -> rotefabrik.tracery.Pools needs { std.sys.Fs, std.sys.Process }
+    -> rotefabrik.tracery.Pools needs { std.sys.Fs, std.sys.Process, std.sys.Stdio }
     fails { std.sys.IoError, bsqlite.Error, rotefabrik.tracery.Error, std.json.Bad } {
     let pools = rotefabrik.tracery.native_pools(notes, graph)
     if metadata.is_empty() && query.is_empty() { return pools }

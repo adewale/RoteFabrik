@@ -74,6 +74,7 @@ invoke=("$rf" invoke "$d/large" --date 2024-01-31 --no-filter --json)
 expect '. == []' "${hub[@]}" "${metadata[@]}"
 printf a >> "$d/large/16.md"
 reject 1 oversize "${hub[@]}" "${metadata[@]}"
+grep -q "4194305 bytes.*4194304 bytes" "$d/error"
 expect '. == []' "${hub[@]}"
 expect '. == []' "${hub[@]}" "${query[@]}"
 echo "Metadata accepted 4,194,304 request bytes and rejected 4,194,305. Both controls passed."
