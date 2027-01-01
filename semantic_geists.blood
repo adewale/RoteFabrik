@@ -74,14 +74,17 @@ priv fn surprise(notes: Vec<rotefabrik.notes.Note>, vectors: Vec<Vec<f32>>,
     let rows: Vec<Vec<f32>> = []
     for i in ids { rows.push(vectors[i].clone()) }
     let index = rotefabrik.semantic.prepare(rows)?
-    let scores = index.surprisal()?
+    let candidates: Vec<u64> = []
+    for i in 0..ids.len() {
+        if count_words(notes[ids[i]].body) >= 50 { candidates.push(i) }
+    }
+    let scores = index.surprisal_for(candidates)?
     let best: Vec<u64> = []
     for i in 0..scores.len() {
-        if count_words(notes[ids[i]].body) < 50 { continue }
         best.insert_top_k(i, 5) { a, b => scores[a] > scores[b] || (scores[a] == scores[b] && a < b) }
     }
     if best.is_empty() { return [] }
-    let key = best[rotefabrik.rng.sample(mut stream, best.len(), 1)[0]]
+    let key = candidates[best[rotefabrik.rng.sample(mut stream, best.len(), 1)[0]]]
     let title = notes[ids[key]].link_text
     let nearby: Vec<str> = []
     let refs: Vec<str> = [title.clone()]

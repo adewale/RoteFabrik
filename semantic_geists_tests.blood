@@ -72,3 +72,18 @@ test "Mara surprisal selects the independently recorded note and closing questio
         assert got == std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(raw)?
     }
 }
+
+test "restricting surprisal queries retains every possible neighbour" {
+    let index = rotefabrik.semantic.prepare([[1.0,0.0],[1.0,0.0],[0.0,1.0],[-1.0,0.0],[0.0,0.0]])?
+    let keys: Vec<u64> = [3,0,3,4]
+    for k in 0..=5u64 {
+        let subset = index.surprisal_for(keys, k)?
+        let all = index.surprisal(k)?
+        if all.is_empty() { assert subset.is_empty(); continue }
+        assert subset.len() == keys.len()
+        for i in 0..keys.len() { assert subset[i] == all[keys[i]] }
+        if k == 1 { assert subset[1] == 0.0 }
+    }
+    assert (try index.surprisal_for([5], 1)) is .Err(.Missing)
+    assert index.surprisal_for([], 1)?.is_empty()
+}
