@@ -6,8 +6,8 @@ tools/check-fixtures
 tools/ready
 blood check
 blood test --engine vm --skip-tag native --timeout='rotefabrik.tracery.rule, output and grammar limits count bytes=120'
-blood test --engine native
-blood test --skip-tag native --seeds 0:1000
+blood test --engine native --timeout=180
+blood test --skip-tag native --seeds 0:1000 --timeout=180
 tools/check-models
 tools/check-plugins
 tools/check-notes
