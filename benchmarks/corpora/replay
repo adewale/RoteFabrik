@@ -43,5 +43,6 @@ for profile in smoke standard large dated_cohorts observed_additions large-prefi
             ;;
     esac
     node replay.cjs "$profile" "$d/$input.ndjson" "$source" "$oracle" "$inventory" "$program" "$d/$profile" || status=1
+    node check-summary.cjs "$profile" "$d/$profile" "$program" "$oracle" || status=1
 done
 exit "$status"
