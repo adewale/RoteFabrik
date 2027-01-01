@@ -24,49 +24,6 @@ pub fn documents(notes: Vec<rotefabrik.notes.Note>, policy: rotefabrik.lexical.P
     docs
 }
 
-fn snippet(body: str, term: str, quotes: bool) -> str {
-    let lines = body.split("\n")
-    let quote = false
-    let html = false
-    for i in rotefabrik.notes.prose_lines(lines) {
-        let raw = lines[i].trim()
-        if raw.is_empty() || raw.starts_with("#") { quote = false }
-        if raw.starts_with(">") { quote = true }
-        if quote && !quotes { continue }
-        if raw.contains("<") { html = true }
-        if html {
-            if raw.contains("</") || raw.contains("-->") { html = false }
-            continue
-        }
-        let visible = rotefabrik.lexical.visible_line(raw)
-        let start = 0u64
-        let j = 0u64
-        while j <= visible.len() {
-            let end = j
-            if j < visible.len() {
-                let c = std.text.decode_char(visible,j)
-                j += c.len
-                if c.c != 46 && c.c != 33 && c.c != 63 && c.c != 59 && c.c != 0 && c.c != 65533 {
-                    continue
-                }
-            } else { j += 1 }
-            let line = visible[start..end].trim()
-            start = j
-            if line.is_empty() { continue }
-            let map: Map<str,u64> = Map.new()
-            rotefabrik.lexical.word_region(mut map, line, 3)
-            if !map.lookup(term).is_some() { continue }
-            if std.text.char_count(line) <= 160 { return line }
-            let pos = 0u64
-            for _ in 0..157 { pos += std.text.decode_char(line,pos).len }
-            let sample = line[..pos].trim()
-            let check: Map<str,u64> = Map.new()
-            rotefabrik.lexical.word_region(mut check,sample,3)
-            if check.lookup(term).is_some() { return "$sample…" }
-        }
-    }
-    ""
-}
 
 fn qualifications(c: Candidate) -> str {
     let flags: Vec<str> = []
@@ -113,7 +70,7 @@ fn render(c: Candidate, notes: Vec<rotefabrik.notes.Note>, ids: Map<str,u64>,
         if !refs.contains(link) { refs.push(link.clone()) }
         if j >= 2 { continue }
         let .Some(index) = ids.lookup(c.paths[i]) else { return }
-        let excerpt = snippet(notes[index].body, f.term, session.include_quotes)
+        let excerpt = rotefabrik.lexical.snippet(notes[index].body, f.term, session.include_quotes)
         if !excerpt.is_empty() { passages.push("[[$link]]: “$excerpt”") }
     }
     for name in links {

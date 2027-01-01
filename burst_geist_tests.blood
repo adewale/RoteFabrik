@@ -94,11 +94,11 @@ test "declining question cites the earlier period and labels an incomplete final
 // See benchmarks/scale/differences.json and GeistFabrik ca5ffd26 lexical_excerpt.
 test "burst excerpt trims the field number and heading mark using the first matching word span" {
     let field = "The monthly river log records planting and shade for group 580."
-    assert snippet(field, "shade for", false) == "monthly river log records planting and shade for group"
-    assert snippet("# The first repair cafe ran late\nDifferent repair cafe", "repair cafe", false) ==
+    assert rotefabrik.lexical.snippet(field, "shade for", false) == "monthly river log records planting and shade for group"
+    assert rotefabrik.lexical.snippet("# The first repair cafe ran late\nDifferent repair cafe", "repair cafe", false) ==
         "The first repair cafe ran late"
     let prose = "zero one two three four five six, marker—a phrase A B C D E F G"
-    assert snippet(prose, "marker a phrase", false) ==
+    assert rotefabrik.lexical.snippet(prose, "marker a phrase", false) ==
         "one two three four five six, marker—a phrase A B C D E F"
 }
 
@@ -106,21 +106,21 @@ test "burst excerpt counts Unicode scalars and restarts at the match only over 1
     let part = ""
     for _ in 0..155 { part.push("ø") }
     // A + space + B + space + 156 characters is exactly 160.
-    assert snippet("A B ${part}ø", "b", false) == "A B ${part}ø"
-    assert snippet("A B ${part}øø!", "b", false) == "B $part…"
+    assert rotefabrik.lexical.snippet("A B ${part}ø", "b", false) == "A B ${part}ø"
+    assert rotefabrik.lexical.snippet("A B ${part}øø!", "b", false) == "B $part…"
     let long = "$part$part"
-    assert snippet("$long before HERE at the end.", "here", false) == "HERE at the end…"
+    assert rotefabrik.lexical.snippet("$long before HERE at the end.", "here", false) == "HERE at the end…"
 }
 
 // Adapted from test_word_burst_integration.py at ca5ffd26.
 test "burst excerpt excludes code and quotes and never bridges removed or sentence regions" {
     let body = "`Small Reversible Experiments`\n> Small Reversible Experiments\n\nTry **Small Reversible Experiments** before committing."
-    assert snippet(body, "small reversible experiments", false) ==
+    assert rotefabrik.lexical.snippet(body, "small reversible experiments", false) ==
         "Try **Small Reversible Experiments** before committing"
-    assert snippet(body, "small reversible experiments", true) == "Small Reversible Experiments"
+    assert rotefabrik.lexical.snippet(body, "small reversible experiments", true) == "Small Reversible Experiments"
     for gap in ["\n", ". ", "! ", "? ", "; ", " `hidden` ", " https://hidden ", "�", " "] {
-        assert snippet("small${gap}experiments", "small experiments", false) == ""
+        assert rotefabrik.lexical.snippet("small${gap}experiments", "small experiments", false) == ""
     }
-    assert snippet("seven weeks later", "week", false) == ""
-    assert snippet("abc", "", false) == ""
+    assert rotefabrik.lexical.snippet("seven weeks later", "week", false) == ""
+    assert rotefabrik.lexical.snippet("abc", "", false) == ""
 }
