@@ -92,13 +92,17 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-292 | done | host | RF-286 | Verify the statistics graph against upstream hub and orphan definitions. |
 | RF-293 | done | calendar | RF-286 | Compare fresh upstream CLI runs on identical copies and test the comparison itself. |
 | RF-291 | done | coordinator | RF-287,RF-288,RF-289,RF-290,RF-292,RF-293 | Run active feature tests and update the README and lessons. |
-| RF-294 | review | coordinator | RF-291 | Retime the full registry on five vault sizes using the current releases and publish checked data. |
-| RF-295 | review | coordinator | RF-291 | Organize sources, tests and project records by purpose and preserve all build and verification entry points. |
-| RF-296 | review | coordinator | RF-291 | Show a real note and its result, guide new users and document the 0.0.1 release gates. |
-| RF-297 | review | reporting | RF-291 | Keep footprint accounting accurate across historical and reorganized sources. |
-| RF-298 | review | coordinator | RF-291 | Upgrade the workspace and locked packages to Blood 0.0.30 and verify a complete new matrix. |
+| RF-294 | done | coordinator | RF-291 | Retime the full registry on five vault sizes using the current releases and publish checked data. |
+| RF-295 | done | coordinator | RF-291 | Organize sources, tests and project records by purpose and preserve all build and verification entry points. |
+| RF-296 | done | coordinator | RF-291 | Show a real note and its result, guide new users and document the 0.0.1 release gates. |
+| RF-297 | done | reporting | RF-291 | Keep footprint accounting accurate across historical and reorganized sources. |
+| RF-298 | done | coordinator | RF-291 | Upgrade the workspace and locked packages to Blood 0.0.30 and verify a complete new matrix. |
 
 ## Release evidence
+
+The [Blood 0.0.30 comparison](../../benchmarks/qualification/matrix-7e416fe/README.md) at 7e416fe matched 1,353 ordered positions in 15 fresh pairs and all 29 separate command pairs. Median elapsed time improved in every phase at each size. At 10,000 notes, the first run including indexing was 1.68× faster, the repeat was 12.69× faster and the closed database was 7.6% larger. See the [0.0.1 checklist](../release-0.0.1.md) for licensing, hardware and artifact checks.
+
+### Previous comparisons
 
 The [feature review](../../benchmarks/qualification/features/README.md) covers the application at 8134667 on Linux x86-64. It passed all 29 live pairs and 451 ordered positions in archived replays. A separate three-pair 128-note measurement used the guarded build.
 

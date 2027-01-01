@@ -28,8 +28,8 @@ Use the same pinned MiniLM model for both.
 ## Workloads
 
 [scale-vault](../../tools/scale-vault) deterministically adds short field notes
-to a growing prefix. Each file has a unique name, a date, one of twelve topics,
-a tag, a generated observation and optional questions and links. Every tenth
+to a growing prefix. Each file has a unique name, a date, one of 16 topics,
+one of 12 place tags, a generated observation and optional questions and links. Every tenth
 note has longer text and six extra links to give the density analyser evidence.
 There is deliberate repetition and ties. These are tiny files. Report both
 Markdown bytes and note counts. The denser, human-authored narrative workload

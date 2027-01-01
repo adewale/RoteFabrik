@@ -6,7 +6,7 @@ In the [sample notebook](tests/fixtures/mara-01/input/Personal/The%20first%20bow
 
 > In [[The first bowl cracks at the foot]] you claimed: "Took a photograph of the broken edge, which shows more of the process than the finished bowl would have." Is that still true - and what would change your mind?
 
-RoteFabrik is a [Blood](https://blood-lang.org/) port of [GeistFabrik](https://github.com/adewale/geist_fabrik). The CLI, its 45 suggestion generators (*geists*) and compiled plugins run locally without Python. The current preview targets Linux x86-64.
+RoteFabrik is a [Blood](https://blood-lang.org/) port of [GeistFabrik](https://github.com/adewale/geist_fabrik). The CLI, its 45 suggestion generators (*geists*) and compiled plugins run locally without Python. The default build targets Linux on x86-64-v3 CPUs.
 
 ## Build
 
