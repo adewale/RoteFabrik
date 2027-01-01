@@ -55,3 +55,14 @@ supplied a real-world Blood plugin for this study. Arbitrary plugin support
 would require an explicit discovery and registration design, compatible
 schemas and contract tests for each supported capability. External programs
 must be trusted. [RF/1](plugins.md) does not sandbox them.
+
+### Adding a compiled role
+
+Before extending the allowlist, define the role ID, minimum RF version,
+request fields, reply schema, maximum serialized size and which eligible
+records can leave the host. Reject a version or role mismatch before sending
+note data. Include a successful independent peer, an intentional abstention
+and a peer returning a different attempt ID. Test duplicate replies,
+timeouts, restart, admission after failure, the two sides of each limit and
+interaction with an excluded path. Only allow a mixed session once its
+sampling and failure semantics are covered by a differential test.

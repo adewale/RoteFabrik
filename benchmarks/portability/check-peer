@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 rf=${1:-"$PWD/build/rf"}
 [[ $rf = /* && -x $rf ]] || { echo "Supply an absolute path to rf" >&2; exit 2; }
 export BLOOD_OFFLINE=1 TZ=UTC LC_ALL=C.UTF-8
-unset RF_TEST_FAULT
+unset RF_TEST_FAULT RF_MODEL RF_OBSERVED_DAY
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
 mkdir "$d/package" "$d/source" "$d/source/Private"

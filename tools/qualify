@@ -18,5 +18,6 @@ tools/build
 tools/check-compat
 tools/check-session
 tools/check-adversarial
+benchmarks/portability/check "$PWD/build/rf" "$PWD/build/link_density_analyser"
 for suite in encoder search clusters semantic-geists pipeline; do "tools/check-$suite" "$RF_MODEL"; done
-RF_MODEL= benchmarks/portability/check-peer
+benchmarks/portability/check-peer

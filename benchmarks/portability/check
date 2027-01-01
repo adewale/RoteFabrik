@@ -10,6 +10,7 @@ shift 2
 rf=("$@" "$cli")
 cd "$(dirname "$0")/../.."
 export TZ=UTC LC_ALL=C
+unset RF_MODEL RF_OBSERVED_DAY
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
 (cd fixtures/invocations && sha256sum --quiet -c SHA256SUMS)
