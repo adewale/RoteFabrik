@@ -27,3 +27,5 @@ RF-010 in review at 952d9f6. The imported 21 input digests match the independent
 RF-010 integrated after independent comparison of all projected fields and digests with the archive. Local tools/check passed. From that merge the coordinator takes RF-050 on rf/050-parse (notes*, dates*, package manifest and lock) and plugins takes RF-060 on rf/060-rng (rng*). Check in after the first passing fixture or 30 minutes.
 
 RF-020 at 62beffd and RF-030 at b9ec316 entered review. The model and real plugin tests passed on their individual branches.
+
+RF-020 accepted at 62beffd after header, shape and bounds review and real weights test. Local tools/check passed. RF-070 assigned to inference from this merge in rf/070-tokens, owning tokenizer* and corresponding tests and docs, reporting at first smoke or 30 minutes.
