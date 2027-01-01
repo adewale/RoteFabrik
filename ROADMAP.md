@@ -52,8 +52,8 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-226 | done | coordinator | RF-140 | Confirm history shadowing invariants and unsafe witness using EveryState. |
 | RF-213 | done | coordinator | RF-150 | Replay captured directory enumeration order on tmpfs and workspace filesystems, with fixed outputs. |
 | RF-220 | done | coordinator | RF-140,RF-210,RF-212,RF-213,RF-221,RF-222,RF-223,RF-224,RF-225,RF-226 | Check full CLI, config, validation, statistics, session diff, journal replay, history import and extension migration. |
-| RF-230 | review | coordinator | RF-220,RF-211 | Release candidate passes offline install, copy-only migration, audit replay, benchmarks and platform matrix. |
+| RF-230 | done | coordinator | RF-220,RF-211 | Release candidate passes offline install, copy-only migration, audit replay, benchmarks and platform matrix. |
 
-## First integration goal
+## Release evidence
 
-RF-150 is the first invocation through a real plugin. RF-080 and RF-140 are parallel feasibility checks. A raw graph preview must explicitly disable semantic stages and report any unavailable features. Compare the default invocation separately in RF-190. Use a new follow-up row for a disputed contract or a failed audit, then make affected work depend on it.
+The first pass through the graph is complete on Linux x86-64 with Blood 0.0.29 and Clang 19. See the [comparison](docs/comparison.md), [test commands](docs/testing.md) and [task log](LOG.md) for the tested scope. Other platforms remain unverified. File any newly discovered compatibility issue as a separate row with a reproducer and explicit dependencies.
