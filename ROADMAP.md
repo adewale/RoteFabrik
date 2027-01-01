@@ -48,7 +48,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-223 | review | plugins | RF-090 | Apply configured date splitting, globs and section limits to reads, sync and vector cache validation. |
 | RF-224 | review | storage | RF-140 | Preserve durable word burst evidence for saved RoteFabrik sessions and suppress earlier evidence. |
 | RF-212 | review | inference | RF-120 | Reconcile the Mara HDBSCAN partition and abstention under the current reference release. |
-| RF-225 | active | coordinator | RF-120 | Bound session vector retention and preserve a replayed historical date. |
+| RF-225 | review | coordinator | RF-120 | Bound session vector retention and preserve a replayed historical date. |
 | RF-226 | done | coordinator | RF-140 | Confirm history shadowing invariants and unsafe witness using EveryState. |
 | RF-220 | todo | - | RF-140,RF-210,RF-212,RF-221,RF-222,RF-223,RF-224,RF-225,RF-226 | Check full CLI, config, validation, statistics, session diff, journal replay, history import and extension migration. |
 | RF-230 | todo | - | RF-220,RF-211 | Release candidate passes offline install, copy-only migration, audit replay, benchmarks and platform matrix. |
