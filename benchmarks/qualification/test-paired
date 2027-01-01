@@ -12,6 +12,12 @@ mkdir "$tmp/fixtures/invocations"
 cp fixtures/invocations/ids "$tmp/fixtures/invocations/"
 cd "$tmp"
 export RF_MODEL="$tmp/fixtures"
+export GF_CHECKOUT="$tmp/ref"
+git init -q "$GF_CHECKOUT"
+mkdir "$GF_CHECKOUT/src"
+touch "$GF_CHECKOUT/src/fixture"
+git -C "$GF_CHECKOUT" add src
+git -C "$GF_CHECKOUT" -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm "Reference"
 export RF_CPUS
 RF_CPUS=$(awk '/^Cpus_allowed_list:/ {print $2}' /proc/self/status)
 touch fixtures/{gf,rf,link_density_analyser,grammars/example.yaml,model.safetensors,tokenizer.json}
@@ -105,6 +111,7 @@ check crash 7 1
 for fault in invalid multiple notBoolean falseSuccess falseFailure; do
     check "$fault" 2 1
 done
+GF_CHECKOUT= check missing-checkout 2 0 --large
 check large 0 3 --large
 check tables 2 3 --large
 check mismatch 1 3 --large

@@ -16,6 +16,7 @@ mkdir -- "$OUT"
 out=$(realpath "$OUT")
 src="$out/source"
 if [[ $mode == audited ]]; then
+    [[ $sample =~ ^[0-9]+$ ]] || { echo 'Use a generated workload for audited runs' >&2; exit 2; }
     "$rf" list >"$out/rf-ids.txt" 2>"$out/rf-ids.err"
     test ! -s "$out/rf-ids.err"
     cmp "$(dirname "$0")/../fixtures/invocations/ids" "$out/rf-ids.txt"
@@ -73,15 +74,26 @@ measure() {
 }
 order=(gf rf)
 if [[ $first == rf ]]; then order=(rf gf); fi
+if [[ $mode == audited ]]; then
+    # A recursive copy may create files in an inode-dependent sequence. Write
+    # each copy in numeric order and compare both BEFORE the first timer.
+    for engine in "${order[@]}"; do
+        fresh="$out/$engine-new"
+        "$(dirname "$0")/scale-vault" "$sample" "$fresh"
+        mkdir "$fresh/.obsidian"
+        (cd "$fresh"; sha256sum --quiet -c "$out/input.sha256")
+        manifest "$fresh" >"$out/$engine.order"
+    done
+    cmp "$out/gf.order" "$out/rf.order"
+fi
 for engine in "${order[@]}"; do
-    cp -a "$src" "$v"
     if [[ $mode == audited ]]; then
-        # An empty Obsidian directory stabilizes directory order BEFORE the
-        # first scan on large, flat vaults. Neither engine has prior state.
-        mkdir "$v/.obsidian"
+        mv "$out/$engine-new" "$v"
         if [[ $engine == rf ]]; then export RF_AUDIT_GEISTS=1; else unset RF_AUDIT_GEISTS; fi
+    else
+        cp -a "$src" "$v"
+        manifest "$v" > "$out/$engine.order"
     fi
-    manifest "$v" > "$out/$engine.order"
     if [[ $engine != "$first" ]]; then cmp "$out/gf.order" "$out/rf.order"; fi
     measure init init "$v"
     args=(invoke "$v" --date 2026-01-31)

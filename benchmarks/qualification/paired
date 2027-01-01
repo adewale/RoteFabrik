@@ -2,7 +2,14 @@
 # Run on an idle machine after both builds have finished. Keep all observations.
 set -euo pipefail
 large=0
-if [[ ${1:-} == --large ]]; then large=1; shift; fi
+if [[ ${1:-} == --large ]]; then
+    large=1
+    shift
+    if [[ -z ${GF_CHECKOUT:-} ]]; then
+        echo 'Set GF_CHECKOUT to the clean GeistFabrik checkout for --large' >&2
+        exit 2
+    fi
+fi
 if [[ $# != 3 ]];then echo "usage: paired [--large] GF_CLI RF_CLI NEW_RESULTS_DIRECTORY" >&2; exit 2;fi
 : "${RF_MODEL:?Supply the same pinned model directory for both engines}"
 gf=$(realpath -e "$1")
@@ -20,15 +27,13 @@ if (( large )); then
     files+=("$(dirname "$rf")/link_density_analyser" "$(dirname "$rf")"/grammars/*.yaml)
     # An editable installation's launcher can stay identical across upgrades.
     # Include the actual reference sources when the checkout is supplied.
-    if [[ -n ${GF_CHECKOUT:-} ]]; then
-        ref=$(realpath -e "$GF_CHECKOUT")
-        git -C "$ref" rev-parse HEAD >"$out/reference.commit"
-        dirty=$(git -C "$ref" status --porcelain --untracked-files=all -- src)
-        [[ -z $dirty ]]
-        git -C "$ref" ls-files -z -- src >"$out/reference.files"
-        test -s "$out/reference.files"
-        while IFS= read -r -d '' file; do files+=("$ref/$file"); done <"$out/reference.files"
-    fi
+    ref=$(realpath -e "$GF_CHECKOUT")
+    git -C "$ref" rev-parse HEAD >"$out/reference.commit"
+    dirty=$(git -C "$ref" status --porcelain --untracked-files=all -- src)
+    [[ -z $dirty ]]
+    git -C "$ref" ls-files -z -- src >"$out/reference.files"
+    test -s "$out/reference.files"
+    while IFS= read -r -d '' file; do files+=("$ref/$file"); done <"$out/reference.files"
 fi
 sha256sum "${files[@]}" >"$out/binaries"
 printf 'sample,rep,first,gf_bytes,rf_bytes\n' >"$out/databases.csv"
