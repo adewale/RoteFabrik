@@ -23,3 +23,5 @@ From 2f02be7, each worker checks in at the first passing test or 30 minutes. Rev
 | RF-040 | storage | rf/040-storage | storage/, docs/storage.md, tools/check-storage |
 
 RF-010 in review at 952d9f6. The imported 21 input digests match the independent corpus manifest. The receipt records an earlier reference engine (5cff8faf).
+
+RF-010 integrated after independent comparison of all projected fields and digests with the archive. Local tools/check passed. From that merge the coordinator takes RF-050 on rf/050-parse (notes*, dates*, package manifest and lock) and plugins takes RF-060 on rf/060-rng (rng*). Check in after the first passing fixture or 30 minutes.
