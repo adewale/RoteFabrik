@@ -1,0 +1,155 @@
+namespace rotefabrik.lexical
+
+// Resolve same-line Markdown references before exposing text to tokenization.
+// Reference labels are whitespace-collapsed and compared case-insensitively.
+priv fn ref_key(label: str) -> str {
+    let normalized = std.text.join(std.text.split_whitespace(label)," ")
+    let key = ""
+    for c in normalized.chars() { append_folded(mut key,c) }
+    key
+}
+
+fn definition(line: str) -> Option<str> {
+    if !line.starts_with("[") || line.starts_with("[^") { return .None }
+    let colon: Option<u64> = try line.find_from("]:",1)
+    let .Some(i) = colon else { return .None }
+    let label = line[1..i].trim()
+    if label.is_empty() || label.contains("[") || label.contains("]") ||
+        std.text.char_count(label) > 999 { return .None }
+    let target = line[i+2..].trim()
+    if target.is_empty() { return .None }
+    let p = 0u64
+    if target.starts_with("<") {
+        let closing: Option<u64> = try target.find_from(">",1)
+        let .Some(end) = closing else { return .None }
+        p = end + 1
+    } else {
+        while p < target.len() && !std.text.is_ascii_space(target.byte(p)) { p += 1 }
+    }
+    let title = target[p..].trim()
+    if !title.is_empty() {
+        if title.len() < 2 || !((title.starts_with("\"") && title.ends_with("\"")) ||
+            (title.starts_with("'") && title.ends_with("'")) ||
+            (title.starts_with("(") && title.ends_with(")"))) { return .None }
+    }
+    .Some(ref_key(label))
+}
+
+priv fn close(line: str, at: u64, left: u8, right: u8) -> Option<u64> {
+    let depth = 1u64
+    let p = at+1
+    while p < line.len() {
+        let b = line.byte(p)
+        if b == 92 { p += 2; continue }
+        if b == left {
+            depth += 1
+            if depth > 32 { return .None }
+        }
+        if b == right {
+            depth -= 1
+            if depth == 0 { return .Some(p) }
+        }
+        p += 1
+    }
+    .None
+}
+
+fn link_label(line: str, at: u64, refs: Set<str>) -> Option<(u64,u64)> {
+    let .Some(stop) = close(line,at,91,93) else { return .None }
+    let after = stop + 1
+    if line[after..].starts_with("(") {
+        if close(line,after,40,41) is .Some(end) { return .Some((stop,end+1)) }
+    }
+    if refs.is_empty() { return .None }
+    if line[after..].starts_with("[") {
+        let .Some(end) = close(line,after,91,93) else { return .None }
+        let label = if end == after+1 { line[at+1..stop] } else { line[after+1..end] }
+        if refs.contains(ref_key(label)) { return .Some((stop,end+1)) }
+    } else if refs.contains(ref_key(line[at+1..stop])) { return .Some((stop,after)) }
+    .None
+}
+
+// Formatting tags only contribute their visible text. A hidden element or
+// block break interrupts a phrase. Never let an ordinary unclosed inline tag
+// suppress the rest of a document.
+priv struct Tag { name:str, end:u64, closing:bool, empty:bool }
+
+priv fn parse_tag(line:str, at:u64) -> Option<Tag> {
+    let p = at+1
+    let closing = line[p..].starts_with("/")
+    if closing { p += 1 }
+    if p >= line.len() || !std.text.is_ascii_alpha(line.byte(p)) { return .None }
+    let start = p
+    p += 1
+    while p < line.len() && (std.text.is_ascii_alnum(line.byte(p)) || line.byte(p)==45) { p += 1 }
+    if p == line.len() || (!std.text.is_ascii_space(line.byte(p)) &&
+        line.byte(p)!=47 && line.byte(p)!=62) { return .None }
+    let name = std.text.ascii_lower_str(line[start..p].clone())
+    let quote = 0u8
+    while p < line.len() {
+        let c = line.byte(p)
+        if quote != 0 {
+            if c == quote { quote = 0 }
+        } else if c == 34 || c == 39 { quote = c }
+        else if c == 60 { return .None }
+        else if c == 62 { return .Some(Tag { name, end:p+1, closing, empty:line.byte(p-1)==47 }) }
+        p += 1
+    }
+    .None
+}
+
+priv fn block(name: str) -> bool {
+    for tag in ["address","article","aside","base","basefont","blockquote","body","br",
+        "caption","center","col","colgroup","dd","details","dialog","dir","div","dl","dt",
+        "fieldset","figcaption","figure","footer","form","frame","frameset","h1","h2","h3",
+        "h4","h5","h6","header","hr","html","iframe","legend","li","link","main","menu",
+        "menuitem","nav","noframes","ol","optgroup","option","p","param","search","section",
+        "summary","table","tbody","td","tfoot","th","thead","title","tr","track","ul"] {
+        if name == tag { return true }
+    }
+    false
+}
+
+fn html_text(line: str, mut hidden: Vec<str>, quotes: bool) -> str {
+    let text = ""
+    let i = 0u64
+    while i < line.len() {
+        if !hidden.is_empty() && hidden[hidden.len()-1] == "!--" {
+            let end: Option<u64> = try line.find_from("-->",i)
+            let .Some(stop) = end else { break }
+            hidden.truncate(hidden.len()-1)
+            text.push("\x00")
+            i = stop+3
+            continue
+        }
+        if line.byte(i)==60 {
+            if line[i..].starts_with("<!--") {
+                text.push("\x00")
+                hidden.push("!--")
+                i += 4
+                continue
+            }
+            if parse_tag(line,i) is .Some(tag) {
+                let name = tag.name
+                let removed = name=="code" || name=="pre" || name=="script" || name=="style" ||
+                    name=="head" || name=="title" || name=="template" || (!quotes && name=="blockquote")
+                if removed || block(name) { text.push("\x00") }
+                if removed {
+                    if tag.closing {
+                        let j = hidden.len()
+                        while j > 0 {
+                            j -= 1
+                            if hidden[j] == name { hidden.truncate(j); break }
+                        }
+                    } else if !tag.empty { hidden.push(name.clone()) }
+                }
+                i = tag.end
+                continue
+            }
+        }
+        let d = std.text.decode_char(line,i)
+        if hidden.is_empty() { text.push_char(d.c) }
+        i += d.len
+    }
+    text
+}
