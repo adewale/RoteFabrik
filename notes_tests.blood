@@ -53,3 +53,11 @@ test "nested link after empty target, Unicode separator and non-ISO timestamp" {
     assert notes[0].tags[0] == "tag"
     assert heading_date("02/29/2024T11:05:00") == ""
 }
+
+test "YAML links are ordered before prose without changing body words" {
+    let note = parse("A.md", "---\nlinks: [\"[[A]]\",\"[[B]]\"]\n---\ntwo words [[C]]")?
+    assert note[0].words == 3
+    assert note[0].links.len() == 3
+    assert note[0].links[0].target == "A"
+    assert note[0].links[2].target == "C"
+}

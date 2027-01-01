@@ -173,10 +173,10 @@ pub fn stem(path: str) -> str {
     if path.ends_with(".md") { path[0..path.len()-3].clone() } else { path.clone() }
 }
 
-fn make_note(source: str, body: str, meta: Meta, date: str, heading: str, start: u64, end: u64)
+fn make_note(source: str, body: str, meta: Meta, date: str, heading: str, start: u64, end: u64, header: str = "")
     -> Note fails { Limit } {
     let lines = body.split("\n")
-    let text = ""
+    let text = header.clone()
     let title = if date == "" { meta.title.clone() } else { heading.clone() }
     for i in prose_lines(lines) {
         let line = lines[i]
@@ -192,7 +192,7 @@ fn make_note(source: str, body: str, meta: Meta, date: str, heading: str, start:
     Note { path, source: source.clone(), title, link_text: link, body: body.clone(),
         created: if date == "" { meta.created.clone() } else { date.clone() },
         modified: meta.modified.clone(), date: date.clone(), start_line: start, end_line: end,
-        tags: tags(text, meta.tags)?, links: links(text)?, words: std.text.split_whitespace(body).len() }
+        tags: tags(text, meta.tags)?, links: links(text)?, words: word_count(body) }
 }
 
 struct Section { heading: str, date: str, start: u64 }
@@ -220,7 +220,12 @@ pub fn parse(path: str, raw: str, split_dates: bool = true) -> Vec<Note> fails {
     }
     let result: Vec<Note> = []
     if heads < 2 || starts.len()*2 < heads {
-        result.push(make_note(path, std.text.join(body, "\n"), meta, "", "", meta.skip+1, lines.len())?)
+        let header = ""
+        if meta.skip > 0 {
+            let front = lines.slice(0, meta.skip)
+            for i in prose_lines(front) { header.push(strip_inline(front[i])); header.push("\n") }
+        }
+        result.push(make_note(path, std.text.join(body, "\n"), meta, "", "", meta.skip+1, lines.len(), header)?)
         return result
     }
     let merged: Map<str,u64> = Map.new()
@@ -251,4 +256,20 @@ pub fn parse(path: str, raw: str, split_dates: bool = true) -> Vec<Note> fails {
         result.push(make_note(path, sections[id], meta, date, h.heading, meta.skip+h.start+1, meta.skip+ends[id])?)
     }
     result
+}
+
+/// Count runs like str.split() on the body only. U+001C..1F are also
+/// whitespace to the reference even though Unicode White_Space omits them.
+fn word_count(body: str) -> u64 {
+    let words = 0u64
+    let inside = false
+    let i = 0u64
+    while i < body.len() {
+        let decoded = std.text.decode_char(body, i)
+        i += decoded.len
+        let c = decoded.c
+        if std.text.is_whitespace(c) || (c >= 28 && c <= 31) { inside = false }
+        else if !inside { words += 1; inside = true }
+    }
+    words
 }
