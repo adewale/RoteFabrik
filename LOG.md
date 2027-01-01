@@ -197,3 +197,5 @@ RF-190 integration checkpoint. The combined tree at 243e3e3 passed 132 VM and 16
 RF-225 claimed by coordinator from 4187fb5 on rf/225-retention. Own storage/vectors.blood storage/vectors_tests.blood semantic.blood docs/search.md. Check in at first green example or 30 minutes.
 
 RF-226 claimed by coordinator from 2526583 on rf/226-shadow. Own models/Shadow* tools/check-models docs/audits.md. Check in at first green example or 30 minutes.
+
+RF-226 in review at 6390861. Read native then publish then read imported violates OneVersion under the unsafe model. Safe exploration completed with 17 generated, 11 distinct and queue zero.
