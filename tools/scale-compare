@@ -20,7 +20,10 @@ function compare(dir) {
   assert(Number.isInteger(count) && count>0)
   const order=get('gf.order')
   assert.equal(order.split('\n').length-1,count)
-  for (const name of ['rf.order','gf.after','rf.after']) assert.equal(get(name),order)
+  assert(get('rf.order')===order,'Different initial enumeration or times')
+  const after={gf:get('gf.after'),rf:get('rf.after')}
+  const sorted=str=>str.trimEnd().split('\n').sort().join('\n')
+  for(const a of Object.values(after)) assert(sorted(a)===sorted(order),'Source membership or times changed')
   let bytes=0
   for (const engine of ['gf','rf']) {
     const lines=get('input.sha256').trimEnd().split('\n')
@@ -46,13 +49,14 @@ function compare(dir) {
   const phases=Object.keys(runs.gf)
   assert(['init,cold,repeat,raw,graph','init,graph','init,cold,repeat'].includes(phases.join(',')))
   assert.deepEqual(Object.keys(runs.rf),phases)
+  if(phases.includes('cold')) assert(after.gf===order && after.rf===order,'Changed full-session directory order')
   const engines=first==='gf'?['gf','rf']:['rf','gf']
   assert.deepEqual(records.map(x=>x.split(',')[4]),engines.flatMap(e=>phases.map(()=>e)))
   const day='2026-01-31'
   const database=compareFiles(path('gf'),path('rf'),day,!phases.includes('cold'))
   assert(database.index.gf.notes===count && database.index.rf.notes===count)
   const output={sample,notes:count,bytes,rep:Number(rep),first,input:hash(get('input.sha256')),
-    discovery:hash(order),database,phases:{}}
+    discovery:hash(order),after:{gf:hash(after.gf),rf:hash(after.rf)},database,phases:{}}
   let equal=database.equal
   for (const phase of phases) {
     const gf=runs.gf[phase], rf=runs.rf[phase]

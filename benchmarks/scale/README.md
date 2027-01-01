@@ -90,7 +90,7 @@ exit "$status"
 The comparator returns **0** on agreement, **1** on a genuine difference
 and **2** for unusable results. A mismatch is expected on the measured
 revision. A partial session, failed or skipped reference geist, invalid
-summary, missing database, reordered inputs or altered source must not
+summary, missing database, different initial enumeration or altered source must not
 be counted as a pass. The optional [modification-time probe](mtime-probe)
 is a separate diagnostic outside the timing matrix.
 
@@ -129,3 +129,20 @@ is a separate diagnostic outside the timing matrix.
   zero rows. A difference here fails compatibility even with identical
   suggestions. The earlier `--index-only` probe remains available for
   explicitly checking just the index.
+- Large directories can rebalance after the CLI creates its managed
+  directory. Record the enumeration before and after in each block. Both
+  engines must start in exactly the same order with identical mtimes.
+  Full sessions must preserve it. For density alone, recheck sorted path and
+  timestamp pairs as well as source bytes. Only the full roster executes
+  `creation_burst`, which reads the unsorted directory listing. The report
+  retains both final order digests so a change is visible.
+
+For a separate check of within-day timestamps, run the following outside
+the benchmark. It uses raw `bridge_hunter`, 200 and 201 repeated documents
+and a controlled timestamp change. Read the two controls before interpreting
+the final diff. Exit 2 means that the controls could not establish the test.
+The diagnostic uses its own vaults and does not affect timings.
+
+```sh
+benchmarks/scale/mtime-probe "$GF" "$PWD/build/rf" "$results/mtime"
+```

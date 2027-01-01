@@ -72,6 +72,15 @@ for engine in "${order[@]}"; do
     diff -r -x _geistfabrik -x _rotefabrik -x 'geist journal' "$src" "$v"
     test -z "$(find "$v/geist journal" -type f -print -quit 2>/dev/null || true)"
     manifest "$v" > "$out/$engine.after"
-    cmp "$out/$engine.order" "$out/$engine.after"
+    # Large directories may rebalance when the managed directory is added.
+    # Require identical pre-run enumeration between engines, unchanged paths,
+    # timestamps and bytes, and stable order for the full roster.
+    if [[ $mode == graph ]]; then
+        sort "$out/$engine.order" > "$out/before.sorted"
+        sort "$out/$engine.after" > "$out/after.sorted"
+        cmp "$out/before.sorted" "$out/after.sorted"
+    else
+        cmp "$out/$engine.order" "$out/$engine.after"
+    fi
     mv "$v" "$out/$engine"
 done
