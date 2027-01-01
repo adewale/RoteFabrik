@@ -1,0 +1,105 @@
+namespace rotefabrik.cluster_scale_probe
+
+// The four split pivots within 2e-6 of a different edge on the reference
+// traversal. Each row is the pair with smaller distance then the larger.
+// Note numbers are one-based, as in the generated Field filenames.
+priv fn boundaries() -> Vec<u64> {
+    [2900, 1340, 4022, 914, 3968, 1304, 4577, 1373,
+     2279, 2207, 4432, 232, 4515, 3111, 3770, 1370]
+}
+
+priv fn distance(a: [f32], b: [f32]) -> f64 {
+    let sum = 0.0f64
+    for i in 0..384u64 {
+        let d = a[i].to_f64() - b[i].to_f64()
+        sum += d * d
+    }
+    std.f64.sqrt(sum)
+}
+
+priv fn check_order(values: Vec<Vec<f32>>, quick: bool) -> bool
+    needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let paths = boundaries()
+    let passed = true
+    for i in 0..paths.len()/4 {
+        let j = 4*i
+        let a = paths[j]
+        let b = paths[j+1]
+        let c = paths[j+2]
+        let d = paths[j+3]
+        let left = if quick { distance(values[j], values[j+1]) } else { distance(values[a-1], values[b-1]) }
+        let right = if quick { distance(values[j+2], values[j+3]) } else { distance(values[c-1], values[d-1]) }
+        std.sys.Stdio.write_out("expected d($a,$b) < d($c,$d) gap=${right-left}\n")?
+        if left >= right { passed = false }
+    }
+    passed
+}
+
+// Hash the complete partition after replacing each non-noise label by
+// its first one-based member. All five captures have distinct group names.
+// See docs/clusters.md for the independent SQL projection.
+priv fn check_partition(rows: Vec<Vec<f32>>, n: u64, expected: str) -> bool
+    needs { std.sys.Stdio } fails { std.sys.IoError, rotefabrik.clusters.Invalid } {
+    let ids = rotefabrik.clusters.partition(rows.slice(0,n))?
+    let normalized: Vec<u64> = []
+    let first: Map<i64, u64> = Map.new()
+    let assigned = 0u64
+    for i in 0..ids.len() {
+        if ids[i] < 0 { normalized.push(0); continue }
+        assigned += 1
+        if first.lookup(ids[i]) is .Some(p) { normalized.push(p) }
+        else { first.insert(ids[i], i+1); normalized.push(i+1) }
+    }
+    let digest = std.enc.hex_32(std.crypto.sha256(std.json.encode(normalized)))
+    std.sys.Stdio.write_out("notes=$n groups=${first.len()} assigned=$assigned sha256=$digest\n")?
+    if digest != expected { std.sys.Stdio.eprintln("expected $expected") }
+    digest == expected
+}
+
+priv fn check_all(rows: Vec<Vec<f32>>) -> bool
+    needs { std.sys.Stdio } fails { std.sys.IoError, rotefabrik.clusters.Invalid } {
+    let sizes: Vec<u64> = [128, 512, 1024, 4096, 5001]
+    let expected = [
+        "4ff3c66269375dce623116dfd62ba872f9bad49521aa15749d835778b534362c",
+        "b3aa0c57e58c60797ab3dd3c26b2a5c4f633b86a235d0ab6b1ad75751e60fabc",
+        "58d9525cc50b54e7bcbdbc0f41ea3fa539efa626240f808d66879ec0f9a8e921",
+        "d7704851d691ce98bfbf2c950066b98ef9e593bf4e6fe5575ed8e0999b01d53d",
+        "db39fc67c67479e7e09fc93519b7068bf832a48acb5d52061406abd53f25a0ef"
+    ]
+    let passed = true
+    for i in 0..sizes.len() {
+        if !check_partition(rows, sizes[i], expected[i])? { passed = false }
+    }
+    passed
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs }
+    fails { std.sys.IoError, std.NotFound, std.Malformed, std.json.Bad, rotefabrik.minilm.InvalidWeights,
+            rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding,
+            rotefabrik.semantic.InvalidVector, rotefabrik.clusters.Invalid } {
+    provide { std.tasks.PoolTasks } {
+        let args = std.os.args()
+        if args.len() != 3 || (args[2] != "all" && args[2] != "--pairs") { return 2 }
+        let model = args[0]
+        let root = args[1]
+        let quick = args[2] == "--pairs"
+        let names = rotefabrik.notes.paths(root)?
+        if names.len() != 5001 { return 1 }
+        let selected = if quick { [names[p-1].clone() for p in boundaries()] } else { names }
+        let texts: Vec<str> = []
+        for name in selected { texts.push(std.sys.Fs.read_text("$root/$name")?) }
+        let weights = rotefabrik.minilm.load_weights("$model/model.safetensors")?
+        let tokenizer = rotefabrik.wordpiece.load_tokenizer("$model/tokenizer.json")?
+        let wide = std.sys.Env.var_non_empty("RF_AVX512") == .Some("1")
+        if wide && !std.cpu.has_avx512_v4() { return 2 }
+        let encoded = rotefabrik.encoder.encode_batch_parallel(weights, tokenizer, texts, wide)?
+        if encoded.len() != texts.len() { return 1 }
+        // Only the 384 semantic components participate in clustering.
+        let day = std.time.parse_date("2026-01-31")?
+        let rows: Vec<Vec<f32>> = []
+        for vector in encoded { rows.push(rotefabrik.semantic.combine(vector, day, day)?) }
+        let ordered = check_order(rows, quick)?
+        let complete = quick || check_all(rows)?
+        if ordered && complete { 0 } else { 1 }
+    }
+}

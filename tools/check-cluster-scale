@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ] || { [ "$#" -eq 2 ] && [ "$2" != "--pairs" ]; }; then
+    echo 'usage: tools/check-cluster-scale PATH/TO/all-MiniLM-L6-v2 [--pairs]' >&2
+    exit 2
+fi
+case "$1" in
+    /*) model=$1 ;;
+    *) model=$PWD/$1 ;;
+esac
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+tools/scale-vault 5001 "$tmp/input"
+blood run --release --frozen rotefabrik.cluster_scale_probe.main -- "$model" "$tmp/input" "${2-all}"

@@ -8,6 +8,35 @@ tools/check-clusters /path/to/all-MiniLM-L6-v2
 
 The check starts with twelve notes in a disposable vault. It verifies two six-note clusters, both sets of labels, representative ordering, history reads and the absence of churn or drift across an unchanged 60-day interval. Native tests also use captured vectors without a model. Generated tests exercise separated populations and score ordering with ties.
 
+## Scale regressions
+
+Run the first command for a quick check of four sensitive distance comparisons. The second encodes all 5,001 generated notes once and also verifies every assignment on five nested populations.
+
+```sh
+tools/check-cluster-scale /path/to/all-MiniLM-L6-v2 --pairs
+tools/check-cluster-scale /path/to/all-MiniLM-L6-v2
+```
+
+The [probe](../cluster_scale_probe.blood) checks both sides of the 5,000-note algorithm switch. A difference of roughly two ten-millionths between two edge lengths in the 5,001-note case changed a partition boundary in NumPy’s sort. That reordered ties elsewhere and changed the noise status of notes 2073, 4078 and 4459. All five selected suggestions still matched. A vector tolerance and an output snapshot alone would have missed the regression.
+
+For each of 128, 512, 1,024, 4,096 and 5,001 notes we used [the generator](../tools/scale-vault) and a separate GeistFabrik `ca5ffd26` invocation with default clustering on 2026-01-31. The recorded group counts are 11, 19, 27, 99 and 98, respectively. The assigned counts are 103, 427, 832, 3,190 and 4,072. The expected SHA-256 digests cover the UTF-8 bytes of the following SQLite result without a trailing newline.
+
+```sql
+WITH source AS (
+  SELECT row_number() OVER (ORDER BY note_path) AS pos,
+         json_extract(cluster_label, '$.label') AS label
+  FROM session_embeddings JOIN sessions USING (session_id)
+  WHERE date = '2026-01-31'
+), members AS (
+  SELECT pos, CASE WHEN label IS NULL THEN 0
+                   ELSE min(pos) OVER (PARTITION BY label) END AS member
+  FROM source
+)
+SELECT json_group_array(member ORDER BY pos) AS assignments FROM members
+```
+
+This projection compares the membership observable from saved labels. Each distinct label gets the one-based position of its first member. Noise gets zero. Label reuse in an unrelated vault could collapse distinct groups. For these fixtures compare labels, paths, vectors and full CLI replies separately using the [scale protocol](../benchmarks/scale/README.md). The probe does no timed work and checks no performance claims.
+
 ## API
 
 After [semantic refresh](search.md), pass the full ordered notes and vectors and the allowed note IDs. The default uses KeyBERT and assumes the default template exclusion. Record custom exclusions in the settings and apply them when building the graph.
