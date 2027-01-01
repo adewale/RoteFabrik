@@ -1,0 +1,52 @@
+namespace rotefabrik.plugin
+
+pub const MAX_PAYLOAD: u64 = 4194304
+const HEADER: u64 = 12
+
+@derive(Eq, Show, Copy)
+pub enum Error { InvalidId, Handshake, Size, Malformed, WrongAttempt, Exit, NoDeadline }
+
+pub struct Envelope { attempt: u64, payload: str }
+
+fn validate_id(id: str) fails { Error } {
+    if id.len() == 0 || id.len() > 64 { fail .InvalidId }
+    let raw: [u8] = id
+    for b in raw {
+        if !((b >= 'a' && b <= 'z') || (b >= '0' && b <= '9') || b == '_') {
+            fail .InvalidId
+        }
+    }
+}
+
+fn hello(id: str) -> str fails { Error } {
+    validate_id(id)?
+    "RF/1 HELLO $id\n"
+}
+
+fn ready(id: str) -> str fails { Error } {
+    validate_id(id)?
+    "RF/1 READY $id\n"
+}
+
+fn encode(attempt: u64, payload: str) -> Vec<u8> fails { Error } {
+    if attempt == 0 { fail .WrongAttempt }
+    if payload.len() > MAX_PAYLOAD { fail .Size }
+    let data = Vec.with_capacity<u8>(payload.len() + HEADER)
+    data.push_u64_be(attempt)
+    data.push_u32_be(payload.len().to_u32())
+    data.push_bytes(payload)
+    data
+}
+
+fn decode(data: [u8]) -> Envelope fails { Error } {
+    if data.len() < HEADER || data.len() > HEADER + MAX_PAYLOAD { fail .Size }
+    let r = std.bytes.Reader.new(data)
+    let attempt = r.u64_be() ?? 0
+    let size = r.u32_be() ?? 0
+    if attempt == 0 { fail .WrongAttempt }
+    if size.to_u64() != r.remaining() { fail .Size }
+    let payload = try {
+        std.text.from_utf8_slice(data[HEADER..])?
+    } catch { _ => fail Error.Malformed }
+    Envelope { attempt, payload }
+}
