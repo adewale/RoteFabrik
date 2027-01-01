@@ -26,7 +26,7 @@ done
 install -m644 docs/{ONEDNN-LICENSE,SCIKIT-LEARN-LICENSE} docs/notices/* tests/fixtures/GEISTFABRIK-LICENSE "$dir/notices/"
 install -m644 grammars/{LICENSE,*.yaml} "$dir/grammars/"
 install -m644 docs/distribution.md "$dir/README.md"
-if [[ -f LICENSE ]]; then install -m644 LICENSE "$dir/"; fi
+install -m644 LICENSE "$dir/"
 export BLOOD_CPU=x86-64-v3 BLOOD_OFFLINE=1
 blood pkg fetch --frozen
 tools/build --guarded

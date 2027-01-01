@@ -22,4 +22,4 @@ See the [five-size measurements](../benchmarks/qualification/matrix-7e416fe/READ
 
 ## Attribution
 
-See the notices for [GeistFabrik fixtures](../tests/fixtures/GEISTFABRIK-LICENSE), [grammars](../grammars/LICENSE), [Unicode](tokenizer-unicode-license.txt), [oneDNN](ONEDNN-LICENSE) and [scikit-learn](SCIKIT-LEARN-LICENSE). These notices cover their respective materials. The repository has no project-wide license file.
+RoteFabrik’s original code and documentation are available under the [MIT License](../LICENSE). See the notices for [GeistFabrik fixtures](../tests/fixtures/GEISTFABRIK-LICENSE), [grammars](../grammars/LICENSE), [Unicode](tokenizer-unicode-license.txt), [oneDNN](ONEDNN-LICENSE) and [scikit-learn](SCIKIT-LEARN-LICENSE). The [additional notices](notices/) cover MT19937, PyTorch, oneDNN and x86-simd-sort. Third-party materials retain their respective terms.
