@@ -1,0 +1,59 @@
+namespace rotefabrik.resolved
+
+fn add(mut notes: Vec<rotefabrik.notes.Note>, path: str, text: str) fails { rotefabrik.notes.Limit } {
+    for n in rotefabrik.notes.parse(path, text)? { notes.push(n.clone()) }
+}
+
+test "resolution deduplicates targets in source order and ignores self and private collisions" {
+    let ns: Vec<rotefabrik.notes.Note> = []
+    add(mut ns, "A.md", "[[C]] [[A]] ![[B]] [[C|x]] [[D]] [[#self]]")?
+    add(mut ns, "B.md", "[[C]]")?
+    add(mut ns, "C.md", "[[Private/D]]")?
+    add(mut ns, "Private/D.md", "[[E]]")?
+    add(mut ns, "Public/D.md", "[[D]]")?
+    add(mut ns, "Public/E.md", "[[E]]")?
+    add(mut ns, "Templates/T.md", "[[E]]")?
+    let g = build(ns, ["Private/"])
+    let out: Vec<u64> = [2, 1]
+    let back: Vec<u64> = [0, 1]
+    let orphans: Vec<u64> = [4, 5]
+    assert g.eligible.len() == 5
+    assert g.written[0] == 3
+    assert g.incoming[2] == back
+    assert g.outgoing[0] == out
+    assert g.hubs == out
+    assert g.orphans == orphans
+}
+
+test "ambiguous and unresolved references prevent orphan status, local wins" {
+    let ns: Vec<rotefabrik.notes.Note> = []
+    add(mut ns, "A.md", "[[D]]")?
+    add(mut ns, "B.md", "[[Gone]]")?
+    add(mut ns, "a/C.md", "[[D]] [[../b/D]]")?
+    add(mut ns, "a/D.md", "")?
+    add(mut ns, "b/D.md", "")?
+    let g = build(ns, [])
+    let out: Vec<u64> = [3, 4]
+    assert g.orphans.is_empty()
+    assert g.outgoing[0].is_empty()
+    assert g.outgoing[2] == out
+}
+
+test "heading across virtual entries and links to dated notes" {
+    let ns: Vec<rotefabrik.notes.Note> = []
+    add(mut ns, "A.md", "[[J#June 1, 2024]]")?
+    add(mut ns, "J.md", "## June 1, 2024\n[[#2024-06-02]]\n## 2024-06-02\n[[2024-06-01]]")?
+    let g = build(ns, [])
+    assert g.outgoing[0][0] == 1
+    assert g.outgoing[1][0] == 2
+    assert g.outgoing[2][0] == 1
+}
+
+test "excluded aliases outweigh a virtual journal date shortcut" {
+    let ns: Vec<rotefabrik.notes.Note> = []
+    add(mut ns, "J.md", "## June 1, 2024\n[[2024-06-02]]\n## 2024-06-02\nSecond")?
+    add(mut ns, "Private/2024-06-02.md", "Hidden")?
+    let g = build(ns, ["a/../Private\\"])
+    assert g.eligible.len() == 2
+    assert g.outgoing[0].is_empty()
+}
