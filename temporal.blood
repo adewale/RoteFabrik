@@ -1,0 +1,189 @@
+namespace rotefabrik.temporal
+
+pub fn ids() -> Vec<str> {
+    ["convergent_evolution", "divergent_evolution", "cyclical_thinking", "vocabulary_expansion"]
+}
+
+fn cycles(similarity: [f64]) -> bool {
+    let high = true
+    let count = 0u64
+    for score in similarity {
+        if high && score < 0.6 { high = false }
+        else if !high && score > 0.8 {
+            high = true
+            count += 1
+            if count >= 2 { return true }
+        }
+    }
+    false
+}
+
+fn trend(values: [f64], rising: bool) -> bool {
+    if values.len() < 3 { return false }
+    let mid = values.len()/2
+    let change = average(values[mid..]) - average(values[..mid])
+    let net = values[values.len()-1] - values[0]
+    if rising { change > 0.15 && net > 0.15 } else { change < -0.15 && net < -0.15 }
+}
+
+fn item(id: str, text: str, links: Vec<str>) -> rotefabrik.sdk.Suggestion {
+    rotefabrik.sdk.Suggestion { geist_id:id.clone(), text:text.clone(), notes:links.clone() }
+}
+
+fn draw(items: Vec<rotefabrik.sdk.Suggestion>, n: u64, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> {
+    let out: Vec<rotefabrik.sdk.Suggestion> = []
+    for i in rotefabrik.rng.sample(mut stream, items.len(), n) { out.push(items[i].clone()) }
+    out
+}
+
+struct Pair { a: u64, b: u64 }
+
+fn shared(history: History, a: u64, b: u64) -> Vec<f64> {
+    let out: Vec<f64> = []
+    let k = 0u64
+    for first in history.series[a] {
+        while k < history.series[b].len() && history.series[b][k].day < first.day { k += 1 }
+        if k >= history.series[b].len() { break }
+        let second = history.series[b][k]
+        if first.day != second.day { continue }
+        let .Ok(score) = try history.index.score(first.index,second.index) else { return [] }
+        out.push(score)
+    }
+    out
+}
+
+fn evolution(notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph, history: History,
+    mut stream: rotefabrik.rng.Rng, rising: bool) -> Vec<rotefabrik.sdk.Suggestion> {
+    let n = graph.eligible.len()
+    if rising && n < 10 { return [] }
+    let sampled = rotefabrik.rng.sample(mut stream,n,30)
+    let pairs: Vec<Pair> = []
+    let seen: Set<str> = Set.new()
+    for i in 0..sampled.len() {
+        let a = graph.eligible[sampled[i]]
+        if rising {
+            for j in i+1..sampled.len() { pairs.push(Pair { a, b:graph.eligible[sampled[j]] }) }
+        } else {
+            for j in 0..std.num.min(5u64,graph.outgoing[a].len()) {
+                let b = graph.outgoing[a][j]
+                let key = if a < b { "$a/$b" } else { "$b/$a" }
+                if seen.insert(key) { pairs.push(Pair { a,b }) }
+            }
+        }
+    }
+    if !rising && pairs.len() < 2 { return [] }
+    let limit = if rising { 100u64 } else { 50u64 }
+    let items: Vec<rotefabrik.sdk.Suggestion> = []
+    for p in rotefabrik.rng.sample(mut stream,pairs.len(),limit) {
+        let a = pairs[p].a
+        let b = pairs[p].b
+        if rising && (graph.outgoing[a].contains(b) || graph.outgoing[b].contains(a)) { continue }
+        let similarities = shared(history,a,b)
+        let count = similarities.len()
+        if !trend(similarities,rising) { continue }
+        if rising && similarities[count-1] < 0.35 { continue }
+        let x = notes[a].link_text
+        let y = notes[b].link_text
+        let text = if rising {
+            "The stored semantic representations for [[$x]] and [[$y]] became more similar across $count recorded sessions. Does inspecting the notes reveal a useful link?"
+        } else {
+            "[[$x]] and [[$y]] are linked, but their stored semantic representations became less similar across $count recorded sessions. Does the link still make sense when you inspect the notes?"
+        }
+        let id = if rising { "convergent_evolution" } else { "divergent_evolution" }
+        items.push(item(id,text,[x.clone(),y.clone()]))
+    }
+    draw(items,2,mut stream)
+}
+
+fn cycling(notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
+    history: History, mut stream: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> {
+    if history.sessions < 5 { return [] }
+    let found: Vec<u64> = []
+    for i in graph.eligible {
+        let points = history.series[i]
+        if points.len() < 5 { continue }
+        let scores: Vec<f64> = []
+        for k in 1..points.len() {
+            let .Ok(score) = try history.index.score(points[0].index,points[k].index) else { return [] }
+            scores.push(score)
+        }
+        if cycles(scores) { found.push(i) }
+    }
+    let items: Vec<rotefabrik.sdk.Suggestion> = []
+    for i in rotefabrik.rng.sample(mut stream,found.len(),5) {
+        let points = history.series[found[i]]
+        if points[0].day.len() < 7 || points[points.len()-1].day.len() < 7 ||
+            !points[0].day.is_char_boundary(7) || !points[points.len()-1].day.is_char_boundary(7) { continue }
+        let start = points[0].day[..7]
+        let end = points[points.len()-1].day[..7]
+        let name = notes[found[i]].link_text
+        let text = "Your edits to [[$name]] have moved it away from its first recorded version and back again more than once ($start to $end). What recurring theme keeps drawing you back?"
+        items.push(item("cyclical_thinking",text,[name.clone()]))
+    }
+    draw(items,2,mut stream)
+}
+
+fn vocabulary(notes: Vec<rotefabrik.notes.Note>, h: History, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> {
+    let n = h.coverage.len()
+    if n < 3 || h.edges.is_empty() { return [] }
+    let old = (h.coverage[0].mean+h.coverage[1].mean)/2.0
+    let recent = (h.coverage[n-2].mean+h.coverage[n-1].mean)/2.0
+    let lower = recent < old*0.8
+    if !lower && recent <= old*1.2 { return [] }
+    let direction = if lower { "lower" } else { "higher" }
+    let edge = if lower { "nearest" } else { "farthest from" }
+    let question = if lower { "Is the vault gathering around them?" } else { "Is this where your range is widening?" }
+    let links: Vec<str> = []
+    let refs: Vec<str> = []
+    for k in rotefabrik.rng.sample(mut stream,std.num.min(h.edges.len(),5u64),2) {
+        let index = if lower { k } else { h.edges.len()-1-k }
+        let name = notes[h.edges[index].id].link_text
+        links.push("[[$name]]")
+        refs.push(name.clone())
+    }
+    let names = std.text.join(links," and ")
+    let verb = if links.len() == 1 { "sits" } else { "sit" }
+    let text = "The mean semantic distance of note vectors from their session centroid is $direction in recent snapshots (through ${h.coverage[n-1].day}) than in earlier ones (around ${h.coverage[0].day}). $names $verb $edge the centre now. $question"
+    draw([item("vocabulary_expansion",text,refs)],1,mut stream)
+}
+
+pub fn one(id: str, notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
+    history: History, mut stream: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> {
+    if history.series.len() != notes.len() { return [] }
+    if id == "convergent_evolution" { return evolution(notes,graph,history,mut stream,true) }
+    if id == "divergent_evolution" { return evolution(notes,graph,history,mut stream,false) }
+    if id == "cyclical_thinking" { return cycling(notes,graph,history,mut stream) }
+    if id == "vocabulary_expansion" { return vocabulary(notes,history,mut stream) }
+    []
+}
+
+pub fn rewrites(history: History, notes: Vec<rotefabrik.notes.Note>, links: Vec<str>) -> str {
+    if history.series.len() != notes.len() { return "" }
+    let mapping: Map<str,Vec<u64>> = Map.new()
+    for i in 0..notes.len() { mapping.push_entry(notes[i].link_text.clone(),i) }
+    let earliest = ""
+    let labels: Vec<str> = []
+    for link in links {
+        let .Some(matches) = mapping.get_view(link) else { continue }
+        if matches.len() != 1 { continue }
+        let points = history.series[matches[0]]
+        if points.len() < 2 { continue }
+        let .Ok(score) = try history.index.score(points[0].index, points[points.len()-1].index) else { continue }
+        if 1.0-score < 0.05 { continue }
+        if earliest.is_empty() || points[0].day < earliest { earliest = points[0].day.clone() }
+        labels.push("[[$link]]")
+    }
+    let n = labels.len()
+    if n == 0 { return "" }
+    let names = if n > 3 {
+        let first = std.text.join(labels.slice(0,3),", ")
+        "$first and ${n-3} more"
+    } else if n == 1 { labels[0].clone() }
+    else {
+        let first = std.text.join(labels.slice(0,n-1),", ")
+        "$first and ${labels[n-1]}"
+    }
+    " Since your first session with them ($earliest), you have rewritten $names."
+}

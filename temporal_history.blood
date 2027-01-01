@@ -87,19 +87,16 @@ pub fn load(directory: str, notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik
     for i in graph.eligible { let _ = ids.insert(notes[i].path.clone(), i) }
     let records: Vec<Record> = []
     let current: Vec<Record> = []
-    let cache = store.vector_cache()?
     for r in store.trajectory(cutoff)? {
         let .Some(id) = ids.lookup(r.path) else { continue }
         let .Ok(date) = try std.time.parse_date(r.day) else { fail bsqlite.Error.Corrupt }
         if r.day != std.time.format_date(date) { fail bsqlite.Error.Corrupt }
         let .Ok(v) = try rotefabrik.semantic.unpack(r.combined) else { fail bsqlite.Error.Corrupt }
         let vector = v.slice(0,384)
-        if r.day == cutoff && cache.get_view(r.path) is .Some(hit) {
-            let .Ok(raw) = try rotefabrik.semantic.unpack(hit.semantic) else { fail bsqlite.Error.Corrupt }
-            // A different day's cache entry cannot supply a replay's current vectors.
-            let same = true
-            for k in 0..384u64 { if raw[k]*0.9f32 != vector[k] { same = false; break } }
-            if same { current.push(Record { id, day:r.day.clone(), vector:raw }) }
+        // Use the exact session vector even when a later edit has replaced
+        // the current cache entry. Calendar features are omitted throughout.
+        if r.day == cutoff {
+            current.push(Record { id, day:r.day.clone(), vector:vector.clone() })
         }
         records.push(Record { day:r.day.clone(), id, vector })
     }

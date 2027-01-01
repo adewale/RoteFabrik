@@ -1,0 +1,167 @@
+namespace rotefabrik.temporal
+
+test "hysteresis requires two complete returns and ignores the band" {
+    assert cycles([0.5, 0.8, 0.7, 0.81, 0.59, 1.0])
+    assert !cycles([0.6, 1.0, 0.1, 0.8, 0.9])
+    assert !cycles([0.2, 0.9, 0.3])
+}
+
+test "trajectory trend and final change must both exceed the threshold" {
+    assert trend([0.0,0.9,1.0],true)
+    assert trend([1.0,0.1,0.0],false)
+    assert !trend([1.0,0.0,1.0],false)
+    assert !trend([0.0,0.0,0.2],true)
+    assert !trend([0.0,1.0],true)
+}
+
+fn sample_notes() -> Vec<rotefabrik.notes.Note> fails { rotefabrik.notes.Limit } {
+    let notes: Vec<rotefabrik.notes.Note> = []
+    for i in 0..10u64 {
+        let body = if i == 0 { "[[N1]]" } else if i == 2 { "[[N3]]" } else { "test" }
+        let parsed = rotefabrik.notes.parse("N$i.md",body)?
+        notes.push(parsed[0].clone())
+    }
+    notes
+}
+
+fn point(id: u64, month: u64, same: bool) -> Record {
+    Record {
+        day: "2025-0$month-01", id,
+        vector: if same { [1.0f32,0.0] } else { [0.0f32,1.0] }
+    }
+}
+
+test "only shared sessions and correct link directions produce evolution prompts" {
+    let ns = sample_notes()?
+    let graph = rotefabrik.resolved.build(ns,[])
+    let records: Vec<Record> = []
+    for month in 1..5u64 {
+        records.push(point(0,month,true))
+        if month == 2 { continue }
+        records.push(point(1,month,month==1))
+        records.push(point(4,month,month!=1))
+    }
+    let h = build(ns.len(),records,[])?
+    let stream = rotefabrik.rng.seeded(13)
+    let a = one("convergent_evolution",ns,graph,h,mut stream)
+    assert a.len() == 1 && a[0].notes.contains("N0") && a[0].notes.contains("N4")
+    assert a[0].text.contains("became more similar across 3 recorded sessions")
+    let b = one("divergent_evolution",ns,graph,h,mut stream)
+    assert b.len() == 1 && b[0].notes.contains("N0") && b[0].notes.contains("N1")
+    assert b[0].text.contains("became less similar across 3 recorded sessions")
+    assert rewrites(h,ns,["N0","N1","N4"]) == " Since your first session with them (2025-01-01), you have rewritten [[N1]] and [[N4]]."
+}
+
+test "calendar-controlled cycle dates and centrality use session windows" {
+    let ns = sample_notes()?
+    let graph = rotefabrik.resolved.build(ns,[])
+    let records: Vec<Record> = []
+    for month in 1..6u64 { records.push(point(2,month,month%2 == 1)) }
+    let h = build(ns.len(),records,[])?
+    let stream = rotefabrik.rng.seeded(5)
+    let items = one("cyclical_thinking",ns,graph,h,mut stream)
+    assert items.len() == 1 && items[0].text.contains("(2025-01 to 2025-05)")
+    assert rewrites(h,ns,["N2"]).is_empty()
+    let flat = build(ns.len(),[],[])?
+    for id in ids() { assert one(id,ns,graph,flat,mut stream).is_empty() }
+}
+
+test "vocabulary expansion compares five latest sessions with at least ten vectors and stable ties" {
+    let ns = sample_notes()?
+    let graph = rotefabrik.resolved.build(ns,[])
+    let stream = rotefabrik.rng.seeded(5)
+    for widening in [false,true] {
+        let records: Vec<Record> = []
+        let current: Vec<Record> = []
+        for m in 1..7u64 {
+            for i in 0..10u64 {
+                let value = if (m >= 5) == widening { 2.0f32 } else { 0.5f32 }
+                let x = if i%2 == 0 { value } else { -value }
+                let row = Record { id:i, day:"2025-0$m-01", vector:[x,1.0] }
+                if m == 6 { current.push(row.clone()) }
+                records.push(row)
+            }
+        }
+        let h = build(ns.len(),records,current)?
+        let out = one("vocabulary_expansion",ns,graph,h,mut stream)
+        assert out.len() == 1 && out[0].notes.len() == 2
+        assert out[0].text.contains("(through 2025-06-01)") && out[0].text.contains("(around 2025-02-01)")
+        if widening {
+            assert out[0].text.contains("is higher") && out[0].text.contains("farthest from")
+        } else { assert out[0].text.contains("is lower") && out[0].text.contains("nearest") }
+        for name in out[0].notes { assert (name >= "N5") == widening }
+    }
+}
+
+@tag("native")
+test "reopened temporal history excludes future sessions and private vectors and ignores calendar motion" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/managed")?
+        let ns = rotefabrik.notes.parse("Public.md","open")?
+        let hidden = rotefabrik.notes.parse("Private/x.md","closed")?
+        ns.push(hidden[0].clone())
+        let graph = rotefabrik.resolved.build(ns,["Private/"])
+        {
+            let db = storage.Store.open("/managed")?
+            defer storage.Store.close(move db)
+            for note in ns {
+                let _ = db.replace_source(note.path,"signature",
+                    [storage.Note { path:note.path.clone(), body:note.body.clone() }])?
+            }
+            let base = db.fingerprints()?
+            for month in 1..7u64 {
+                let rows: Vec<storage.VectorWrite> = []
+                for note in ns {
+                    let raw = Vec.filled<f32>(384,0.0)
+                    raw[if month == 6 { 1u64 } else { 0u64 }] = 1.0
+                    let date = std.time.parse_date("2025-0$month-01")?
+                    let combined = rotefabrik.semantic.combine(raw, std.time.parse_date("1900-01-01")?, date)?
+                    rows.push(storage.VectorWrite { path:note.path.clone(), signature:"s$month",
+                        semantic:rotefabrik.semantic.pack(raw), combined:rotefabrik.semantic.pack(combined) })
+                }
+                db.publish_vectors(base,"2025-0$month-01",rows)?
+            }
+        }
+        let past = load("/managed",ns,graph,std.time.parse_date("2025-05-01")?)?
+        assert past.sessions == 5 && past.series[0].len() == 5 && past.series[1].is_empty()
+        assert past.edges.len() == 1
+        assert past.vectors.len() == 5 && past.vectors[0].len() == 384
+        assert past.index.score(0,4)? == 1.0
+        assert rewrites(past,ns,["Public"]).is_empty()
+        let full = load("/managed",ns,graph,std.time.parse_date("2025-06-01")?)?
+        assert full.sessions == 6 && full.edges.len() == 1
+        assert rewrites(full,ns,["Public"]).contains("rewritten [[Public]]")
+    }
+}
+
+test "two complete returns are invariant to inserting scores inside the band" (seed:u64, mut t:std.Tape) {
+    let clean: Vec<f64> = []
+    let noisy: Vec<f64> = []
+    for _ in 0..t.pick(24) {
+        let score = if t.pick(2)==0 { 0.25f64 } else { 0.95f64 }
+        clean.push(score)
+        noisy.push(score)
+        let band = [0.6f64,0.7,0.8]
+        for _ in 0..t.pick(4) { noisy.push(band[t.pick(3)]) }
+    }
+    assert cycles(clean) == cycles(noisy)
+}
+
+// Source-derived Cycler example. Replace the two text embeddings with
+// orthogonal unit vectors while preserving all six session dates.
+test "Cycler returns twice between September and March" {
+    let ns = rotefabrik.notes.parse("Cycler.md","gardens soil compost mulch")?
+    let graph = rotefabrik.resolved.build(ns,[])
+    let days = ["2023-09-01","2023-10-01","2023-11-01","2023-12-01","2024-01-01","2024-03-01"]
+    let records: Vec<Record> = []
+    for i in 0..days.len() {
+        let row = point(0,1,i != 1 && i != 3)
+        row.day = days[i].clone()
+        records.push(row)
+    }
+    let h = build(1,records,[])?
+    let stream = rotefabrik.rng.seeded(0)
+    let out = one("cyclical_thinking",ns,graph,h,mut stream)
+    assert out.len() == 1 && out[0].notes.len() == 1 && out[0].notes[0] == "Cycler"
+    assert out[0].text == "Your edits to [[Cycler]] have moved it away from its first recorded version and back again more than once (2023-09 to 2024-03). What recurring theme keeps drawing you back?"
+}
