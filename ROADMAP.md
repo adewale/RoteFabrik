@@ -77,6 +77,8 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-276 | done | comparator | RF-267 | Reject mutated, incomplete and inconsistent published benchmark reports. |
 | RF-277 | done | coordinator | RF-267 | Prove the registry ran, check unselected filtered rows and stabilize the 10,000-note input order. |
 | RF-278 | active | coordinator | RF-275,RF-276,RF-277 | Measure three alternating full-registry pairs at 10,000 notes, publish outcomes and independently verify. |
+| RF-279 | active | registry | RF-277 | Check sibling and grandchild creation-burst ordering against the pinned reference. |
+| RF-280 | active | coordinator | RF-277 | Compare raw directory order to the emitted creation-burst references and distinguish it from find order. |
 
 ## Release evidence
 
