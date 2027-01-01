@@ -1,0 +1,9 @@
+.blood/
+.blood-cache/
+build/
+dist/
+*.db
+*.db-*
+*.safetensors
+.env
+artifacts/
