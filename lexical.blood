@@ -34,7 +34,7 @@ fn digest(s: str) -> str {
     out
 }
 
-fn canonical(policy: Policy) -> Policy fails { Error } {
+pub fn canonical(policy: Policy) -> Policy fails { Error } {
     if policy.ngram_max == 0 || policy.ngram_max > 3 { fail Error.Policy }
     let prefixes: Set<str> = Set.new()
     for prefix in policy.excluded {
