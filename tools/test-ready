@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+d=$(mktemp -d)
+trap 'rm -f "$d/board" "$d/bad"; rmdir "$d"' EXIT
+cat > "$d/board" <<'BOARD'
+| RF-001 | done | integration | - | Base |
+| RF-002 | todo | - | RF-001 | Ready |
+| RF-003 | todo | - | RF-001,RF-002 | Waiting |
+BOARD
+test "$(tools/ready "$d/board")" = "RF-002 Ready"
+sed "2s/^/  /" "$d/board" > "$d/bad"
+test "$(tools/ready "$d/bad")" = "RF-002 Ready"
+reject() {
+    sed "$1" "$d/board" > "$d/bad"
+    if tools/ready "$d/bad" >/dev/null 2>&1; then
+        echo "Accepted invalid roadmap ($1)" >&2
+        exit 1
+    fi
+}
+reject '3s/RF-002/RF-900/'
+reject '2s/| RF-001 |/| RF-003 |/'
+reject '3s/RF-003/RF-001/'
+reject '3s/todo | -/done | team/'
+reject '2s/todo/active/'
+echo "Roadmap checks passed."

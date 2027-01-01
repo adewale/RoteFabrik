@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+tools/test-ready
+tools/ready
+blood check
+blood test --engine vm
+blood test --engine native
+blood test --seeds 0:1000
+tools/check-models

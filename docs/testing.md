@@ -1,0 +1,51 @@
+# Compatibility and property-based testing
+
+## Evidence ladder
+
+1. **Fixed contracts.** Use a small human-auditable example from a pinned source test. Keep its input, exact expectation, reference commit and what was adapted. These can test a function long before a CLI exists.
+2. **Generated properties.** Compare an optimized implementation against a simpler independent oracle. Generate legal states and malformed inputs deliberately. Retain boundary examples so success cannot depend on seed luck.
+3. **Recorded reference behaviour.** Import immutable input/output pairs produced independently by GeistFabrik. The Blood suite reads data offline. It must never invoke a reference interpreter or regenerate expectations from its own output.
+4. **Stateful checks.** Compare operation histories against a small sequential model. Model concurrent deployments separately with [EveryState](audits.md). Replay witnesses with deterministic barriers, real scratch databases and process crashes.
+5. **Whole-vault replay.** Run the same snapshot through sync, selection and persistence. Record the earliest differing stage and minimise the input before diagnosing later effects.
+
+## Implemented today
+
+All source expectations use [GeistFabrik ca5ffd26b09b4ad006852ac87ab82192a3d041ae](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae).
+
+| Blood case | Independent expectation | Scope |
+|---|---|---|
+| [Neighbour ordering](../graph_tests.blood) | [A, B, C, D reference vault](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/tests/unit/test_vault_context_helpers.py#L14-L34) and [ordering contract](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/vault_context.py#L1571-L1599) | Adapted to resolved IDs. A links to B, B and C link to A, D is isolated. Generated lists compare first-occurrence scanning against set insertion. Link parsing is out of scope. |
+| [Session seed](../session_tests.blood) | [Calendar fields](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/session_time.py#L6-L20) | Round-trip each field from the decimal seed, including fixed leap-day and calendar limits. Matching the seed alone does not match the sampler. |
+| [Attempt arbitration](../attempt_tests.blood) | First accepted result or timeout wins, exactly one status write if driven to completion | Proposed RoteFabrik policy. Duplicate and reordered callbacks go through the Blood reducer. [Trace driver](../attempt_trace.blood) checks one two-attempt schedule against TLA+. |
+
+The first two are source-derived cases. No recorded cross-engine run has passed yet. The third is a proposed strengthening of failure semantics.
+
+## Reproduce and shrink
+
+Use the [Blood 0.0.29 testing guide](https://github.com/anomalyco/blood/blob/v0.0.29/docs/guide/testing.md). Run both fixed and seeded lanes. A seed sweep skips fixed tests.
+
+```sh
+blood test --engine vm
+blood test --engine native
+blood test --seeds 0:1000
+blood test --seed 37
+```
+
+Use the failing VM’s exact `blood test --replay <bt1_token>` command on the same compiler and revision. Save the smallest input, seed, replay token, invariant and expected/actual diff in the task evidence. Convert the shrunk case into a named regression before fixing it. Tape tokens may change with the generator. A committed minimal input survives that change. Keep separate seed windows for longer milestone runs and log their start and count. For a new property, temporarily break the relevant guard or reverse order on a disposable branch and make sure the test catches it.
+
+## Fixture contract for RF-010
+
+Use synthetic or explicitly distributable vaults only. Each fixture directory should contain a manifest, immutable input files, a starting managed-state snapshot or setup history, ordered operations, expected stage outputs and final state. Include the exact source commit, capture method, case ID, input and model digests, timezone, clock, date, config, enabled geists in execution order, per-stream RNG state or draws, locale, versions, platform, numerical policy and exclusions. Mark source-derived examples separately from actual observations. Reject unrecognised versions, missing inputs and stale digests. An external capture may be imported as files, but capture tooling must not become a dependency here.
+
+Replay with a fresh scratch copy per case and no network. Pin modification times and stable order. Compare paths relative to the vault, preserving case, link text and meaningful whitespace. Compare typed database rows by natural keys, ordered output as sequences and history across runs. Never sort away a user-visible ordering difference. Check source digests before and after each operation. Explicitly check previews may update only allowed managed state, while journal writes must match the intended date and suggestions. Record exceptions individually with rationale and review. No mass updates of expected files.
+
+| Layer | Generate or perturb | Compare |
+|---|---|---|
+| Parsing and graph | Ambiguous names, Unicode, headings, escaped links, self-links, embeds, duplicate edges, virtual dates | Exact paths, spans, first-seen traversal, backlinks and exclusion of journal entries |
+| Sync | Edit, rename, delete, restart, repeat sync, change policy, pause and resume | Clean rebuild equals incremental live index. Compare historical evidence to event replay separately. Unchanged sync performs no extra extraction. |
+| Sampling | Reorder inputs, advance clock within a day, vary count, include ties | Exact draws and chosen IDs on pinned histories. Check sampling without replacement and population boundaries. |
+| MiniLM and similarity | Empty body, padding, 255/256/257 tokens, identical vectors, zeros, near-threshold pairs | Exact token IDs. Require finite 384-dimensional semantic and 387-dimensional combined outputs. Start with cosine ≥ 0.99999 for nonzero semantic vectors and record maximum component error. All discrete threshold, tie and top-k decisions must still match. |
+| Clustering and bursts | Noise, ties, no-exposure weeks, gaps, near-equal likelihoods, stale caches and policy changes | Compare cluster member sets independently of arbitrary numeric cluster labels. Check actual displayed terms, burst intervals, direction, censoring, evidence and order exactly. |
+| Session and extensions | Success, empty result, malformed frame, timeout, duplicate reply, crash, cancellation | Candidate order, rejections per stage, final text, note identities, persisted rows, process outcome and recovery invariants |
+
+For filesystem code use `std.sim.sim_fs_cut_sweep` where the simulated filesystem applies, plus real process tests for locks, fsync, rename and database interactions. Safety invariants take priority over matching accidental reference bugs. Record and review deliberate differences, including removal of Python extension execution. A performance result only counts after the same workload passes its behavioural comparisons.

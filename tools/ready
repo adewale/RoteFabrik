@@ -1,0 +1,47 @@
+#!/bin/sh
+# Read the roadmap itself. No extra database or generated state to reconcile.
+set -eu
+cd "$(dirname "$0")/.."
+awk -F '|' '
+function fail(msg) { print msg > "/dev/stderr"; invalid=1 }
+function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+function visit(id,    deps,n,i,d) {
+    if (color[id]==1) { fail("dependency cycle at " id); return }
+    if (color[id]==2) return
+    color[id]=1
+    ready[id]=(state[id]=="todo")
+    if (req[id]!="-") {
+        n=split(req[id],deps,",")
+        for (i=1;i<=n;i++) {
+            d=trim(deps[i])
+            if (!(d in state)) { fail(id " needs missing " d); continue }
+            if (seen[id,d]++) fail(id " repeats " d)
+            visit(d)
+            if (state[d]!="done") {
+                ready[id]=0
+                if (state[id]!="todo" && state[id]!="blocked")
+                    fail(id " cannot be " state[id] " before " d)
+            }
+        }
+    }
+    color[id]=2
+}
+/^[[:space:]]*\|/ {
+    id=trim($2)
+    if (id=="ID" || id ~ /^-+$/) next
+    if (NF!=7 || id !~ /^RF-[0-9][0-9][0-9]$/ || trim($6)=="") {
+        fail("malformed roadmap row " NR); next
+    }
+    if (id in state) fail("duplicate " id)
+    ids[++count]=id
+    state[id]=trim($3); owner=trim($4); req[id]=trim($5); goal[id]=trim($6)
+    if (state[id] !~ /^(todo|active|review|blocked|done)$/) fail("bad state for " id)
+    if (owner=="" || (state[id]=="todo")!=(owner=="-")) fail("bad owner for " id)
+    if (req[id]=="") fail("missing dependency field for " id)
+}
+END {
+    if (!count) fail("empty roadmap")
+    for (j=1;j<=count;j++) visit(ids[j])
+    if (invalid) exit 1
+    for (j=1;j<=count;j++) if (ready[ids[j]]) print ids[j], goal[ids[j]]
+}' "${1:-ROADMAP.md}"

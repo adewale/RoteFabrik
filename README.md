@@ -17,3 +17,22 @@ A local-first divergence engine for Obsidian vaults, written in Blood. It aims t
 Use a tiny synthetic vault to reproduce the ordered graph and link-density suggestions for a fixed session. Compare raw candidates before filtering. An end-to-end default preview also needs inference for semantic filters.
 
 The independent feasibility experiments are MiniLM inference from safetensors, durable database recovery, and compiled plugin lifecycle handling. Each needs evidence before it becomes a dependency of a release.
+
+## Run the prototype
+
+Install [Blood 0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29), Clang 16 or later for native builds and [EveryState 0.4.14](https://www.npmjs.com/package/everystate/v/0.4.14). Put `blood` and `everystate` on PATH. The verification scripts use a POSIX shell, awk, sed, mktemp and jq. With those tools installed, run the checks locally and offline before integrating each change.
+
+```sh
+tools/check              # graph checks, VM and native tests, seed sweep and models
+tools/ready              # work whose prerequisites are complete
+blood run rotefabrik.trace.main  # JSON Lines from two competing attempts
+```
+
+The prototype contains calendar seeds, ordered graph neighbourhoods, and a serialized attempt handler. Fixed examples cover two source-derived GeistFabrik contracts. Recorded differential testing and full vault processing are still ahead.
+
+| Start here | Purpose |
+|---|---|
+| [Roadmap](ROADMAP.md) and [task log](LOG.md) | Inspect dependencies, owners, completed work and evidence |
+| [Agent instructions](AGENTS.md) | Claim work, coordinate branches, checkpoint and review |
+| [Testing](docs/testing.md) | Generate and shrink cases, capture fixtures and decide compatibility |
+| [State-machine audits](docs/audits.md) | Use the audit prompt, replay two failure schedules and interpret model bounds |

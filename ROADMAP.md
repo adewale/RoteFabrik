@@ -1,0 +1,37 @@
+# RoteFabrik roadmap
+
+Run `tools/ready` to see unclaimed work with all prerequisites integrated. The table is the dependency graph. Edit it in the coordinator’s checkout. See [AGENTS.md](AGENTS.md) for claims and [LOG.md](LOG.md) for evidence. Each row is a reviewable outcome or a milestone to split into smaller rows before starting.
+
+| ID | State | Owner | Requires | Acceptance |
+|---|---|---|---|---|
+| RF-001 | done | coordinator | - | Define pure Blood scope and freeze the reference revision. |
+| RF-002 | done | core | RF-001 | Check ordered neighbours and civil-date seeds with fixed and generated examples. |
+| RF-003 | done | verification | RF-001 | Check journal and attempt safety models, negative controls and a native reducer trace. |
+| RF-004 | done | coordinator | RF-002,RF-003 | Run an offline verification command and validate the task graph. |
+| RF-010 | todo | - | RF-004 | Define a versioned fixture format and import one independently recorded reference session with provenance. |
+| RF-020 | todo | - | RF-004 | Parse a bounded safetensors header and validate all MiniLM tensor names, offsets, shapes and dtypes. |
+| RF-030 | todo | - | RF-004 | Specify the compiled plugin protocol and test handshake, unsupported versions and bounded frames with a tiny Blood executable. |
+| RF-040 | todo | - | RF-004 | Probe bsqlite on a synthetic v15 copy for triggers, durability, rollback and reopen. Record the migration decision. |
+| RF-050 | todo | - | RF-010 | Port Markdown, frontmatter and date collection parsing. Compare links, tags, body spans and virtual paths. |
+| RF-060 | todo | - | RF-010 | Match reference RNG draws, shuffle, sample and ties including zero and full-sized samples. |
+| RF-070 | todo | - | RF-010,RF-020 | Match WordPiece IDs, special tokens, truncation and padding on Unicode and boundary fixtures. |
+| RF-080 | todo | - | RF-020,RF-070 | Encode one batch in Blood. Check finite normalised vectors, neighbour IDs, thresholds, memory and latency. |
+| RF-090 | todo | - | RF-040,RF-050 | Sync notes incrementally on scratch vaults. Match clean rebuilds after edits, deletes, rename, pauses and restart. |
+| RF-100 | todo | - | RF-002,RF-050 | Resolve ordered links and backlinks. Match orphans, hubs, exclusions and ambiguous paths. |
+| RF-110 | todo | - | RF-060,RF-100 | Match link_density_analyser candidates, text, evidence, groups and sampling on the fixed vault. |
+| RF-120 | todo | - | RF-080,RF-090 | Check temporal vectors, cache invalidation, exact search, canonical scores and stable ties on historical snapshots. |
+| RF-130 | todo | - | RF-003,RF-030,RF-040 | Arbitrate reply and timeout, persist once per ID, check disabled admission, retries, late replies and real process traces. |
+| RF-140 | todo | - | RF-003,RF-040 | Verify journal recovery with two real writers, barriers, crash cuts, user edits and a restart trace. |
+| RF-150 | todo | - | RF-110,RF-090,RF-130 | Run the graph-only raw preview from a compiled plugin on a copied sample vault. Verify no source or journal writes. |
+| RF-160 | todo | - | RF-090,RF-100 | Verify lexical privacy, pause, re-baselining and sparse populations across a policy change. |
+| RF-170 | todo | - | RF-160 | Match exact burst paths and episodes including ambiguous log bounds, cache resume and invalidation. |
+| RF-180 | todo | - | RF-120 | Match HDBSCAN partitions, semantic labelling, temporal drift and churn. |
+| RF-190 | todo | - | RF-120,RF-150 | Match boundary, quality, novelty, diversity and selection counts in preview and explain modes. |
+| RF-200 | todo | - | RF-130,RF-100,RF-060 | Run compiled metadata and vault-function plugins through the SDK. Match the three YAML grammars and limits. |
+| RF-210 | todo | - | RF-170,RF-180,RF-190,RF-200 | Split geists by family and verify per-geist outputs, errors and abstentions across all 42 code geists. |
+| RF-220 | todo | - | RF-140,RF-210 | Check full CLI, config, validation, statistics, session diff, journal replay, history import and extension migration. |
+| RF-230 | todo | - | RF-220 | Release candidate passes offline install, copy-only migration, audit replay, benchmarks and platform matrix. |
+
+## First integration goal
+
+RF-150 is the first invocation through a real plugin. RF-080 and RF-140 are parallel feasibility checks. A raw graph preview must explicitly disable semantic stages and report any unavailable features. Compare the default invocation separately in RF-190. Use a new follow-up row for a disputed contract or a failed audit, then make affected work depend on it.
