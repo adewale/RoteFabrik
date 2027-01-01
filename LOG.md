@@ -71,3 +71,5 @@ RF-130 in review at 3c3cc47. Independent review of b19847c and integrated review
 Integrated verification at a64b9b4 covered the combined SDK, encoder, host and incremental index. tools/check passed including the five-state native process trace. A late crash can still lose delivery of a plugin payload. See docs/host.md.
 
 RF-110 claimed by coordinator from a64b9b4 on rf/110-density. Own density*.blood, fixtures/density and tools/check-density. Check in at first green example or 30 minutes.
+
+RF-120 claimed by inference from a389078 on rf/120-search. Own semantic*.blood, time_notes*.blood, storage/vectors*.blood, fixtures/temporal, docs/search.md and tools/check-search. Check in at first green example or 30 minutes.
