@@ -285,3 +285,7 @@ RF-261 claimed by groups from b4a375f on rf/261-groups. Own cluster*.blood, clus
 RF-264 claimed by speed from c65ba93 on rf/264-speed. Own encoder*.blood, minilm*.blood, semantic_math.blood, semantic.blood and inference tests. Check in at first green example or 30 minutes.
 
 RF-260 claimed by words from ed38a9a on rf/260-words. Own burst*.blood, lexical*.blood, related tests and docs/burst.md. Check in at first green example or 30 minutes.
+
+RF-262, RF-263, RF-265 and RF-269 claimed by coordinator from 554f20c on main. Own time_notes, candidate ordering, graph preview history, metadata payload admission and upstream corpus staging and replay. Check in on the first green probe or in 30 minutes. RF-264 also owns semantic_geists.blood and semantic_geists_tests.blood for scoring work. No other worker writes the CLI or those areas.
+
+RF-269 checkpoint. Verified the 10,000 upstream Markdown files at Zettelkasten-Method/10000-markdown-files 40c11a4 against the published SHA-256 inventory d361aa39… and 46,635,807-byte size. Keep the README outside the note root. Separate measurements of live commands from archived reference results.
