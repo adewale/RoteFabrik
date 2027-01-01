@@ -21,13 +21,16 @@ function compare(dir) {
   const order=get('gf.order')
   assert.equal(order.split('\n').length-1,count)
   for (const name of ['rf.order','gf.after','rf.after']) assert.equal(get(name),order)
+  let bytes=0
   for (const engine of ['gf','rf']) {
     const lines=get('input.sha256').trimEnd().split('\n')
     assert.equal(lines.length,count)
     for(const line of lines) {
       const [,digest,name]=line.match(/^([0-9a-f]{64})  \.\/(.+\.md)$/)
       assert(!name.split('/').includes('..'))
-      assert.equal(hash(readFileSync(join(dir,engine,name))),digest)
+      const file=readFileSync(join(dir,engine,name))
+      if(engine==='gf')bytes+=file.length
+      assert.equal(hash(file),digest)
     }
   }
   assert(get('gf-init.txt').includes('Synced '+count+' notes to database'))
@@ -48,7 +51,7 @@ function compare(dir) {
   const day='2026-01-31'
   const database=compareFiles(path('gf'),path('rf'),phases.includes('cold') ? day : '--index-only')
   assert(database.index.gf.notes===count && database.index.rf.notes===count)
-  const output={sample,notes:count,rep:Number(rep),first,input:hash(get('input.sha256')),
+  const output={sample,notes:count,bytes,rep:Number(rep),first,input:hash(get('input.sha256')),
     discovery:hash(order),database,phases:{}}
   let equal=database.equal
   for (const phase of phases) {
@@ -57,7 +60,7 @@ function compare(dir) {
     output.phases[phase]=stats
     if(phase==='init')continue
     const rows=['gf','rf'].map(e=>{
-      const parsed=load(path(e+'-'+phase+'.txt'),phase)
+      const parsed=load(path(e+'-'+phase+'.txt'),phase,e)
       assert.equal(parsed.date,day)
       return parsed.rows
     })

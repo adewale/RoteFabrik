@@ -2,7 +2,7 @@
 # Run each block in its own output directory. Never use an existing vault.
 set -euo pipefail
 if [[ $# != 6 || ! $4 =~ ^[1-9][0-9]*$ || ! $5 =~ ^(gf|rf)$ || ! $6 =~ ^(all|graph|selected)$ ]]; then
-    echo 'usage: tools/scale-run /path/to/gf /path/to/rf N_OR_NOTES_DIR REP gf|rf all|graph|selected' >&2
+    echo 'usage: tools/scale-run /path/to/gf /path/to/rf N_OR_PINNED_NARRATIVE_NOTES REP gf|rf all|graph|selected' >&2
     exit 2
 fi
 : "${RF_MODEL:?set RF_MODEL}" "${OUT:?set OUT to a new results directory}"
@@ -17,6 +17,12 @@ src="$out/source"
 if [[ $sample =~ ^[0-9]+$ ]]; then
     "$(dirname "$0")/scale-vault" "$sample" "$src"
 else
+    # Only the unmodified narrative notes are a defined second workload.
+    # A real vault could carry managed state, plugins or links to private files.
+    test -d "$sample" && test ! -L "$sample" || exit 2
+    manifest_check=$(find "$sample" \( -type d \( -iname _geistfabrik -o -iname _rotefabrik -o -iname 'geist journal' \) \) -o \
+        \( ! -type d ! \( -type f -name '*.md' \) \))
+    if [[ -n $manifest_check ]]; then echo 'Supply only the original narrative notes directory' >&2; exit 2; fi
     cp -a -- "$sample" "$src"
     find "$src" -type f -exec touch -d 2026-01-31T12:00:00Z {} +
     sample=narrative
@@ -28,6 +34,9 @@ manifest() {
 }
 notes=$(manifest "$src" | wc -l)
 (cd "$src"; find . -type f -print0 | sort -z | xargs -0 sha256sum) >"$out/input.sha256"
+if [[ $sample == narrative ]]; then
+    echo "b10ea189d8f23c325507f8fac7f53d2b6c357933cf1de9a930fb70bdf2f87dbe  $out/input.sha256" | sha256sum -c --quiet -
+fi
 printf 'sample,notes,rep,first,engine,phase,elapsed_ms,maxrss_kib,user_s,sys_s,status\n' > "$out/run.csv"
 measure() {
     local phase=$1 file="$out/$engine-$1" status=0

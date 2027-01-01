@@ -3,9 +3,10 @@ const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const read = file => new TextDecoder('utf-8', { fatal:true }).decode(readFileSync(file))
 
-function parse(text, expected) {
+function parse(text, expected, engine, phase) {
   let body, count, date
   const rf = text.match(/^# RoteFabrik preview — (\d{4}-\d{2}-\d{2})\n\n/)
+  if(engine) assert.equal(rf ? 'rf':'gf',engine,'Unexpected engine banner')
   if (rf) {
     body = text.slice(rf[0].length)
     date = rf[1]
@@ -22,6 +23,13 @@ function parse(text, expected) {
     assert(!text.includes('Detailed Execution Log'), 'Reference reported an execution failure')
     count = Number(audit.match(/^Selected (\d+) final suggestions$/m)?.[1])
     assert(Number.isInteger(count))
+    if (phase) {
+      const raw = phase==='raw' || phase==='graph'
+      assert(audit.includes(raw?'\nMode: Raw output\n':'\nMode: Default\n'),'Wrong invocation mode')
+      const generated=Number(audit.match(/^Generated (\d+) raw suggestions$/m)?.[1])
+      assert(Number.isInteger(generated) && generated>=count)
+      if(raw) assert.equal(generated,count,'Raw output truncated')
+    }
     body = text.slice(session.index+session[0].length)
     if (count) {
       const footer = '\n'+'='.repeat(80)+'\nTotal: '+count+' suggestions\n'+'='.repeat(80)+'\n\n'
@@ -50,8 +58,8 @@ function parse(text, expected) {
   return { date, rows }
 }
 
-function load(file, phase) {
-  return parse(read(file),phase === 'graph' ? 1 : 45)
+function load(file, phase, engine) {
+  return parse(read(file),phase === 'graph' ? 1 : 45,engine,phase)
 }
 
 function selfTest() {
@@ -61,6 +69,9 @@ function selfTest() {
     '## link_density_analyser','line one','','line two','','## link_density_analyser','t','_Notes: [[b]], [[a]]_','',line,'Total: 2 suggestions',line,'',''].join('\n')
   const rf='# RoteFabrik preview — 2026-01-31\n\n## link_density_analyser\nline one\n\nline two\n_Notes: _\n\n## link_density_analyser\nt\n_Notes: [[b]], [[a]]_\n'
   assert.deepEqual(parse(gf,1),parse(rf,1))
+  assert.throws(()=>parse(gf,1,'rf'))
+  assert.throws(()=>parse(rf,1,'gf'))
+  assert.throws(()=>parse('Mode: Default\n'+gf,1,'gf','graph'))
   for(const invalid of [gf.replace('0 failed','1 failed'),gf.replace('Selected 2','Selected 3'),gf.slice(0,-3),rf.slice(0,-6),'']) {
     assert.throws(()=>parse(invalid,1))
   }
