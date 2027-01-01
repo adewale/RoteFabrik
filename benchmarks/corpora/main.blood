@@ -1,0 +1,167 @@
+namespace corpora
+
+// Input adapter for GeistFabrik ca5ffd26 scripts/generate_{temporal,narrative}_corpus.
+// Upstream licence in ../../fixtures/GEISTFABRIK-LICENSE. Emit a sequence of
+// edits, never write to the caller's vault. Each line is one complete step.
+@derive(std.Json)
+struct Step { date: str, changed: Map<str,str>, removed: Vec<str> }
+
+priv fn emit(day: str, files: Map<str,str>, mut prior: Map<str,str>)
+    needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let changes: Map<str,str> = Map.new()
+    let removed: Vec<str> = []
+    for path in prior.keys_view() {
+        if !files.contains(path) { removed.push(path.clone()) }
+    }
+    for path in files.keys_view() {
+        let .Some(body) = files.get_view(path) else { continue }
+        if prior.get_view(path) is .Some(old) && old == body { continue }
+        changes.insert(path.clone(),body.to_owned())
+    }
+    let step = Step { date:day.clone(), changed:changes, removed }
+    std.sys.Stdio.write_out("${std.json.encode(step)}\n")?
+    prior = files.clone()
+}
+
+priv fn number(n: u64) -> str {
+    let text = ""
+    std.text.push_u64_pad_start(mut text,n,5,std.text.Char(48))
+    text
+}
+
+priv fn name(n: u64) -> str {
+    let letters = "abcdefghijklmnopqrstuvwxyz"
+    let i = n
+    let code = ""
+    while true {
+        let d = i % 26
+        code = "${letters[d..d+1]}$code"
+        i /= 26
+        if i == 0 { break }
+    }
+    "specimen$code"
+}
+
+priv fn topic(i: u64) -> str {
+    let topics = [
+        "Forest soil ecology studies roots, fungi, rainfall and biodiversity.",
+        "Garden cultivation considers compost, seedlings, pollinators and irrigation.",
+        "Urban planning considers public transport, housing, streets and community spaces.",
+        "Software engineering considers algorithms, interfaces, testing and database design.",
+        "Financial planning studies budgets, investment, interest rates and retirement.",
+        "Music composition explores melody, rhythm, harmony and instrumental performance.",
+        "Ocean science studies currents, coral reefs, plankton and marine ecosystems.",
+        "Astronomy observes galaxies, telescopes, planetary orbits and stellar evolution."
+    ]
+    topics[i%8].clone()
+}
+
+priv fn signal(w: u64) -> str {
+    if w >= 8 && w <= 11 { "aurora" }
+    else if w >= 22 && w <= 25 { "quasar" }
+    else { "reflection" }
+}
+
+priv fn temporal(n: u64) needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let start = std.time.parse_date("2026-01-05")?
+    let previous: Map<str,str> = Map.new()
+    let journal = "# Field journal\n"
+    let writing: Map<str,str> = Map.new()
+    for w in 0..32 {
+        let day = std.time.format_date(std.time.add_days(start,w.to_i64()*7))
+        let files: Map<str,str> = Map.new()
+        for i in 0..n {
+            if w >= 24 && i >= n*9/10 { continue }
+            let path = "Notes/Note ${number(i)}.md"
+            let gradual = i >= n*6/10 && i < n*7/10
+            let abrupt = i >= n*7/10 && i < n*8/10
+            let writer = i >= n*8/10 && i < n*9/10
+            let changes = (gradual && w % 4 == 0) || (abrupt && w == 16) || writer
+            if w > 0 && !changes {
+                if previous.get_view(path) is .Some(old) { files.insert(path.clone(),old.to_owned()) }
+                continue
+            }
+            let date = std.time.format_date(std.time.add_days(start,(i%520).to_i64()-540))
+            let modified = if w == 0 { date.clone() } else { day.clone() }
+            let t = if gradual { i+w/4 } else if abrupt && w >= 16 { i+4 } else { i }
+            let body = "---\ncreated: $date\nmodified: $modified\ntitle: ${name(i)}\n---\n${topic(t)}\nAn independent field record for ${name(i)}.\n"
+            body.push("Connected to [[Notes/Note ${number((i+1)%n)}|a related record]].\n")
+            body.push("Also [[Notes/Note ${number((i+2)%n)}|another related record]].\n")
+            if writer {
+                for k in 1..w+1 { body.push("Observation ${name(k)}: ${signal(k)} prompts a new question.\n") }
+            }
+            files.insert(path,body)
+        }
+        for i in 0..std.num.max(2u64,n/100) {
+            let body = "---\ncreated: $day\nmodified: $day\n---\n${topic(i)}\n${signal(w)} connects field observations for ${name(n+w*n+i)}.\n"
+            writing.insert("Writing/$day-${number(i)}.md",body)
+        }
+        for path in writing.keys_view() {
+            if writing.get_view(path) is .Some(body) { files.insert(path.clone(),body.to_owned()) }
+        }
+        journal.push("\n## $day\n${topic(w)}\n")
+        if w == 16 {
+            let a = journal.find(topic(0)) ?? 0
+            journal = "${journal[..a]}${topic(4)}${journal[a+topic(0).len()..journal.len()]}"
+        }
+        files.insert("Journal.md",journal.clone())
+        emit(day,files,mut previous)?
+    }
+}
+
+@derive(std.Json)
+struct Entry { path: str, created: str, available_from: str = "" }
+@derive(std.Json)
+struct Revision { at: str, path: str, kind: str, source: str = "" }
+@derive(std.Json)
+struct Record { date: str, text: str }
+
+priv fn narrative(root: str)
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.json.Bad, std.sys.IoError, std.Malformed } {
+    let entries = std.json.decode<Vec<Entry>>(std.sys.Fs.read_text("$root/entries.json")?)?
+    let revisions = std.json.decode<Vec<Revision>>(std.sys.Fs.read_text("$root/revisions.json")?)?
+    let records = std.json.decode<Vec<Record>>(std.sys.Fs.read_text("$root/journal.json")?)?
+    let prior: Map<str,str> = Map.new()
+    for m in 1..25 {
+        let year = 2024 + m/12
+        let month = m%12+1
+        let text = "$year-"
+        std.text.push_u64_pad_start(mut text,month,2,std.text.Char(48))
+        let day = std.time.format_date(std.time.add_days(std.time.parse_date("$text-01")?,-1))
+        let files: Map<str,str> = Map.new()
+        for e in entries {
+            let arrives = if e.available_from.is_empty() { e.created.clone() } else { e.available_from.clone() }
+            if arrives > day { continue }
+            let path = "notes/${e.path}"
+            let last = ""
+            for r in revisions {
+                if r.path == e.path && r.at <= day && r.at >= last {
+                    path = if r.kind == "delete" { "" } else { r.source.clone() }
+                    last = r.at.clone()
+                }
+            }
+            if path.is_empty() { continue }
+            if path.contains("..") || path.starts_with("/") { fail std.sys.io(.Invalid,path) }
+            files.insert(e.path.clone(),std.sys.Fs.read_text("$root/$path")?)
+        }
+        let journal = "# Working journal\n"
+        for r in records {
+            if r.date <= day { journal.push("\n## ${r.date}\n\n${r.text}\n") }
+        }
+        files.insert("Journal.md",journal)
+        emit(day,files,mut prior)?
+    }
+}
+
+pub fn main() fails { std.json.Bad, std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() != 1 { fail std.sys.io(.Invalid,"expected smoke, standard, large or pinned Mara root") }
+        match args[0] {
+            "smoke" => temporal(128)?,
+            "standard" => temporal(1000)?,
+            "large" => temporal(10000)?,
+            _ => narrative(args[0])?
+        }
+    }
+}
