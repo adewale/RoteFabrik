@@ -98,3 +98,8 @@ test "the unmodified reference template and local overrides both parse" {
         assert !custom.split_dates && custom.disabled[0] == "quote_harvester"
     }
 }
+
+test "reject unsupported lexical globs before any command can synchronize" {
+    let bad: Option<Config> = try parse("lexical_analysis: {exclude_paths: ['Private/[abc]*']}")
+    assert bad.is_none()
+}

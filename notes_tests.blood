@@ -61,3 +61,13 @@ test "YAML links are ordered before prose without changing body words" {
     assert note[0].links[0].target == "A"
     assert note[0].links[2].target == "C"
 }
+
+test "implicit YAML booleans use reference spelling and quoted labels survive" {
+    let raw = "---\ntitle: On\ntags: [alpha, yes, 2026, true]\n---\ntext"
+    let notes = parse("Case.md",raw)?
+    assert notes[0].title == "True" && notes[0].tags.len() == 3
+    assert notes[0].tags.contains("True")
+    let quoted = parse("Case.md","---\ntitle: 'On'\ntags: ['yes', 'true']\n---\ntext")?
+    assert quoted[0].title == "On" && quoted[0].tags.contains("yes")
+    assert quoted[0].tags.contains("true")
+}

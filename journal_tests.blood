@@ -24,3 +24,20 @@ test "journal days are validated and overwrites require an explicit choice" {
         assert stale is .Err(.Busy)
     }
 }
+
+@tag("native")
+test "a missing Markdown file cannot silently erase native session history" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/v")?
+        let day = "2024-01-31"
+        let file = write("/v",day,"first","[1]",false,["proof"])?
+        std.sys.Fs.remove(file)?
+        let attempt: Option<str> = try write("/v",day,"empty","[]")
+        assert attempt.is_none() && !std.sys.Fs.exists(file)?
+        let p = paths("/v",day)?
+        let .Some(saved) = history(p)? else { fail Error.Conflict }
+        assert saved.suggestions_json == "[1]" && saved.generation == 1
+        let _ = write("/v",day,"replacement","[]",true)?
+        assert std.sys.Fs.read_text(file)? == "replacement"
+    }
+}
