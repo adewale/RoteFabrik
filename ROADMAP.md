@@ -30,7 +30,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-170 | review | storage | RF-160 | Match exact burst paths and episodes including ambiguous log bounds, cache resume and invalidation. |
 | RF-180 | review | inference | RF-120 | Match HDBSCAN partitions, semantic labelling, temporal drift and churn. |
 | RF-185 | done | coordinator | RF-060,RF-100,RF-105 | Check every cited identity, quality limits, repetition and history dates before semantic allocation. |
-| RF-190 | active | coordinator | RF-120,RF-150,RF-185 | Match boundary, quality, novelty, diversity and selection counts in preview and explain modes. |
+| RF-190 | review | coordinator | RF-120,RF-150,RF-185 | Match boundary, quality, novelty, diversity and selection counts in preview and explain modes. |
 | RF-200 | done | plugins | RF-130,RF-100,RF-060,RF-105 | Run compiled metadata and vault-function plugins through the SDK. Match the three YAML grammars and limits. |
 | RF-201 | review | plugins | RF-060,RF-100,RF-105 | Port the text harvesters, uncertainty and sentence variance with deterministic abstention and sampling. |
 | RF-202 | review | coordinator | RF-060,RF-100,RF-105 | Port calendar and structural prompts against dated snapshots. |

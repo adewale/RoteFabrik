@@ -173,3 +173,5 @@ RF-209 in review at c9e05ab. Reviewed four dates, drift, rewrite and acceleratio
 RF-223 claimed by plugins from 9a454c3 on rf/223-dates. Own notes.blood notes_files.blood notes_dates*.blood sync.blood sync_dates*.blood semantic.blood lexical.blood. Check in at first green example or 30 minutes.
 
 RF-224 claimed by storage from 083175e on rf/224-evidence. Own journal*.blood storage/journal.blood storage/history.blood evidence*.blood. Check in at first green example or 30 minutes.
+
+RF-190 in review at c4b8915. Release encoder pipeline matched all 25 rows through four filters and 5 selected outputs, CLI passed six dated suggestions in raw order plus preview, writes, recovery, diff and Kepano. Duplicate IDs follow invoke.py execution and later overwrite semantics. Add early exact-text rejection in RF-210.
