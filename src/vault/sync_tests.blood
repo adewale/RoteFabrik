@@ -119,8 +119,8 @@ test "a competing sync cannot read projections until the holder relinquishes its
                 let _ = refresh("/v")?
                 false
             } catch {
-                std.sys.IoError { kind: .WouldBlock, .. } => true,
-                _ => false
+                std.sys.IoError { kind: .WouldBlock, path } => path == dir,
+                _ => ?
             }
             assert refused
             assert !std.sys.Fs.exists("$dir/rote.db")?
