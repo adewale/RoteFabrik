@@ -1,23 +1,34 @@
 # RoteFabrik
 
-A local divergence engine for Obsidian vaults, written in Blood. It reads Markdown and suggests connections between notes. The compatibility target is [GeistFabrik ca5ffd2](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae).
+RoteFabrik reads an Obsidian vault and suggests connections between notes. It runs locally in Blood. The reference is [GeistFabrik ca5ffd26](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae). All 42 bundled code geists and three Tracery grammars are available. Code geists compile into the CLI. The density analyser also runs as a standalone compiled plugin. Two more executables demonstrate metadata and vault query extensions.
 
-**Development build. Use a scratch copy.** RoteFabrik stores its own index, receipts and saved sessions under `_rotefabrik/`. It does not import the existing GeistFabrik database. Both applications use the same journal filenames. Preview is the default. Only use `--write` on a copy where you intend to create a journal.
+**Start on a scratch copy.** RoteFabrik owns `_rotefabrik/`. It keeps a separate index, embeddings, receipts and session history. Both programs use the same journal filenames. Preview updates managed state. Only `--write` creates a journal entry. Do not use `--force` on a journal you want to keep.
 
-## Build locally
+## Build
 
-Install [Blood 0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and Clang 16 or later. This build was tested on Linux x86-64 with Clang 19. The pinned package graph includes YAML and bsqlite. Fetch it once, then build offline.
+Use [Blood 0.0.29](https://github.com/anomalyco/blood/releases/tag/v0.0.29) and Clang 16 or later. The tested platform is Linux x86-64 with Clang 19. Fetch the locked Blood packages once and build offline.
 
 ```sh
 blood pkg fetch --frozen
 export BLOOD_OFFLINE=1
 tools/build
-build/rf --help
+build/rf list
 ```
 
-Keep the compiled plugins beside `build/rf`. The application, plugins, model inference and tests of their behaviour are pure Blood. No Python interpreter, model service or GitHub Actions runner is needed. The local developer tools use shell, awk, jq, GNU core utilities and [EveryState 0.4.14](https://www.npmjs.com/package/everystate/v/0.4.14).
+Keep the `grammars` directory and these executables together under `build`.
 
-## Try a reproducible session
+| Executable | Purpose |
+| --- | --- |
+| `rf` | Vault CLI with the built-in geists and semantic model |
+| `link_density_analyser` | Standalone RF/1 suggestion plugin |
+| `words_1` | Metadata provider for word counts |
+| `hubs_1` | Vault query provider for hub IDs |
+
+The application uses Blood throughout, including MiniLM inference, tokenizer, clustering and bsqlite. It needs no Python, model service or network connection at runtime. There are no GitHub Actions workflows.
+
+## Try it
+
+This small example needs no model and returns three prompts.
 
 ```sh
 vault=$(mktemp -d)
@@ -28,24 +39,47 @@ build/rf stats "$vault" --json
 build/rf validate "$vault"
 ```
 
-Expect three suggestions. The first groups Alder, Dogwood and Birch. The next two name Gum and Cedar. The first invocation reads nine files and launches the compiled link-density analyser. It uses the calendar date for deterministic sampling. The [preview guide](docs/preview.md) explains managed writes, JSON output, replay and safety limits.
-
-## Verification
+For a complete session, point `RF_MODEL` or `--model` to the materialized [all-MiniLM-L6-v2 directory](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/models/all-MiniLM-L6-v2) containing the pinned `model.safetensors` and `tokenizer.json` files. A Git LFS pointer is insufficient. RoteFabrik verifies both files on load.
 
 ```sh
-tools/check                     # combined offline verification
-tools/ready                     # unclaimed tasks with all prerequisites met
-tools/check-encoder "$MODEL"    # optional local MiniLM directory
-tools/check-search "$MODEL"     # cold, warm, edit, stale and deletion checks
+export RF_MODEL=/absolute/path/to/all-MiniLM-L6-v2
+build/rf invoke "$vault" --date 2024-01-31
+build/rf invoke "$vault" --date 2024-01-31 --explain
+build/rf invoke "$vault" --date 2024-01-31 --full --json
+build/rf nearest "$vault" --note Hub.md --count 3
 ```
 
-The model directory needs the pinned `model.safetensors` and `tokenizer.json` data files. They are never fetched by the application. See [weights](docs/weights.md), [tokenization](docs/tokenizer.md), [inference](docs/encoder.md) and [search](docs/search.md). The raw density preview needs neither file.
+Use `--geists ID,ID` to pick a subset. `--no-filter` bypasses filtering and final sampling. `--full` keeps every filtered prompt. The default is up to five. A semantic geist still needs the model in raw mode. Consult `build/rf --help` for flags and the [preview guide](docs/preview.md) for writes, session replay and diff.
+
+## Migration and limits
+
+1. Copy the vault and create a consistent standalone backup of the closed v15 SQLite database.
+2. Review [settings](docs/config.md). A local `_rotefabrik/config.yaml` overrides `_geistfabrik/config.yaml`. Use [the example](fixtures/config/custom.yaml) to start a local file.
+3. Run `build/rf import-history "$vault" --source /path/to/backup.db` for historical novelty and evidence. The [importer](docs/import.md) never edits the original file. It does not reconstruct links absent from upstream history, copy old embeddings or convert executable plugins.
+4. Rebuild custom providers against the [compiled plugin API](docs/sdk.md) and [extension contract](docs/extensions.md). Only pass paths you trust. An external metadata provider can read eligible note bodies.
+
+Compatibility covers the [recorded contracts](docs/testing.md) and [measured workloads](docs/comparison.md). The two CLIs have different flags and output formats. RoteFabrik has its own database schema, a smaller stats report and an in-memory search backend. Settings for upstream modules and sqlite-vec do not load external code. See the individual guides for numerical, Markdown, Unicode and filesystem limits.
+
+## Verify locally
+
+The developer scripts use shell, awk, jq, GNU core utilities and [EveryState 0.4.14](https://www.npmjs.com/package/everystate/v/0.4.14). Run the model checks with `RF_MODEL` set as above.
+
+```sh
+tools/check
+tools/build
+tools/check-compat
+tools/check-encoder "$RF_MODEL"
+tools/check-search "$RF_MODEL"
+tools/check-clusters "$RF_MODEL"
+tools/check-pipeline "$RF_MODEL"
+tools/ready
+```
 
 | Guide | What it covers |
-|---|---|
-| [Roadmap](ROADMAP.md) and [task log](LOG.md) | Dependency graph, branch claims and evidence |
-| [Agent instructions](AGENTS.md) | Swarm worktrees, checkpoints, review and integration |
-| [Compatibility testing](docs/testing.md) | Reference fixtures, seeded properties and known gaps |
-| [State-machine audits](docs/audits.md) | EveryState models, counterexamples and trace replay |
-| [Storage](docs/storage.md), [sync](docs/sync.md) and [journal](docs/journal.md) | Schema decision, cache invalidation, crash cuts and recovery |
-| [Plugin API](docs/sdk.md) and [process host](docs/host.md) | RF/1, reply validation, deadlines and receipt semantics |
+| --- | --- |
+| [Roadmap](ROADMAP.md) and [task log](LOG.md) | Dependencies, claims, branches and acceptance evidence |
+| [Swarm instructions](AGENTS.md) and [state-machine audits](docs/audits.md) | Independent review, EveryState models, counterexamples and trace replay |
+| [Weights](docs/weights.md), [tokenizer](docs/tokenizer.md), [encoder](docs/encoder.md) and [search](docs/search.md) | Local inference and vector checks |
+| [Storage](docs/storage.md), [sync](docs/sync.md) and [journal](docs/journal.md) | Cache invalidation, crash recovery and publication |
+| [Lexical history](docs/lexical.md), [bursts](docs/burst.md) and [clusters](docs/clusters.md) | Evidence windows, weekly populations and partitioning |
+| [Plugin host](docs/host.md) | Deadlines, protocol validation and durable status |

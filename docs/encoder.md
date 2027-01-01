@@ -23,3 +23,12 @@ The implementation processes each row serially, omitting the right-padding suffi
 Ordinary tests exercise SIMD projections against exact scalar products, including incomplete groups of four, population variance, stable softmax, GELU, uniform attention and masked pooling. `tools/check-encoder` verifies the input and [reference digests](../fixtures/embeddings/README.md), builds a release binary, then re-encodes all 21 notes. It requires finite vectors, squared norms within 0.00001 of one, cosine at least 0.99999 and absolute component error at most 0.0001. All 20 neighbours of each note must remain in the same order with ties resolved by earlier path. No pair may change sides of the 0.30, 0.50 or 0.85 cosine cutoffs. These are diagnostic thresholds, including GeistFabrik's default 0.85 similarity threshold.
 
 On Linux x86-64 with Blood 0.0.29 and Clang 19, the recorded minimum cosine was 0.9999999999994439. The largest absolute component error was about 2.12 × 10⁻⁷. All rankings and all 630 threshold decisions on the 210 pairs agreed. One shared-host run measured 1,012 ms to load, 8,123 ms for the batch and 183,037,952 bytes peak process RSS. Another under concurrent compilation took 24,083 ms for the batch. Times exclude compilation and fixture comparison, and vary with host load. These observations apply only to this fixture and platform.
+
+## Parallel execution
+
+The CLI provides Blood's task pool at entry. Note refresh, KeyBERT and the
+filter use ordered parallel encoding for batches of two or more. The encoder
+uses up to four chunks and returns vectors in input order. Scalar and tiled
+projections accumulate the dot product in the same order. The serial batch
+API remains available. The model is loaded only on a cache miss within each
+phase. Separate phases may each load it during a cold invocation.
