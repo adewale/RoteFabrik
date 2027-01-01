@@ -1,0 +1,85 @@
+namespace rotefabrik.journal
+
+// Only the probe has process, clock and stdio effects. It reads actual durable
+// values at checkpoints and emits labels from a closed synthetic vocabulary.
+@derive(std.Json)
+struct Observation { a: str, b: str, db: str, file: str, pending: str, backup: str }
+
+fn label(hash: str) -> str {
+    for name in ["old", "A", "B"] { if hash == digest(name) { return name.clone() } }
+    "unknown"
+}
+
+fn observe(p: Paths, action: str, a: str, b: str)
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, bsqlite.Error, Error } {
+    let row = history(p)?
+    let db = if row is .Some(r) { label(r.digest) } else { "none" }
+    let marker = pending(p)?
+    let owner = if marker is .Some(i) { label(i.digest) } else { "none" }
+    let backup = if marker is .Some(i) { label(i.backup_digest) } else { "none" }
+    let file = if contents(p)? is .Some(text) { label(digest(text)) } else { "none" }
+    let state = Observation { a: a.clone(), b: b.clone(), db, file, pending: owner, backup }
+    let field = if action == "" { "" } else { "\"action\":\"$action\"," }
+    std.sys.Stdio.write_out("{${field}\"state\":${std.json.encode(state)}}\n")?
+}
+
+fn barrier(dir: str) needs { std.sys.Fs, std.sys.Clock } fails { std.sys.IoError } {
+    std.sys.write_text("$dir/ready", "ready")?
+    for _ in 0..2000 {
+        if std.sys.Fs.exists("$dir/go")? { return }
+        std.sys.Clock.sleep(std.time.Duration { ns: 10000000 })
+    }
+    fail std.sys.io(.TimedOut, dir)
+}
+
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Env, std.sys.Process }
+    fails { std.sys.IoError, bsqlite.Error, Error } {
+    let args = std.os.args()
+    if args.len() != 2 { return 2 }
+    let root = args[0]
+    let op = args[1]
+    let date = "2025-01-02"
+    let p = paths(root, date)?
+    if op == "hold" {
+        let _ = write(root, date, "old", "[]")?
+        let _ = publish(root, date, "A", "[]", true, |s: str| {
+            if s == "committed" {
+                observe(p, "", "cleanup", "idle")?
+                barrier(root)?
+            }
+            if s == "done" { observe(p, "CleanupA", "done", "idle")? }
+        })?
+    } else if op == "contend" {
+        let blocked = try {
+            let _ = write(root, date, "B", "[]", true)?
+            false
+        } catch {
+            Error.Busy => true,
+            _ => false
+        }
+        if !blocked { return 3 }
+    } else if op == "prepared" || op == "installed" || op == "committed" {
+        let _ = publish(root, date, "B", "[]", true, |s: str| {
+            if s == "prepared" { observe(p, "PrepareB", "done", s)? }
+            if s == "installed" { observe(p, "InstallB", "done", s)? }
+            if s == "committed" { observe(p, "CommitB", "done", s)? }
+            if s == op { std.sys.Process.exit(73) }
+        })?
+        return 4
+    } else if op == "recover" {
+        observe(p, "CrashB", "done", "crashed")?
+        recover(root, date)?
+        observe(p, "Recover", "done", "recovered")?
+        recover(root, date)?
+    } else if op == "conflict" {
+        let kept = try {
+            recover(root, date)?
+            false
+        } catch {
+            Error.Conflict => true,
+            _ => false
+        }
+        if !kept || pending(p)?.is_none() { return 5 }
+    } else { return 2 }
+    0
+}

@@ -1,0 +1,68 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+export BLOOD_OFFLINE=1
+work=$(mktemp -d)
+holder=
+cleanup() {
+    if [ -n "$holder" ]; then
+        : > "$work/go"
+        wait "$holder" || true
+    fi
+    rm -rf "$work"
+}
+trap cleanup EXIT
+probe="$work/journal-probe"
+blood build --frozen --dev rotefabrik.journal.main -o "$probe"
+
+# The holder has committed but still owns cleanup. The contender must
+# return the lease-specific Busy error while the holder's intent is present.
+"$probe" "$work" hold > "$work/start" &
+holder=$!
+tries=0
+while [ ! -f "$work/ready" ]; do
+    kill -0 "$holder" || exit 1
+    tries=$((tries + 1))
+    [ "$tries" -lt 600 ] || exit 1
+    sleep 0.02
+done
+"$probe" "$work" contend
+intent="$work/_rotefabrik/.2025-01-02.pending"
+file="$work/geist journal/2025-01-02.md"
+test -f "$intent"
+test "$(cat "$file")" = A
+: > "$work/go"
+wait "$holder"
+holder=
+test ! -f "$intent"
+
+crash() {
+    code=0
+    "$probe" "$work" "$1" > "$work/steps" || code=$?
+    test "$code" = 73
+    test -f "$intent"
+}
+
+# The same synthetic day is rolled back to A at each precommit cut.
+for cut in prepared installed committed; do
+    crash "$cut"
+    cat "$work/start" "$work/steps" > "$work/trace"
+    "$probe" "$work" recover >> "$work/trace"
+    test ! -f "$intent"
+    expected=A
+    if [ "$cut" = committed ]; then expected=B; fi
+    test "$(cat "$file")" = "$expected"
+    jq -es --arg v "$expected" '.[-1].action == "Recover" and
+        .[-1].state == {a:"done", b:"recovered", db:$v, file:$v, pending:"none", backup:"none"}' \
+        "$work/trace" >/dev/null
+    everystate conform -trace "$work/trace" models/Journal.tla
+done
+
+# A user edit after a precommit install must survive repeated recovery.
+crash installed
+printf 'hand edited' > "$file"
+"$probe" "$work" conflict
+"$probe" "$work" conflict
+test "$(cat "$file")" = 'hand edited'
+test -f "$intent"
+echo 'Verified serialized journal writes, three process exits, idempotent recovery and preserved edits.'
