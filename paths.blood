@@ -11,7 +11,7 @@ fn unlinked(ns: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, idx: r
     let group = g.eligible.clone()
     if group.len() > 200 {
         group.sort_by { i,j =>
-            let order = ns[j].modified.cmp(ns[i].modified)
+            let order = rotefabrik.time_notes.compare(ns[j],ns[i])
             if order == .Equal { i.cmp(j) } else { order }
         }
         group.truncate(100)

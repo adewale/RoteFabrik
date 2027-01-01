@@ -165,7 +165,7 @@ pub fn build(notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>) -> Graph {
         if rank == .Equal { notes[a].path.cmp(notes[b].path) } else { rank }
     }
     g.orphans.sort_by { a,b =>
-        let rank = notes[b].modified.cmp(notes[a].modified)
+        let rank = rotefabrik.time_notes.compare(notes[b],notes[a])
         if rank == .Equal { notes[a].path.cmp(notes[b].path) } else { rank }
     }
     g.hubs = move hubs

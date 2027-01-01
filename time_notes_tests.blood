@@ -28,3 +28,17 @@ test "frontmatter rejects placeholders and handles UTC offsets crossing midnight
     assert declared("2024-03-01T00:30:00+01:00") == .Some(std.time.parse_date("2024-02-29")?)
     assert declared("2024-02-29 12:34") == .Some(std.time.parse_date("2024-02-29")?)
 }
+
+test "same-day recency keeps intraday file order and honors declared dates" {
+    let source = rotefabrik.notes.parse("Note.md","Body",false)?
+    let a = source[0].clone()
+    let b = source[0].clone()
+    let morning = std.time.parse_rfc3339("2026-01-05T09:00:00Z")?
+    let evening = std.time.parse_rfc3339("2026-01-05T19:00:00Z")?
+    set_dates(mut a,morning,morning)
+    set_dates(mut b,evening,evening)
+    assert a.modified == b.modified && compare(a,b) == .Less
+    b.modified = "2026-01-05T10:00:00+01:00"
+    set_dates(mut b,evening,evening)
+    assert compare(a,b) == .Equal
+}

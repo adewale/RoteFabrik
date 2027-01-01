@@ -34,6 +34,17 @@ priv fn dated_name(path: str) -> Option<std.time.Date> {
 priv fn set_dates(mut note: rotefabrik.notes.Note, modified: std.time.Timestamp, changed: std.time.Timestamp) {
     let mtime = std.time.utc(modified).date
     let modification = declared(note.modified)
+    let instant = modified.ns
+    if modification.is_some() {
+        instant = 0
+        let local = note.modified.trim().replace(" ", "T")
+        let candidate = if local.len() == 16 { "${local}:00" } else { local }
+        if (try std.time.parse_rfc3339(candidate)) is .Ok(stamp) { instant = stamp.ns }
+        else if (try std.time.parse_rfc3339("${candidate}Z")) is .Ok(stamp) { instant = stamp.ns }
+    }
+    // Rank within the UTC day without changing the calendar-day fields.
+    let span = 86400000000000i64
+    note.modified_us = ((instant % span + span) % span) / 1000
     let fallback = if changed.ns != 0 && changed.ns < modified.ns { std.time.utc(changed).date }
         else { mtime }
     let estimate = if modification is .Some(d) && d < fallback { d } else { fallback }
@@ -61,4 +72,9 @@ pub fn populate(root: str, mut notes: Vec<rotefabrik.notes.Note>)
         let .Some(meta) = files.get_view(note.source) else { fail std.sys.io(.WouldBlock, note.source) }
         apply(mut note, meta)
     }
+}
+
+pub fn compare(a: rotefabrik.notes.Note, b: rotefabrik.notes.Note) -> Ordering {
+    let day = a.modified.cmp(b.modified)
+    if day == .Equal { a.modified_us.cmp(b.modified_us) } else { day }
 }

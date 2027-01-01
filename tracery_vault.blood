@@ -3,8 +3,8 @@ namespace rotefabrik.tracery
 priv fn top(notes: Vec<rotefabrik.notes.Note>, eligible: Vec<u64>, recent: bool) -> Vec<str> {
     let ids = eligible.clone()
     ids.sort_by { a,b =>
-        let order = if recent { notes[b].modified.cmp(notes[a].modified) }
-            else { notes[a].modified.cmp(notes[b].modified) }
+        let order = if recent { rotefabrik.time_notes.compare(notes[b],notes[a]) }
+            else { rotefabrik.time_notes.compare(notes[a],notes[b]) }
         if order == .Equal { notes[a].path.cmp(notes[b].path) } else { order }
     }
     let links: Vec<str> = []

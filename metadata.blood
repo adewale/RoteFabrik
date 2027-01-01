@@ -31,7 +31,7 @@ fn links(names: Vec<str>, separator: str) -> str {
 fn recent(notes: Vec<rotefabrik.notes.Note>, eligible: Vec<u64>, n: u64, reverse_ties: bool) -> Vec<u64> {
     let order = eligible.clone()
     order.sort_by { a,b =>
-        let rank = notes[b].modified.cmp(notes[a].modified)
+        let rank = rotefabrik.time_notes.compare(notes[b],notes[a])
         if rank != .Equal { rank }
         else if reverse_ties { notes[b].path.cmp(notes[a].path) }
         else { notes[a].path.cmp(notes[b].path) }
