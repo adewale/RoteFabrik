@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../fixtures/mara-01"
+jq -e '.format == 1 and .kind=="recorded" and .snapshot.index==0 and .real_embeddings and
+       (.snapshot.files|length)==21 and (.config.default_geists|length)==45' manifest.json >/dev/null
+# Use only reviewed relative Markdown paths for checksum input.
+jq -e '.snapshot.files | to_entries | all(
+    (.key|test("^[a-zA-Z0-9 /_-]+\\.md$") and (startswith("/")|not)) and
+    (.value|test("^[0-9a-f]{64}$")))' manifest.json >/dev/null
+test -z "$(find input -type l -print)"
+test "$(find input -type f | wc -l)" -eq 21
+jq -r '(.snapshot.files|to_entries[]|"\(.value)  input/\(.key)"), "\(.expected_sha256)  expected.json"' manifest.json | sha256sum --check --quiet
+jq -e --slurpfile m manifest.json '.date == $m[0].snapshot.date and .exit_code==0 and
+    .journal_written and .saved_count==(.selected|length) and
+    (.execution_log|map(.geist_id)|sort)==($m[0].config.default_geists|keys) and
+    .filter_report.input_count==(.raw|length) and (.filtered|length)==.filter_report.stages[-1].output_count' expected.json >/dev/null
+echo "Verified Mara inputs and independently recorded session."

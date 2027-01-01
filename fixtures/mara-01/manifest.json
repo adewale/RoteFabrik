@@ -1,0 +1,190 @@
+{
+  "archive": "benchmarks/results/narrative_quality_fixes/receipts.json.xz",
+  "archive_revision": "ca5ffd26b09b4ad006852ac87ab82192a3d041ae",
+  "archive_sha256": "9e4b148b9bd42fb101dadfd7f9b26cf12b60021d5190d8d408da40f49ca94336",
+  "clock_policy": "v2: capture clock and changed-source mtime use observed_at",
+  "config": {
+    "clustering": {
+      "labeling_method": "keybert",
+      "min_cluster_size": 5,
+      "n_label_terms": 4
+    },
+    "date_collection": {
+      "date_threshold": 0.5,
+      "enabled": true,
+      "exclude_files": [],
+      "min_sections": 2
+    },
+    "default_geists": {
+      "assumption_challenger": true,
+      "attention_shift": true,
+      "bridge_builder": true,
+      "bridge_hunter": true,
+      "claim_harvester": true,
+      "cluster_mirror": true,
+      "concept_cluster": true,
+      "concept_drift": true,
+      "contradictor": true,
+      "convergent_evolution": true,
+      "creation_burst": true,
+      "creative_collision": true,
+      "cyclical_thinking": true,
+      "definition_harvester": true,
+      "density_inversion": true,
+      "divergent_evolution": true,
+      "hidden_hub": true,
+      "hub_explorer": true,
+      "hypothesis_harvester": true,
+      "link_density_analyser": true,
+      "metadata_driven_discovery": true,
+      "method_scrambler": true,
+      "orphan_connector": true,
+      "pattern_finder": true,
+      "question_generator": true,
+      "question_harvester": true,
+      "quote_harvester": true,
+      "recent_focus": true,
+      "scale_shifter": true,
+      "seasonal_patterns": true,
+      "self_and_other": true,
+      "sentence_variance": true,
+      "structure_diversity_checker": true,
+      "stub_expander": true,
+      "surprisal": true,
+      "task_archaeology": true,
+      "temporal_clustering": true,
+      "temporal_drift": true,
+      "this_time_last_year": true,
+      "todo_harvester": true,
+      "uncertainty_mapper": true,
+      "vocabulary_expansion": true,
+      "voice_absence": true,
+      "what_if": true,
+      "word_burst": true
+    },
+    "enabled_modules": [],
+    "filtering": {
+      "boundary": {
+        "enabled": true,
+        "exclude_paths": []
+      },
+      "diversity": {
+        "threshold": 0.85
+      },
+      "novelty": {
+        "threshold": 0.85,
+        "window_days": 60
+      },
+      "quality": {
+        "max_length": 2000,
+        "min_length": 10
+      }
+    },
+    "geist_execution": {
+      "max_failures": 3,
+      "timeout": 30
+    },
+    "lexical_analysis": {
+      "capture_observed": true,
+      "enabled": true,
+      "exclude_paths": [
+        "Templates/"
+      ],
+      "include_quotes": false,
+      "ngram_max": 3
+    },
+    "session": {
+      "default_suggestions": 5
+    },
+    "session_embedding_retention": 730,
+    "vector_search": {
+      "backend": "in-memory"
+    },
+    "word_burst": {
+      "directions": [
+        "rising",
+        "declining"
+      ],
+      "gamma": 1.0,
+      "history_mode": "dated_cohorts",
+      "max_states": 2,
+      "max_suggestions": 3,
+      "min_documents": 50,
+      "min_populated_bins": 8,
+      "min_support": 3,
+      "min_support_bins": 2,
+      "s": 2.0,
+      "window_weeks": 104
+    }
+  },
+  "expected_sha256": "ef2dd69aabb22d13efec906be74c443c329eedf7049dd79c3da934461d2a5d8e",
+  "format": 1,
+  "id": "mara-01",
+  "initial_history": [],
+  "kind": "recorded",
+  "manifest_sha256": "4dfd127db8611992eed861f237f4a170a018c17dda4d94be39daa8a4c266424b",
+  "mode": "dated_cohorts",
+  "model_sha256": "1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac",
+  "ngram_max": 3,
+  "operations": [
+    "init",
+    "invoke --write --date 2024-01-31"
+  ],
+  "platform": "Linux-6.18.55-x86_64-with-glibc2.41",
+  "real_embeddings": true,
+  "report": "dated.json",
+  "repository": "adewale/geist_fabrik",
+  "snapshot": {
+    "changed_paths": [
+      "Care/Care arrangements.md",
+      "Care/Tuesday bus connections.md",
+      "Community/Keys to the old workshop.md",
+      "Community/Repair ideas.md",
+      "Community/Volunteer handbook.md",
+      "Garden/A seed order is a weather forecast.md",
+      "Garden/Garden notebook.md",
+      "Journal.md",
+      "Learning/A map can hide the route.md",
+      "Learning/Field methods.md",
+      "Learning/Listening.md",
+      "Learning/Maintenance.md",
+      "Learning/Permission to stop.md",
+      "Learning/Waiting time.md",
+      "Museum/Exhibition plan.md",
+      "Museum/Whose voice survives a transcript.md",
+      "Personal/Pottery.md",
+      "Personal/Routes.md",
+      "Personal/The first bowl cracks at the foot.md",
+      "Templates/Meeting template.md",
+      "Templates/Reading template.md"
+    ],
+    "date": "2024-01-31",
+    "deleted_paths": [],
+    "files": {
+      "Care/Care arrangements.md": "fa79af345e57583ea1f55be3523dcd6031505f153598f92703542006170c1ed2",
+      "Care/Tuesday bus connections.md": "8582f39522b030856a8e3af2dbf1ea61c8897954839e44f5fef2e032e53c10f4",
+      "Community/Keys to the old workshop.md": "45db4993fe271c5b5e007de896f010e41464106062f9dd61cefabff585437ee9",
+      "Community/Repair ideas.md": "79e3910d56cb555237f543303db89c174a939e0f1cea84bac400e36d5bc971ca",
+      "Community/Volunteer handbook.md": "a9fb1c10e6c42345243f0f18141a402bb82d46a69f9375b6125d4181371b630d",
+      "Garden/A seed order is a weather forecast.md": "8c5ca221fc13d89eb4cf7a7e2cb11689d319622cdc985fed75ddfbd25eba319a",
+      "Garden/Garden notebook.md": "f782d3e1726cdd5a10665c3e0239a89a584425dd7565bf8b82a0c1c19a738a03",
+      "Journal.md": "4f92856cb3c18e9f0ac57b0f62c74e27e89214e24d93b219a02750db10b4149f",
+      "Learning/A map can hide the route.md": "9939ef417ed05f67ec391268c82fb6e829fd614c2634383f855a00667d0e192b",
+      "Learning/Field methods.md": "c56491323057bbadfdfb3031a94fe2cd803df2ee4c7ecbbb343ab8bfbca2dcb3",
+      "Learning/Listening.md": "ded6aafaae29015beab995f4116de9ff29c89df85616893d9cc8b7f6166e519a",
+      "Learning/Maintenance.md": "0a442a22c60806d92509ea58bdcf305dc61b34d3ed2a1580e546bf7bd4a1cbc1",
+      "Learning/Permission to stop.md": "6ee1c6b07a07cf0ea1b50cec2da2f7b54baeb900ec893687c862409ec5ffac15",
+      "Learning/Waiting time.md": "1092c3d6f0c55f216a32979b3b6a9c57bca4490e964901e1aa1c5d49dfbb4b01",
+      "Museum/Exhibition plan.md": "e1d734ac2c55c6faba9236c91dfab9b29617f795831bd10f967f2108bc2ccd1b",
+      "Museum/Whose voice survives a transcript.md": "b865c005dacb2d2df3884ce2930007873f4321ddaea04ecff5328a8b523ed465",
+      "Personal/Pottery.md": "8b202850b31682163585542f5454f52a7e545f997913ee41a0a1ba1ebe4bbbcc",
+      "Personal/Routes.md": "77a8185c46abded93c25b138bf2f34dc416c75b7581bf58025c764f81ccfa13b",
+      "Personal/The first bowl cracks at the foot.md": "de95f9d43ab69348e2c7112cbd736973bfd605aa8084b22c99f8d034ba862075",
+      "Templates/Meeting template.md": "d6149c43ea47089eb0f6987395320b0b2cbaa078486c285cb2e54bb1f5563976",
+      "Templates/Reading template.md": "578bd6e6ee518678a3a22988ac9e0a866bae94d7697bbd098985094e85814860"
+    },
+    "index": 0,
+    "observed_at": "2024-01-31T12:00:00+00:00"
+  },
+  "source_commit": "5cff8faf1977dd30d2b0add962d325f1e1ec0265"
+}
