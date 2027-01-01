@@ -279,3 +279,5 @@ The rendered table and all 36 local README links passed verification. Offline `t
 RF-250 follow-up from 12efe50. Added a reusable [porting guide](PORTING.md) and linked it from the README. Read the Blood 0.0.29 skill shipped at `share/skill/SKILL.md` before the repair campaign. Checked the reference corpus inventory and the source of each historical comparison.
 
 RF-268 claimed by coordinator from 22cebf7 on main. Own CLI orchestration, journal, settings, release checks and adversarial fixtures. First check-in on a failing probe or within 30 minutes. RF-269 and RF-270 track upstream corpus replay and final qualification.
+
+RF-261 claimed by groups from b4a375f on rf/261-groups. Own cluster*.blood, clusters.blood, docs/clusters.md and cluster tests. Check in at first green example or 30 minutes.

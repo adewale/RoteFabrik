@@ -59,7 +59,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-250 | done | coordinator | RF-240 | Measure larger vaults with the pinned engines, expose output differences and audit benchmark validity. |
 | RF-251 | done | coordinator | RF-250 | Check standalone external plugin coverage and platform limits. |
 | RF-260 | todo | - | RF-250 | Match six-word excerpt context and Unicode word boundaries in word_burst. Replay Field 00580, the narrative heading and long-passage cases. |
-| RF-261 | todo | - | RF-250 | Trace and correct cluster membership, feature cutoffs and label ordering. Check the 512-note groups and all 99 reference groups at 4,096 notes. |
+| RF-261 | active | groups | RF-250 | Trace and correct cluster membership, feature cutoffs and label ordering. Check the 512-note groups and all 99 reference groups at 4,096 notes. |
 | RF-262 | todo | - | RF-250 | Preserve within-day modification order for candidate selection. Match both 201-note bridge outputs after changing only N201 and retain the 200-note control. |
 | RF-263 | todo | - | RF-250 | Resolve graph-only history semantics without silently requiring a model. Compare the next temporal session after a fresh density preview. |
 | RF-264 | todo | - | RF-250 | Profile model loading, batching and pair searches. Demonstrate lower first and repeat median latency with equal outputs at 4,096 notes on a controlled host. |
