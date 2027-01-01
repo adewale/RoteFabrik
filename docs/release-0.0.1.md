@@ -8,7 +8,7 @@ Use the [licensed archive checksum](../benchmarks/qualification/matrix-0bc1fe3/l
 
 ## Release notes for review
 
-Generate up to five suggestions from a Markdown vault, inspect individual generators and optionally save a dated journal. The CLI and three plugin executables run offline. The [sample](../README.md#try-it) works without the model. A full preview needs [two MiniLM files](weights.md). Models, databases and notes are separate from the archive.
+A default preview generates up to five suggestions from a Markdown vault. You can inspect individual generators and save a dated journal. The CLI and three plugin executables run offline. The [sample](../README.md#try-it) works without the model. A full preview needs [two MiniLM files](weights.md). Models, databases and notes are separate from the archive.
 
 - The tested archive requires **Linux x86-64-v3 and glibc 2.38 or newer**. The highest required GLIBC symbol version was 2.38 for `rf` and 2.34 for the peers. Optional [AVX-512 projections](encoder.md#optional-avx-512-projections) require explicit opt-in. Timings use this mode.
 - Keep the executables and `grammars/` together. Use a disposable copy before upgrading. Back up the vault and closed database. Follow the [history guide](import.md) for existing sessions.

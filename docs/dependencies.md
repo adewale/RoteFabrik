@@ -31,14 +31,16 @@ Names omit the `rotefabrik.` namespace prefix. Each row names a place to cut and
 
 **One encoder has three callers.** Route [note refresh](../src/search/semantic.blood), [prompt filtering](../src/session/pipeline_cache.blood) and [cluster phrase scoring](../src/clusters/cluster_keybert.blood) through the same adapter. They have different batch boundaries. Avoid combining their requests while proving equivalence. [NumPy-compatible ordering](../src/clusters/numpy_order.blood) is shared by the encoder and clustering. Move it below both or pass the permutation explicitly to avoid a package cycle. A stable sort can change padding or cluster membership.
 
+**Moving the encoder can break the guarded build.** Only note refresh requests the wide path today. The [compiler wrapper](../tools/cc-avx512) and [IR checks](../tools/avx512.awk) match the compiled `rotefabrik_rotefabrik.encoder.wide_project` and `wide_fma` symbols. Keep those kernels local or update both matchers and [their tests](../tools/test-avx512) together. Recheck the [ordinary and accelerated builds](../benchmarks/qualification/check-encoder-builds).
+
 ### Text, dates and decisions
 
 | Boundary | Replaceable part | What must survive |
 | --- | --- | --- |
 | [`config.load`](../src/config/config.blood), [`notes.parse`](../src/vault/notes.blood) and [Tracery](../src/geists/tracery/) | Blood YAML replaces PyYAML. Three separate consumers interpret the data. | Validate [config precedence and types](config.md), frontmatter, grammar preflight and seeded draws separately. Preserve the bounded grammar dialect. |
 | [Vault scanning](../src/vault/) and [lexical extraction](../src/lexical/) | Focused scanners, path matching, Unicode tables and Blood primitives cover parts of Python `re`, `fnmatch`, `unicodedata`, HTML parsing and `markdown-it-py`. | Preserve discovery order, virtual paths, date precedence, links, exclusions and text spans. Compare [document terms](lexical.md) directly. Empty suggestions can hide parser differences. CommonMark coverage is partial. |
-| [`lexical.population`](../src/lexical/lexical_population.blood) → [`burst.detect`](../src/geists/burst/burst.blood) | Sparse weekly counts and [rational cost bounds](../src/geists/burst/burst_bounds.blood) built on Blood big integers replace the relevant `Fraction` and `Decimal` operations. | Keep dated cohorts separate from observed additions. Preserve gaps, exact ties, [precision failures](burst.md) and resume behavior. Leave observation history, work budgets and publication in the host. |
-| [`rng.seeded`, `sample` and `final_selection`](../src/session/rng.blood) | CPython-compatible integer seeding, MT19937, rejection draws and sampling | Keep seed construction and draw order in the calling session. Compare the selected rows and the generator state used for the next draw. Carry the [MT19937 notice](notices/MT19937-LICENSE). |
+| [`lexical.population`](../src/lexical/lexical_population.blood) → [`burst.search`](../src/geists/burst/burst_search.blood) → [`burst.detect`](../src/geists/burst/burst.blood) | Search expands a sparse weekly column into dense counts for the detector. [Rational cost bounds](../src/geists/burst/burst_bounds.blood) built on Blood big integers replace the relevant `Fraction` and `Decimal` operations. | Keep dated cohorts separate from observed additions. Preserve gaps, exact ties, [precision failures](burst.md) and resume behavior. Leave observation history, work budgets and publication in the host. |
+| [`rng.seeded`, `sample` and `final_selection`](../src/session/rng.blood) | CPython 3.12-compatible MT19937 draws for `u64` seeds. Like GeistFabrik’s `VaultContext`, `sample` caps the requested size at the population. | Keep seed construction and draw order in the calling session. Compare the selected rows and the generator state used for the next draw. Carry the [MT19937 notice](notices/MT19937-LICENSE). |
 | [CLI arguments](../src/cli/cli_args.blood) and [statistics](stats.md) | Application-specific parsing and summaries replace parts of `argparse` and `statistics`. | Preserve rejected flag combinations, exit status, stdout versus stderr, rounding and the distinction between eligible and all-note graphs. Extended model-quality metrics remain outside the port. |
 
 ### State and extensions
@@ -67,7 +69,7 @@ Start with `blood test --frozen --engine vm --skip-tag native src/session/rng_te
 | --- | --- |
 | [`notes-v4`](../src/vault/sync.blood) | Parsing, splitting and source interpretation |
 | [`terms-v3`](../src/lexical/lexical.blood) | Unicode, markup, exclusions or phrase extraction. Re-extraction can affect the observed-additions baseline. |
-| [`episodes-v1`](../src/geists/burst/burst_cache.blood) | Burst scoring, tie rules or resumable search state |
+| [`episodes-v1`](../src/geists/burst/burst_cache.blood) | Burst scoring, tie rules or resumable search state. The [disk probe](../verification/lexical_probe.blood) uses `resume`. The [CLI generator](../src/geists/burst/burst_geist.blood) calls `search` directly. |
 | [`minilm-v3`](../src/search/semantic.blood) | Model, tokenizer, batching or inference semantics. Note and prompt keys include model and text hashes. The tokenizer digest is not a separate key field. |
 | [`clusters-v3`](../src/clusters/cluster_history.blood) | Partitioning, vocabulary, tie handling, labels or the meaning of stored layouts |
 
