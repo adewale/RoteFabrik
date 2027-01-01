@@ -1,6 +1,6 @@
 # RoteFabrik
 
-**Rediscover ideas in your Obsidian vault.** RoteFabrik reads your Markdown notes, looks for ideas worth revisiting and prints suggestions with links back to the originals. Preview up to five each day or save the session in a dated Markdown journal.
+**Rediscover ideas in your Obsidian vault.** RoteFabrik reads your Markdown notes, looks for ideas worth revisiting and prints suggestions with links back to the originals. A default preview shows up to five suggestions. You can save the session in a dated Markdown journal.
 
 In the [sample notebook](tests/fixtures/mara-01/input/Personal/The%20first%20bowl%20cracks%20at%20the%20foot.md), Mara describes a bowl that cracked while cooling. Four days later, RoteFabrik asks her this question.
 
@@ -39,10 +39,10 @@ build/rf invoke "$vault" --date 2024-01-31
 
 ## Use your own notes
 
-Start with a copy. A preview leaves your source notes alone and updates the index and history in `_rotefabrik/`. That directory can contain private note text.
+Keep `RF_MODEL` set and point `vault` at a copy of your notes. A preview leaves your source notes alone and updates the index and history in `_rotefabrik/`. That directory can contain private note text.
 
 ```sh
-vault="$HOME/Notes"
+vault="$HOME/Notes copy"
 build/rf init "$vault"
 build/rf invoke "$vault"
 build/rf stats "$vault"

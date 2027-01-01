@@ -13,6 +13,8 @@ tools/check
 
 `tools/check` runs the VM and native suites, randomized properties, state models and CLI integration checks. It can replace the release executable with a development build. Run `tools/build` again before checking or timing a release.
 
+Run `tools/check-readme --docs-only` to check local documentation links without compiling or downloading a model.
+
 ## Check a release against recorded results
 
 Set `RF_MODEL` using the [MiniLM instructions](../docs/weights.md). The following checks use disposable vaults. They do not need a running GeistFabrik installation.

@@ -29,7 +29,8 @@ awk -v dir="$work/" '
     export RF_MODEL="$model"
     source 2.sh >session
     test ! -e "$vault/geist journal"
-    tools/stage-sample density "$HOME/Notes"
+    diff -r -x _rotefabrik tests/fixtures/mara-01/input "$vault"
+    tools/stage-sample density "$HOME/Notes copy"
     source 3.sh >personal
     grep -q '^# RoteFabrik preview' personal
     test ! -e "$vault/geist journal"
@@ -41,8 +42,9 @@ sed -n 's/^> //p' README.md >"$work/quoted"
 jq -r '.[] | select(.geist_id=="claim_harvester") | .text' tests/fixtures/invocations/mara-01-raw.json | grep -Fx -f "$work/quoted" | cmp - "$work/quoted"
 grep -A1 -m1 '^## claim_harvester$' "$work/demo" | tail -1 | cmp - "$work/quoted"
 test "$(grep -c '^## ' "$work/session")" = 5
-jq -r '.[].text' tests/fixtures/invocations/mara-01-default.json >"$work/expected"
-grep -A1 --no-group-separator '^## ' "$work/session" | sed '/^## /d' | cmp - "$work/expected"
+jq -r '.[] | "## " + .geist_id, .text, "_Notes: " + (.notes|map("[[" + . + "]]")|join(", ")) + "_"' \
+    tests/fixtures/invocations/mara-01-default.json >"$work/expected"
+sed -e '1d' -e '/^$/d' "$work/session" | cmp - "$work/expected"
 echo 'README question, five suggestions, preview and journal write passed.'
 node <<'JS'
 const fs = require('node:fs'), assert = require('node:assert/strict')
