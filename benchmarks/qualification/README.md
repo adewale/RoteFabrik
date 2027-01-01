@@ -2,6 +2,13 @@
 
 This directory records separate experiments. Each result applies to the identified binary and procedure. The original [scale study](../../docs/scale.md) remains a record of the earlier version. Its timings do not belong to these results.
 
+## Current results at 5344ba5
+
+- [Paired timing and state checks](guarded/README.md) cover three fresh pairs each at 4,096 and 5,001 notes. Every block matched the full projected state and ordered output. The database size increased while the elapsed time and peak RSS fell. The report includes the nonzero outer command status and the successful independent recomputation.
+- [All six upstream histories](minilm-v2/README.md) passed on the integrated revision. These receipts distinguish the CLI from the weekly probe and separate the two large profiles.
+- [The failed global optimization](global-v4/README.md) explains why we tested multiple independently compiled executables.
+- [Linux ABI checks](../../docs/portability.md) cover two additional CPU and library configurations on the same host.
+
 ## Fresh replay at 5344ba5
 
 The [fresh receipt](scale-fresh.json) uses the [integrated candidate](https://github.com/adewale/RoteFabrik/tree/5344ba5) with the guarded projection enabled. All five copies started with **no RoteFabrik managed state**. We compared them to the original closed GeistFabrik captures. The raw and selected rows, assignments by label, metadata, ordered links and tags all matched. All 5,926 semantic vectors met tolerance. All 5,926 calendar triples matched bitwise. The receipt uses the same input database digest as the original cached experiment. This is a compatibility replay only. The scratch output includes both archived copies for provenance.
