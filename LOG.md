@@ -252,3 +252,7 @@ RF-240 verified at de4f737 in a fresh checkout. The [specification](SPEC.md) and
 RF-250 claimed by coordinator from 69c1035 on rf/250-scale. Own benchmarks/scale, tools/scale*, docs/scale.md and benchmark corrections. Check in at first green example or 30 minutes.
 
 RF-251 claimed by coordinator from 107282b on rf/251-portability. Own external peer tests and platform notes under benchmarks/portability and docs/portability.md. Check in at first green example or 30 minutes.
+
+RF-250 checkpoint at b9f7ba6. The comparison worker checked the recorded transcripts and storage projections independently. The reviewer found an unchecked input directory and missing CLI phase checks. The corrected scripts restrict the supplemental workload to the pristine narrative notes and validate execution summaries. The first three synthetic full runs exposed raw differences even when selected suggestions matched. Keep testing the unmodified release and report failures.
+
+RF-251 checkpoint at d884d21. Extend the assigned paths to docs/plugins.md and docs/extensions.md for CLI contract corrections. An external package in a separate directory exercised all three compiled providers. The Linux AArch64 CLI ran under QEMU with a native host peer. Keep the cross-platform scale check behind the RF-250 generator at integration.
