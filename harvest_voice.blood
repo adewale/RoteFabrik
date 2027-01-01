@@ -1,0 +1,205 @@
+namespace rotefabrik.harvest
+
+fn strip_noise(text: str) -> str {
+    let lines = text.split("\n")
+    let hidden = Vec.filled(lines.len(),false)
+    let pending = ""
+    let start = 0u64
+    for i in 0..lines.len() {
+        let s = lines[i].trim()
+        let mark = if s.starts_with("```") { "```" } else if s.starts_with("~~~") { "~~~" } else { "" }
+        if mark.is_empty() { continue }
+        if pending.is_empty() { pending = mark; start = i }
+        else if pending == mark {
+            for j in start..i+1 { hidden[j] = true }
+            pending = ""
+        }
+    }
+    let visible: Vec<str> = []
+    for i in 0..lines.len() {
+        if !hidden[i] { visible.push(lines[i].clone()) }
+        else if i == 0 || !hidden[i-1] { visible.push(" ") }
+    }
+    let raw = inline_code(std.text.join(visible,"\n"),true)
+    let lower_url = std.text.ascii_lower_str(raw)
+    let out = ""
+    let i = 0u64
+    while i < raw.len() {
+        let tail = lower_url[i..raw.len()]
+        if tail.starts_with("http://") || tail.starts_with("https://") || tail.starts_with("www.") {
+            while i < raw.len() {
+                let unit = std.text.decode_char(raw,i)
+                if std.text.is_whitespace(unit.c) { break }
+                i += unit.len
+            }
+            out.push(" ")
+            continue
+        }
+        let unit = std.text.decode_char(raw,i)
+        if !word(unit.c) { out.push_char(unit.c); i += unit.len; continue }
+        let a = i
+        let slash = false
+        while i < raw.len() {
+            let c = std.text.decode_char(raw,i)
+            if word(c.c) { i += c.len }
+            else if c.c == 47 && i+1 < raw.len() && word(std.text.decode_char(raw,i+1).c) {
+                i += 1
+                slash = true
+            } else { break }
+        }
+        if slash { out.push(" ") } else { out.push(raw[a..i]) }
+    }
+    out
+}
+
+fn word_count(text: str) -> u64 {
+    let count = 0u64
+    let inside = false
+    let quote = false
+    for c in text.chars() {
+        if word(c) {
+            if !inside { count += 1 }
+            inside = true
+            quote = false
+        } else if c == 39 && inside && !quote {
+            quote = true
+        } else {
+            inside = false
+            quote = false
+        }
+    }
+    count
+}
+
+fn hedges(text: str) -> u64 {
+    let singles: Vec<str> = ["maybe","perhaps","possibly","probably","apparently","seems","appears","suggests",
+        "might","could","somewhat","fairly","roughly","approximately","arguably","presumably"]
+    let phrases = ["in a way","sort of","kind of","i think","i believe","i guess","i suppose"]
+    let flat = std.text.ascii_lower_str(text)
+    let count = 0u64
+    let i = 0u64
+    while i < text.len() {
+        let unit = std.text.decode_char(text,i)
+        if !word(unit.c) { i += unit.len; continue }
+        let a = i
+        while i < text.len() {
+            let unit = std.text.decode_char(text,i)
+            if !word(unit.c) { break }
+            i += unit.len
+        }
+        if text[a..i] == "may" || singles.contains(flat[a..i]) { count += 1; continue }
+        for phrase in phrases {
+            if !flat[a..flat.len()].starts_with(phrase) { continue }
+            let b = a + phrase.len()
+            if b == text.len() || !word(std.text.decode_char(text,b).c) {
+                count += 1
+                i = b
+                break
+            }
+        }
+    }
+    count
+}
+
+fn dense_questions(body: str) -> bool {
+    let text = strip_noise(body)
+    let total = word_count(text)
+    if total == 0 { return false }
+    let found = 0u64
+    for c in text.chars() { if c == 63 { found += 1 } }
+    100 * found > total
+}
+
+fn sentence_lengths(text: str, rhythm: bool) -> Vec<u64> {
+    let lines: Vec<str> = []
+    for line in text.split("\n") {
+        let s = line.trim()
+        if rhythm && (s.starts_with("|") || s.starts_with("#")) { continue }
+        if rhythm && bullet(s) > 0 { lines.push("") }
+        lines.push(line.clone())
+    }
+    let source = std.text.join(lines,"\n")
+    let counts: Vec<u64> = []
+    let start = 0u64
+    let last = std.text.Char(0)
+    let i = 0u64
+    while i < source.len() {
+        let c = std.text.decode_char(source,i)
+        if ((last == 46 || last == 33 || last == 63) && std.text.is_whitespace(c.c)) ||
+            (last == 10 && c.c == 10) {
+            let part = source[start..i].trim()
+            if !part.is_empty() {
+                let n = word_count(part)
+                if !rhythm || n > 0 { counts.push(n) }
+            }
+            start = i+c.len
+        }
+        i += c.len
+        last = c.c
+    }
+    let rest = source[start..source.len()].trim()
+    let n = word_count(rest)
+    if !rest.is_empty() && (!rhythm || n > 0) { counts.push(n) }
+    counts
+}
+
+struct HedgeRate { id: u64, count: u64, words: u64, rate: f64 }
+
+fn uncertainty(notes: Vec<rotefabrik.notes.Note>, eligible: Vec<u64>, mut rng: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> {
+    let scores: Vec<HedgeRate> = []
+    for i in eligible {
+        let text = strip_noise(notes[i].body)
+        let words = word_count(text)
+        if words < 80 || sentence_lengths(text,false).len() < 5 { continue }
+        let count = hedges(text)
+        let rate = count.to_f64() / words.to_f64() * 100.0
+        if rate >= 2.0 { scores.push(HedgeRate { id: i, count, words, rate }) }
+    }
+    if scores.is_empty() { return [] }
+    scores.sort_by { a,b =>
+        if a.rate > b.rate { .Less }
+        else if a.rate < b.rate { .Greater }
+        else { notes[a.id].path.cmp(notes[b.id].path) }
+    }
+    let top = if scores.len() < 3 { scores.len() } else { 3u64 }
+    let score = scores[rotefabrik.rng.sample(mut rng,top,1)[0]]
+    let name = notes[score.id].link_text
+    let times = if score.count == 1 { "time" } else { "times" }
+    [row("uncertainty_mapper",name,"[[$name]] hedges ${score.count} $times in ${score.words} words. What are you not ready to commit to?")]
+}
+
+struct Moments { mean: f64, sd: f64 }
+
+fn moments(xs: Vec<f64>) -> Moments {
+    let sum = 0.0
+    for x in xs { sum += x }
+    let n = xs.len().to_f64()
+    let mean = sum / n
+    let spread = 0.0
+    for x in xs { spread += (x-mean) * (x-mean) }
+    Moments { mean, sd: std.f64.sqrt(spread/n) }
+}
+
+fn variance(notes: Vec<rotefabrik.notes.Note>, eligible: Vec<u64>, mut rng: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> {
+    let candidates: Vec<u64> = []
+    let spreads: Vec<f64> = []
+    for i in eligible {
+        let lengths = sentence_lengths(strip_noise(notes[i].body),true)
+        if lengths.len() < 10 { continue }
+        let values: Vec<f64> = [n.to_f64() for n in lengths]
+        let stats = moments(values)
+        candidates.push(i)
+        spreads.push(stats.sd/stats.mean)
+    }
+    if spreads.len() < 10 { return [] }
+    let stats = moments(spreads)
+    let outliers: Vec<u64> = []
+    for i in 0..spreads.len() {
+        if spreads[i] > stats.mean + 2.0*stats.sd { outliers.push(candidates[i]) }
+    }
+    if outliers.is_empty() { return [] }
+    let name = notes[outliers[rotefabrik.rng.sample(mut rng,outliers.len(),1)[0]]].link_text
+    [row("sentence_variance",name,"[[$name]] has unusually choppy sentences — short bursts mixed with long stretches. Were you working something out when you wrote this?")]
+}

@@ -1,0 +1,19 @@
+namespace rotefabrik.harvest
+
+pub fn main() fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() != 1 { fail std.Malformed { at: 0 } }
+        let day = std.time.parse_date("2024-01-31")?
+        let notes = rotefabrik.notes.read(args[0])?
+        let graph = rotefabrik.resolved.build(notes,[])
+        let stream = rotefabrik.rng.seeded(rotefabrik.session_seed(day))
+        let result: Vec<rotefabrik.sdk.Suggestion> = []
+        for id in ids() {
+            let items = one(id,notes,graph,day,mut stream)
+            if !rotefabrik.sdk.valid(std.json.encode(items),id) { fail std.Malformed { at: 0 } }
+            for item in move items { result.push(move item) }
+        }
+        std.sys.Stdio.write_out(std.json.encode(result))?
+    }
+}
