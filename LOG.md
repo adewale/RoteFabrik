@@ -10,3 +10,14 @@ This is the integration record. Each new entry should contain task ID, event, ow
 | RF-004 | Integrated by coordinator | This entry’s commit | Local tools/check passed on Linux x86-64 with Clang 19. Six tests on each engine, 1,000 seeds on each of three properties in VM, two models, two counterexamples, trace checks and roadmap validation. Added regression for indented rows after independent review. |
 
 Bootstrap agents worked on disjoint paths under a single committer. Future writers follow the worktree protocol in [AGENTS.md](AGENTS.md). There are no active claims. Use `tools/ready` for the next assignments.
+
+## First parallel implementation round
+
+From 2f02be7, each worker checks in at the first passing test or 30 minutes. Review and verification run locally.
+
+| Task | Owner | Branch | Paths |
+|---|---|---|---|
+| RF-010 | coordinator | rf/010-fixtures | fixtures, tools/check-fixtures, compatibility docs |
+| RF-020 | inference | rf/020-weights | minilm*.blood, docs/weights.md, tools/check-weights |
+| RF-030 | plugins | rf/030-plugins | plugin*.blood, docs/plugins.md, tools/check-plugins |
+| RF-040 | storage | rf/040-storage | storage/, docs/storage.md, tools/check-storage |
