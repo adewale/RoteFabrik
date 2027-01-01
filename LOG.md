@@ -117,3 +117,7 @@ Verified 57cacc6 in tools/check including 79 VM tests, 102 native tests, targete
 RF-170 claimed by storage from dbb8da5 on rf/170-burst. Own burst*.blood, storage/burst*.blood, docs/burst.md, tools/check-burst and fixtures/burst. Check in at first green example or 30 minutes.
 
 RF-150 in review at 4b3c1a8. Plugin reviewer confirmed guide and raw path. Release build also passed check-preview and check-kepano. The next CLI expansion will explicitly request the density geist and check command exit codes.
+
+RF-206 may work concurrently with RF-201 using its pinned scanner candidate d662423 as an integration dependency. RF-210 still requires both to pass the combined suite.
+
+RF-206 claimed by plugins from cd6ee4d on rf/206-metadata. Own metadata*.blood, fixtures/metadata, docs/metadata.md and tools/check-metadata. Check in at first green example or 30 minutes.
