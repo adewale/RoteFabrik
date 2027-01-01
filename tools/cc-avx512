@@ -1,15 +1,44 @@
 #!/bin/sh
-# Optional Clang adapter for the Blood encoder. Restrict these loop
-# vectorization settings to the LLVM shard defining the wide kernel.
-# All floating-point flags come from Blood, including -ffp-contract=off.
+# Build a v3 application. Only the guarded projection may use v4 instructions.
+# Preserve Blood's original Clang invocation, including -ffp-contract=off.
 set -eu
 cc=${RF_AVX512_CC:-clang}
-for input do
-    case "$input" in
+die() { echo "cc-avx512: $*" >&2; exit 1; }
+
+case "${BLOOD_CPU:-x86-64-v3}" in
+    x86-64-v3) ;;
+    *) die "BLOOD_CPU must be x86-64-v3" ;;
+esac
+
+ir=
+for arg do
+    case "$arg" in
+        -march=x86-64-v3) ;;
+        -march=*) die "expected -march=x86-64-v3" ;;
         *.ll)
-            if [ -f "$input" ] && LC_ALL=C grep -Eq '^define .*\.wide_project\$' "$input"; then
-                exec "$cc" -fno-unroll-loops -mllvm -force-vector-width=16 "$@"
+            if [ -f "$arg" ]; then
+                if LC_ALL=C grep -Eq '^define .*@blood\$rotefabrik_rotefabrik\.encoder\.wide_(project|fma)\$' "$arg"; then
+                    [ -z "$ir" ] || die "expected one Blood compilation unit"
+                    ir=$arg
+                else
+                    [ "$?" -eq 1 ] || die "cannot inspect $arg"
+                fi
             fi ;;
     esac
 done
-exec "$cc" "$@"
+[ -n "$ir" ] || exec "$cc" "$@"
+
+# Never modify Blood's cached IR. Use an isolated file per compiler worker.
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/rf-avx512.XXXXXXXX")
+trap 'rm -f "$tmp/kernel.ll"; rmdir "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+LC_ALL=C awk -f "$(dirname "$0")/avx512.awk" "$ir" >"$tmp/kernel.ll"
+for arg do
+    shift
+    if [ "$arg" = "$ir" ]; then
+        set -- "$@" "$tmp/kernel.ll"
+    else
+        set -- "$@" "$arg"
+    fi
+done
+"$cc" "$@"

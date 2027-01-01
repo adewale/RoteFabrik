@@ -1,0 +1,82 @@
+#!/bin/sh
+# Exercise the adapter without compiling or requiring an AVX-512 host.
+set -eu
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/rf-avx-test.XXXXXXXX")
+trap 'rm -f "$tmp"/*; rmdir "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+
+# The stand-in compiler asserts unchanged flags and prints its input.
+export RF_AVX512_CC="$tmp/inspect"
+export BLOOD_CPU=x86-64-v3
+cat >"$RF_AVX512_CC" <<'CC'
+#!/bin/sh
+set -eu
+[ "$#" = 5 ] && [ "$1" = -c ] && [ "$2" = -march=x86-64-v3 ] &&
+    [ "$3" = -ffp-contract=off ] && [ "$4" = -- ] || exit 2
+cat "$5"
+CC
+chmod +x "$RF_AVX512_CC"
+adapt() {
+    tools/cc-avx512 -c -march=x86-64-v3 -ffp-contract=off -- "$1"
+}
+reject() {
+    if adapt "$1" >"$tmp/result" 2>"$tmp/error"; then
+        echo "Unexpected success for $1" >&2
+        exit 1
+    fi
+    [ ! -s "$tmp/result" ]
+    grep -q '^cc-avx512:' "$tmp/error"
+}
+
+# A compact structural fixture for Blood 0.0.29. Its loop block numbers
+# differ from the compiler output to check that the latch is discovered.
+cat >"$tmp/other.ll" <<'IR'
+target triple = "x86_64-unknown-linux-gnu"
+define internal fastcc void @blood$elsewhere_other.wide_project$aaaa() #0 {
+  ret void
+}
+attributes #0 = { nounwind "unsafe-fp-math"="false" "target-cpu"="x86-64-v3" }
+IR
+adapt "$tmp/other.ll" >"$tmp/result"
+cmp "$tmp/other.ll" "$tmp/result"
+input="$tmp/with spaces.ll"
+cat "$tmp/other.ll" - >"$input" <<'IR'
+define internal fastcc i8 @blood$rotefabrik_rotefabrik.encoder.wide_project$abcd() align 64 #0 {
+  ret i8 0
+}
+define internal fastcc void @blood$rotefabrik_rotefabrik.encoder.wide_fma$ef01(ptr sret([16 x float]) %out) inlinehint align 64 #0 {
+entry:
+  br label %bb_10
+bb_10:
+  %condition = icmp ult i64 %index, 16
+  br i1 %condition, label %bb_11, label %bb_12
+bb_11:
+  %value = call fastcc float @blood$std.f32.fma$0123(float %a, float %b, float %c)
+  br label %bb_13
+bb_12:
+  ret void
+bb_13:
+  br label %bb_10
+}
+IR
+cp "$input" "$tmp/original"
+adapt "$input" >"$tmp/result"
+cmp "$input" "$tmp/original"
+grep -q '^attributes #731 = { noinline .*"target-cpu"="x86-64-v4"' "$tmp/result"
+grep -q '^attributes #732 = { nounwind .*"target-cpu"="x86-64-v4"' "$tmp/result"
+grep -q '^  br label %bb_10, !llvm.loop !95710$' "$tmp/result"
+grep -q '"llvm.loop.vectorize.width", i32 16' "$tmp/result"
+# Undo only the attribute references and latch hint. Every original
+# instruction, unrelated symbol, and the default v3 group must survive.
+sed -e '/^attributes #731 = /,$d' -e 's/ #73[12] {$/ #0 {/' \
+    -e 's/, !llvm.loop !95710$//' "$tmp/result" >"$tmp/restored"
+cmp "$input" "$tmp/restored"
+
+for change in 's/x86-64-v3/x86-64-v4/' 's/x86_64/aarch64/' 's/16 x float/8 x float/' \
+    's/std.f32.fma/std.f32.mul/' 's/label %bb_13$/label %bb_12/' 's/ #0 {$/ #731 {/'; do
+    sed "$change" "$input" >"$tmp/invalid.ll"
+    reject "$tmp/invalid.ll"
+done
+BLOOD_CPU=x86-64-v4 reject "$input"
+echo 'Checked v3 isolation and rejection of unsupported projection layouts.'
