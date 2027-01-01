@@ -129,3 +129,5 @@ RF-205 builds against the pinned RF-180 candidate 04a2389, with both required fo
 RF-205 claimed by inference from 8787547 on rf/205-semantic. Own semantic_geists*.blood, semantic_math.blood, fixtures/semantic-geists, tools/check-semantic-geists and docs/semantic-geists.md. Check in at first green example or 30 minutes.
 
 RF-204 claimed by storage from 9110ef9 on rf/204-temporal. Own temporal*.blood, storage/temporal*.blood, docs/temporal.md, tools/check-temporal and fixtures/temporal-geists. Check in at first green example or 30 minutes.
+
+RF-207 claimed by coordinator from 68894b6 on rf/207-paths. Own paths*.blood, matching fixtures and verification scripts. Check in at first green example or 30 minutes.
