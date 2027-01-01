@@ -1,0 +1,77 @@
+namespace storage
+
+// Keep note bodies in the native index. The rest of each versioned parser
+// projection is opaque to storage and decoded by the caller.
+pub struct Projection { pub path: str, pub body: str, pub metadata: str }
+pub struct Change { pub source: str, pub fingerprint: str, pub rows: Vec<Projection> }
+
+priv fn field(value: bsqlite.OwnedVal) -> str fails { bsqlite.Error } {
+    let .Some(s) = value.as_str() else { fail bsqlite.Error.Corrupt }
+    s
+}
+
+priv fn snapshot(mut db: bsqlite.Database)
+    -> Map<str, str> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let rows = db.query("SELECT path, fingerprint FROM sources")?
+    let index: Map<str, str> = Map.new()
+    for row in rows.rows { let _ = index.insert(field(row.vals[0])?, field(row.vals[1])?) }
+    index
+}
+
+pub fn Store.fingerprints(mut store: Store)
+    -> Map<str, str> needs { std.sys.Fs } fails { bsqlite.Error } {
+    snapshot(mut store.db)?
+}
+
+pub fn Store.projections(mut store: Store, source: str)
+    -> Vec<Projection> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let rows = store.db.query_params("""
+        SELECT n.path, n.body, p.metadata
+        FROM notes n LEFT JOIN projections p ON p.path=n.path
+        WHERE n.source=? ORDER BY n.path
+    """, [bsqlite.OwnedVal.text(source)])?
+    let out: Vec<Projection> = []
+    for row in rows.rows {
+        out.push(Projection {
+            path: field(row.vals[0])?, body: field(row.vals[1])?, metadata: field(row.vals[2])?
+        })
+    }
+    out
+}
+
+/// Refuse a stale scan if another writer changed the base index. All changes
+/// and removals appear together, or the old snapshot survives intact.
+pub fn Store.publish(mut store: Store, expected: Map<str, str>, changes: [Change], removed: [str])
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    let _ = store.db.transaction_immediate(|mut tx: bsqlite.Database| {
+        let current = snapshot(mut tx)?
+        if current.len() != expected.len() { fail bsqlite.Error.Busy }
+        for key in current.keys_view() {
+            if current.get_view(key) != expected.get_view(key) { fail bsqlite.Error.Busy }
+        }
+        if changes.len == 0 && removed.len == 0 { return }
+        let _ = tx.exec("""
+            CREATE TABLE IF NOT EXISTS projections(
+                path TEXT PRIMARY KEY NOT NULL REFERENCES notes(path) ON DELETE CASCADE,
+                metadata TEXT NOT NULL
+            )
+        """)?
+        for path in removed {
+            let _ = tx.exec_params("DELETE FROM sources WHERE path=?", [bsqlite.OwnedVal.text(path)])?
+        }
+        for change in changes {
+            let path = bsqlite.OwnedVal.text(change.source)
+            let _ = tx.exec_params("DELETE FROM sources WHERE path=?", [path])?
+            let _ = tx.exec_params("INSERT INTO sources VALUES (?,?)",
+                [bsqlite.OwnedVal.text(change.source), bsqlite.OwnedVal.text(change.fingerprint)])?
+            for row in change.rows {
+                let _ = tx.exec_params("INSERT INTO notes VALUES (?,?,?)", [
+                    bsqlite.OwnedVal.text(row.path), bsqlite.OwnedVal.text(change.source),
+                    bsqlite.OwnedVal.text(row.body)
+                ])?
+                let _ = tx.exec_params("INSERT INTO projections VALUES (?,?)",
+                    [bsqlite.OwnedVal.text(row.path), bsqlite.OwnedVal.text(row.metadata)])?
+            }
+        }
+    })?
+}

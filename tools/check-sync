@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+export BLOOD_OFFLINE=1
+blood test --frozen --engine native sync_tests.blood storage/sync_tests.blood

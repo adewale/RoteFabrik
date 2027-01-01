@@ -1,0 +1,27 @@
+namespace storage
+
+@tag("native")
+test "sync refuses stale publication and rolls back a conflicting batch" {
+    provide { std.sys.MemFs } {
+        let store = Store.open("/managed")?
+        defer Store.close(move store)
+        let old = store.fingerprints()?
+        let _ = store.replace_source("a", "1", [Note { path: "A", body: "one" }])?
+        let stale = try store.publish(old, [], ["a"])
+        assert stale is .Err(.Busy)
+        let current = store.fingerprints()?
+        let result = try store.publish(current, [
+            Change { source: "b", fingerprint: "x", rows: [
+                Projection { path: "duplicate", body: "b", metadata: "{}" }
+            ] },
+            Change { source: "c", fingerprint: "y", rows: [
+                Projection { path: "duplicate", body: "c", metadata: "{}" }
+            ] }
+        ], ["a"])
+        assert result is .Err(.Constraint)
+        assert store.body("A")? == .Some("one")
+        assert store.body("duplicate")? == .None
+        assert store.fingerprint("b")? == .None
+        assert store.fingerprint("c")? == .None
+    }
+}
