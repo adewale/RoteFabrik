@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Measure a single CLI on scratch vaults. Invoke once per engine. The optional
+# comparator is installed separately and is never needed for offline tests.
+set -euo pipefail
+if [ "$#" != 2 ] || [[ "$1" != /* ]] || [[ "$2" != /* ]]; then
+    echo "usage: tools/measure ABSOLUTE_PROGRAM ABSOLUTE_NEW_RESULTS_DIRECTORY" >&2
+    exit 2
+fi
+program=$1
+out=$2
+timer=${TIME_BIN:-/usr/bin/time}
+test -x "$program" && test -x "$timer" || exit 2
+mkdir "$out"
+cd "$(dirname "$0")/.."
+export TZ=UTC LC_ALL=C.UTF-8
+temp=$(mktemp -d)
+trap 'rm -rf "$temp"' EXIT
+echo sample,run,phase,wall_ms,rss_kib > "$out/measure.csv"
+measure() {
+    local phase=$1 started stopped file
+    shift
+    file="$out/$sample-$rep-$phase"
+    started=$(date +%s%N)
+    "$timer" -f '%M' -o "$file.rss" "$program" "$@" >"$file.txt" 2>"$file.stderr"
+    stopped=$(date +%s%N)
+    echo "$sample,$rep,$phase,$(((stopped-started)/1000000)),$(cat "$file.rss")" | tee -a "$out/measure.csv"
+}
+for rep in 1 2 3; do
+    for sample in density kepano mara-01; do
+        vault="$temp/$sample-$rep"
+        tools/stage-sample "$sample" "$vault"
+        measure init init "$vault"
+        for phase in cold repeat graph; do
+            flags=()
+            if [ "$phase" = graph ]; then flags+=(--geist link_density_analyser --no-filter); fi
+            measure "$phase" invoke "$vault" --date 2024-01-31 "${flags[@]}"
+            file="$out/$sample-$rep-$phase"
+            # Ignore program banners. Keep all suggestion headings, text, references and ordering.
+            sed -n '/^## /,/^_Notes: /p' "$file.txt" > "$file.rows"
+            if [ "$phase" != graph ]; then
+                jq -r '.[] | "## " + .geist_id, .text, "_Notes: " + (.notes|map("[[" + . + "]]")|join(", ")) + "_"' \
+                    "fixtures/invocations/$sample-default.json" > "$temp/golden"
+                diff -u "$temp/golden" "$file.rows"
+            fi
+        done
+        diff -r -x _geistfabrik -x _rotefabrik "fixtures/$sample/input" "$vault"
+        du -b "$vault"/_*fabrik/*.db | cut -f1 > "$out/$sample-$rep.dbsize"
+    done
+done
