@@ -67,6 +67,18 @@ for n in 100 101 102; do
         end
     ' "$d/out" >/dev/null
 done
+# A burst no longer fails at 101 notes. Keep an independent failure
+# control for an overlong link and require the other geist to survive.
+v=$d/oversized
+mkdir "$v"
+for note in A B C; do
+    printf '%s\n' '---' 'created: 2024-01-01' 'modified: 2024-01-01' '---' > "$v/$note.md"
+done
+printf '# %01025d\n' 0 >> "$v/A.md"
+echo '- [ ] A forgotten task' >> "$v/B.md"
+RF_MODEL= "$rf" invoke "$v" --date 2024-03-31 --geists task_archaeology,creation_burst --no-filter --json >"$d/out" 2>"$d/status"
+grep -q 'creation_burst failed' "$d/status"
+jq -e 'map(.geist_id)==["task_archaeology"]' "$d/out" >/dev/null
 v=$d/quotes
 mkdir -p "$v/Private"
 echo '> Remember [[Private/Notebook]] on this day and read [[No such note]].' >"$v/Work.md"
