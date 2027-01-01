@@ -191,3 +191,5 @@ RF-224 in review at 8ed9c32. Reviewer verified evidence publication and clearing
 RF-212 in review at 9f6f2f5. Reproduced independently with gf --geist cluster_mirror --explain. Healthy empty on Mara with 21 unlabeled rows. Eight VM and ten native cases including both positive and empty partitions passed.
 
 RF-221 in review at 56f9f34. Initial 4 native import tests passed on a populated v15 copy. Read reviewer detected shadowing race. Updated APIs capture imported and native results in a single transaction with digest verification.
+
+RF-190 integration checkpoint. The combined tree at 243e3e3 passed 132 VM and 166 native tests. Blood refused a global --timeout with --seeds before starting generated cases. Use the documented environment setting for the seeded lane, keep the full seed range, and continue verification.
