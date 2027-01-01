@@ -250,3 +250,5 @@ RF-240 verified at de4f737 in a fresh checkout. The [specification](SPEC.md) and
 - Recalculation from the published raw CSV files confirmed all 36 timing and memory comparisons and all 12 sets of medians and deltas. No new timings were taken. The measured implementation remains 82f9ae5.
 
 RF-250 claimed by coordinator from 69c1035 on rf/250-scale. Own benchmarks/scale, tools/scale*, docs/scale.md and benchmark corrections. Check in at first green example or 30 minutes.
+
+RF-251 claimed by coordinator from 107282b on rf/251-portability. Own external peer tests and platform notes under benchmarks/portability and docs/portability.md. Check in at first green example or 30 minutes.
