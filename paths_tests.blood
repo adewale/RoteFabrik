@@ -29,3 +29,11 @@ test "patterns preserve prose order and reject code, stopwords and repeats" {
     let expected: Vec<str> = ["missing garden tools"]
     assert out == expected
 }
+
+test "a code span breaks phrases and a hashtag is not a heading" {
+    let stop: Set<str> = Set.new()
+    let out = phrases("tropical orchard `call()` harvest\n#tag tropical orchard harvest\n## natural garden harvest",stop)
+    let expected: Vec<str> = ["tropical orchard harvest"]
+    assert out == expected
+    assert phrases("tropical orchard `call()` harvest",stop).is_empty()
+}

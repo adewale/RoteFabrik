@@ -1,4 +1,19 @@
 namespace rotefabrik.paths
+fn separate_code(line: str) -> str {
+    let buf = ""
+    let pos = 0u64
+    while pos < line.len() {
+        let start: Option<u64> = try line.find_from("`", pos)
+        let .Some(a) = start else { break }
+        let finish: Option<u64> = try line.find_from("`", a+1)
+        let .Some(b) = finish else { break }
+        buf.push(line[pos..a])
+        if a + 1 == b { buf.push("`"); pos = b }
+        else { buf.push(" | "); pos = b + 1 }
+    }
+    buf.push(line[pos..line.len()])
+    buf
+}
 
 fn plain(raw: str) -> str {
     let trimmed = std.text.trim_bytes(raw, { b => b == 39 || b == 95 || b == 126 || b == 96 })
@@ -14,11 +29,15 @@ fn plain(raw: str) -> str {
 fn phrases(body: str, stop: Set<str>) -> Vec<str> {
     let lines = body.split("\n")
     let found: Set<str> = Set.new()
+    let out: Vec<str> = []
     for i in rotefabrik.notes.prose_lines(lines) {
         let line = lines[i].trim()
-        if line.starts_with("#") || line.starts_with("|") { continue }
+        let h = 0u64
+        while h < line.len() && line.byte(h) == 35 { h += 1 }
+        if h >= 1 && h <= 6 && h < line.len() && (line.byte(h) == 32 || line.byte(h) == 9) { continue }
+        if line.starts_with("|") { continue }
         let sep = ".!?;:,()[]{}|<>\"=+*/\\"
-        let cleaned = std.text.ascii_lower_str(rotefabrik.notes.strip_inline(line)).replace("’","'")
+        let cleaned = std.text.ascii_lower_str(separate_code(line)).replace("’","'")
         let previous = ""
         let last = ""
         for token in std.text.split_whitespace(cleaned) {
@@ -35,7 +54,7 @@ fn phrases(body: str, stop: Set<str>) -> Vec<str> {
                 else {
                     if !previous.is_empty() && !stop.contains(previous) && !stop.contains(word) {
                         let phrase = "$previous $last $word"
-                        if phrase.len() > 15 { let _ = found.insert(phrase) }
+                        if phrase.len() > 15 && found.insert(phrase.clone()) { out.push(phrase) }
                     }
                     previous = last.clone()
                     last = word.clone()
@@ -44,7 +63,7 @@ fn phrases(body: str, stop: Set<str>) -> Vec<str> {
             }
         }
     }
-    found.items()
+    out
 }
 
 fn patterns(ns: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, mut rng: rotefabrik.rng.Rng)
