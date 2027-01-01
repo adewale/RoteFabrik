@@ -101,7 +101,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-300 | done | exports | RF-298 | Resolve unwired exports outside history and remove per-note network copying. |
 | RF-301 | done | recovery | RF-298 | Make negative plugin, sync and storage tests detect unexpected failure causes. |
 | RF-302 | done | coordinator | RF-298 | Version and stage a Linux release candidate, run upstream profiles, record lessons and audit blockers. |
-| RF-303 | active | coordinator | RF-302 | Document replaceable dependencies, migration tests and 0.0.1 distribution evidence. |
+| RF-303 | review | coordinator | RF-302 | Document replaceable dependencies, migration tests and 0.0.1 distribution evidence. |
 
 ## Release evidence
 
