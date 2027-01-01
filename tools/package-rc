@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Build a private candidate for testing. This does not tag or publish anything.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ $# == 1 ]] || { echo "usage: tools/package-rc NEW_DIRECTORY" >&2; exit 2; }
+[[ -z $(git status --porcelain) ]] || { echo 'Commit the intended sources first.' >&2; exit 1; }
+commit=$(git rev-parse HEAD)
+stamp=$(git log -1 --format=%ct)
+version=$(awk -F'"' '/^    version:/ { print $2 }' package.blood)
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+[[ $(uname -s -m) == 'Linux x86_64' ]]
+compiler=$(realpath "$(command -v blood)")
+blood_dir=$(dirname "$compiler")
+name="RoteFabrik-$version-linux-x86_64-v3"
+umask 022
+mkdir "$1"
+out=$(realpath "$1")
+dir="$out/$name"
+mkdir -p "$dir/grammars" "$dir/notices/blood"
+for file in LICENSE THIRD-PARTY-NOTICES.md UNICODE-LICENSE.txt; do
+    install -m644 "$blood_dir/$file" "$dir/notices/blood/"
+done
+install -m644 docs/{ONEDNN-LICENSE,SCIKIT-LEARN-LICENSE} docs/notices/* tests/fixtures/GEISTFABRIK-LICENSE "$dir/notices/"
+install -m644 grammars/{LICENSE,*.yaml} "$dir/grammars/"
+install -m644 docs/distribution.md "$dir/README.md"
+if [[ -f LICENSE ]]; then install -m644 LICENSE "$dir/"; fi
+export BLOOD_CPU=x86-64-v3 BLOOD_OFFLINE=1
+blood pkg fetch --frozen
+tools/build --guarded
+for exe in rf link_density_analyser words_1 hubs_1; do
+    install -m755 "build/$exe" "$dir/"
+done
+[[ $("$dir/rf" --version) == "RoteFabrik $version" ]]
+[[ $(git rev-parse HEAD) == "$commit" && -z $(git status --porcelain) ]]
+{
+    echo "RoteFabrik $version"
+    echo "source $commit"
+    blood --version
+    "${BLOOD_CC:-clang}" --version | head -1
+    echo 'Linux x86-64-v3 with guarded AVX-512 projections'
+} >"$dir/BUILD.txt"
+(
+    cd "$dir"
+    find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 sha256sum >SHA256SUMS
+    sha256sum --check --quiet SHA256SUMS
+)
+cd "$out"
+tar --sort=name --mtime="@$stamp" --owner=0 --group=0 --numeric-owner -cf - "$name" | gzip -n >"$name.tar.gz"
+sha256sum "$name.tar.gz" >"$name.tar.gz.sha256"
+sha256sum --check "$name.tar.gz.sha256"

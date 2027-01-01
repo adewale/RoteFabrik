@@ -2,14 +2,26 @@
 set -eu
 cd "$(dirname "$0")/.."
 mode=${1:---release}
+guarded=0
 case "$mode" in
     --dev|--release) ;;
-    *) echo "usage: tools/build [--dev|--release]" >&2; exit 2 ;;
+    --guarded) mode=--release; guarded=1 ;;
+    *) echo "usage: tools/build [--dev|--release|--guarded]" >&2; exit 2 ;;
 esac
 mkdir -p build
 mkdir -p build/grammars
 cp grammars/*.yaml build/grammars/
 blood build "$mode" --frozen rotefabrik.density_plugin.main -o build/link_density_analyser
-blood build "$mode" --frozen rotefabrik.cli.main -o build/rf
+if [ "$guarded" -eq 1 ]; then
+    tools/test-avx512
+    (
+        export RF_AVX512_CC="${BLOOD_CC:-clang}" BLOOD_CPU=x86-64-v3 BLOOD_OBJ_CACHE=0
+        export BLOOD_CC="$PWD/tools/cc-avx512"
+        blood build "$mode" --frozen rotefabrik.cli.main -o build/rf
+    )
+    objdump -d build/rf | grep -q 'vfmadd.*zmm'
+else
+    blood build "$mode" --frozen rotefabrik.cli.main -o build/rf
+fi
 blood build "$mode" --frozen rotefabrik.words_peer.main -o build/words_1
 blood build "$mode" --frozen rotefabrik.hubs_peer.main -o build/hubs_1
