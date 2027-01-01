@@ -1,0 +1,100 @@
+namespace rotefabrik.thinking
+
+@derive(Copy, Eq, Show)
+struct Scale { broad: u64, specific: u64 }
+
+fn glossary() -> Map<str,u64> {
+    let names = ["theory","principle","concept","framework","paradigm","model","pattern","system",
+        "structure","abstract","general","universal","category","class",
+        "example","case","instance","specific","particular","detail","concrete","actual","practical",
+        "real","individual","tangible","implementation"]
+    let forms: Map<str,u64> = Map.new()
+    for i in 0..names.len() {
+        let word = names[i]
+        for suffix in ["","s","es"] { let _ = forms.insert("$word$suffix",i) }
+        if word.ends_with("y") { let _ = forms.insert("${word[..word.len()-1]}ies",i) }
+    }
+    forms
+}
+
+fn measure(content: str, forms: Map<str,u64>) -> Scale {
+    let text = rotefabrik.harvest.lower(content)
+    let used: Set<u64> = Set.new()
+    let result = Scale { broad: 0, specific: 0 }
+    let i = 0u64
+    while i < text.len() {
+        let c = std.text.decode_char(text,i)
+        if !rotefabrik.harvest.word(c.c) { i += c.len; continue }
+        let start = i
+        while i < text.len() {
+            let unit = std.text.decode_char(text,i)
+            if !rotefabrik.harvest.word(unit.c) { break }
+            i += unit.len
+        }
+        let .Some(key) = forms.lookup_str(text[start..i]) else { continue }
+        if !used.insert(key) { continue }
+        if key < 14 { result.broad += 1 } else { result.specific += 1 }
+    }
+    result
+}
+
+fn broad(s: Scale) -> bool { s.broad >= 3 && s.specific <= 1 }
+fn specific(s: Scale) -> bool { s.specific >= 3 && s.broad <= 1 }
+fn edge(a: u64, b: u64) -> str { if a < b { "$a:$b" } else { "$b:$a" } }
+
+fn score(i: u64, notes: Vec<rotefabrik.notes.Note>, forms: Map<str,u64>, mut cache: Map<u64,Scale>) -> Scale {
+    if cache.lookup(i) is .Some(value) { return value }
+    let result = measure(notes[i].body,forms)
+    let _ = cache.insert(i,result)
+    result
+}
+
+fn scales(notes: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, idx: rotefabrik.semantic.Index,
+    mut stream: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> fails { rotefabrik.semantic.InvalidVector } {
+    if g.eligible.len() < 20 { return [] }
+    let seen: Set<str> = Set.new()
+    let forms = glossary()
+    let scores: Map<u64,Scale> = Map.new()
+    let output: Vec<rotefabrik.sdk.Suggestion> = []
+    for i in rotefabrik.network.sample(g.eligible,30,mut stream) {
+        let value = score(i,notes,forms,mut scores)
+        if !broad(value) && !specific(value) { continue }
+        let candidates: Vec<u64> = []
+        for h in rotefabrik.network.neighbours(idx,g,i,10)? {
+            if h.score < 0.5 { continue }
+            let alt = score(h.index,notes,forms,mut scores)
+            if (broad(value) && alt.specific >= 2 && alt.specific > alt.broad) ||
+                (specific(value) && alt.broad >= 2 && alt.broad > alt.specific) {
+                candidates.push(h.index)
+            }
+        }
+        if candidates.is_empty() { continue }
+        let j = rotefabrik.network.sample(candidates,1,mut stream)[0]
+        if !seen.insert(edge(i,j)) { continue }
+        let a = notes[i].link_text
+        let b = notes[j].link_text
+        let text = if broad(value) {
+            "[[$a]] operates at a high level of abstraction. What if you zoomed in? [[$b]] might be a more concrete instance of the same ideas."
+        } else {
+            "[[$a]] is very specific and concrete. What if you zoomed out? [[$b]] might provide a broader framework for understanding what makes this case interesting."
+        }
+        output.push(rotefabrik.network.emit("scale_shifter",text,[a.clone(),b.clone()]))
+    }
+    let abstract_ids: Vec<u64> = []
+    let concrete_ids: Vec<u64> = []
+    for i in rotefabrik.network.sample(g.eligible,50,mut stream) {
+        let value = score(i,notes,forms,mut scores)
+        if broad(value) { abstract_ids.push(i) }
+        else if specific(value) { concrete_ids.push(i) }
+    }
+    for i in rotefabrik.network.sample(abstract_ids,10,mut stream) {
+        for j in rotefabrik.network.sample(concrete_ids,10,mut stream) {
+            if idx.score(i,j)? <= 0.6 || rotefabrik.network.linked(g,i,j) || !seen.insert(edge(i,j)) { continue }
+            let a = notes[i].link_text
+            let b = notes[j].link_text
+            let text = "[[$a]] (abstract/theoretical) and [[$b]] (concrete/specific) are semantically similar but operate at different scales. Could one illuminate the other?"
+            output.push(rotefabrik.network.emit("scale_shifter",text,[a.clone(),b.clone()]))
+        }
+    }
+    rotefabrik.network.pick(output,2,mut stream)
+}
