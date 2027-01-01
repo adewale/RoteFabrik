@@ -183,3 +183,5 @@ RF-212 claimed by inference from 140f268 on rf/212-partition. Own clusters.blood
 RF-212 scope update at cc584fd. Include cluster_order.blood and the policy revision in cluster_history.blood for compatible tie ordering and cache invalidation.
 
 RF-211 in review at 7b9daa0. Reviewed ordered four-task kernel and fallback. 1000 properties, 21 rows, 210 pairs, no changed comparisons. Reuse tested over 24 batches of nine rows.
+
+RF-223 in review at f558728. Independent review checked H2 denominators, path matching and lease spanning refresh plus observation. Four VM cases passed, native and generated verification continuing.
