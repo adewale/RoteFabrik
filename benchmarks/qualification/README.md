@@ -2,6 +2,10 @@
 
 This directory records separate experiments. Each result applies to the identified binary and procedure. The original [scale study](../../docs/scale.md) remains a record of the earlier version. Its timings do not belong to these results.
 
+## Current comparison
+
+[Five sizes on the corrected implementations](matrix/README.md) covers three fresh pairs at 128, 1,024, 4,096, 5,001 and 10,000 notes. All 15 pairs matched. The [phase tables](matrix/metrics.md) include elapsed time, CPU, peak RSS, storage and ranges for the same builds. Follow the [matrix procedure](matrix/README.md#reproduce-and-verify) to reproduce this comparison with GeistFabrik 5466be6.
+
 ## Results at dbde446
 
 - [Full registry on 10,000 notes](large/README.md) records three fresh pairs. First invocation took 39.0% less time and repeat was 11.07× faster. Peak memory fell and disk usage rose. The [receipt](large/status.json), [phase inventory](large/evidence.json) and [closed state checks](large/preview.json) cover different failure modes.

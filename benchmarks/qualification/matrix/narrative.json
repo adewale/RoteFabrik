@@ -1,0 +1,69 @@
+{
+  "sample": "narrative",
+  "notes": 166,
+  "bytes": 83990,
+  "input": "b10ea189d8f23c325507f8fac7f53d2b6c357933cf1de9a930fb70bdf2f87dbe",
+  "database": {
+    "day": "2026-01-31",
+    "index": {
+      "gf": {
+        "notes": 166,
+        "links": 167,
+        "tags": 165
+      },
+      "rf": {
+        "notes": 166,
+        "links": 167,
+        "tags": 165
+      },
+      "sharedPaths": 166,
+      "fields": 166,
+      "orderedLinks": 166,
+      "orderedTags": 166,
+      "equal": true
+    },
+    "vectors": {
+      "gf": 166,
+      "rf": 166,
+      "shared": 166,
+      "semantic": 166,
+      "calendar": 166,
+      "minCosine": 1,
+      "maxAbsError": 0,
+      "equal": true
+    },
+    "groups": {
+      "gf": 6,
+      "rf": 6,
+      "gfAssigned": 88,
+      "rfAssigned": 88,
+      "sameMembers": 6,
+      "sameMembersAndLabel": 6,
+      "equal": true
+    },
+    "equal": true
+  },
+  "rows": {
+    "cold": {
+      "matched": 5,
+      "digest": "3a21670a7b3e784eb58889d129ce2b1dd78cf6d9eed58f5f02d511c125937879"
+    },
+    "repeat": {
+      "matched": 5,
+      "digest": "3a21670a7b3e784eb58889d129ce2b1dd78cf6d9eed58f5f02d511c125937879"
+    },
+    "raw": {
+      "matched": 36,
+      "digest": "d098892fb24390bc2436cedc6610dd3a419405625ff4dd5396addef999874a3e"
+    },
+    "graph": {
+      "matched": 0,
+      "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "full": {
+      "matched": 36,
+      "digest": "d098892fb24390bc2436cedc6610dd3a419405625ff4dd5396addef999874a3e"
+    }
+  },
+  "equal": true
+}

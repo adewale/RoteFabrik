@@ -84,7 +84,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-283 | done | coordinator | RF-282 | Update and rename the practical porting guide, verify the worked examples and repair all incoming links. |
 | RF-284 | done | calendar | RF-283 | Make creation bursts deterministic by note path and keep references within the host limit. |
 | RF-285 | done | coordinator | RF-283 | Verify journal and deadline arbitration on both implementations. |
-| RF-286 | active | coordinator | RF-283 | Update comparisons for the corrected reference and benchmark both projects locally. |
+| RF-286 | done | coordinator | RF-283 | Update comparisons for the corrected reference and benchmark both projects locally. |
 
 ## Release evidence
 
