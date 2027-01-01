@@ -6,8 +6,19 @@ trap 'rm -rf "$dir"' EXIT
 # Compare every ordered ID, question and note. The unmodified CLI receipt also
 # includes a human-readable date banner and summary count.
 grep -E '^## |^_Notes:|^.*\[\[' fixtures/tracery/session.txt >"$dir/reference"
-blood run --dev --frozen rotefabrik.tracery.main >"$dir/native.json"
+blood build --dev --frozen rotefabrik.tracery.main -o "$dir/driver"
+"$dir/driver" >"$dir/native.json"
 jq -er 'if length != 6 then error("missing suggestions") else
     .[] | "## " + .geist_id, .text, "_Notes: " + (.notes|map("[[" + . + "]]")|join(", ")) + "_"
     end' "$dir/native.json" >"$dir/native"
 diff -u "$dir/reference" "$dir/native"
+blood build --dev --frozen rotefabrik.words_peer.main -o "$dir/words"
+blood build --dev --frozen rotefabrik.hubs_peer.main -o "$dir/hubs"
+"$dir/driver" "$dir" "$dir/words" "$dir/hubs" >"$dir/external.json"
+diff -u "$dir/native.json" "$dir/external.json"
+mkdir "$dir/state-m" "$dir/state-q"
+"$dir/driver" "$dir/state-m" "$dir/words" "" >"$dir/metadata.json"
+"$dir/driver" "$dir/state-q" "" "$dir/hubs" >"$dir/query.json"
+diff -u "$dir/native.json" "$dir/metadata.json"
+diff -u "$dir/native.json" "$dir/query.json"
+echo "Checked six Tracery suggestions, three grammars and two compiled extensions."

@@ -47,7 +47,11 @@ pub fn one(grammar_dir: str, id: str, notes: Vec<rotefabrik.notes.Note>,
 pub fn run(grammar_dir: str, notes: Vec<rotefabrik.notes.Note>,
     graph: rotefabrik.resolved.Graph, seed: u64, mut stream: rotefabrik.rng.Rng)
     -> Vec<rotefabrik.sdk.Suggestion> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, Error } {
-    let pools = native_pools(notes, graph)
+    run_pools(grammar_dir, native_pools(notes, graph), seed, mut stream)?
+}
+
+pub fn run_pools(grammar_dir: str, pools: Pools, seed: u64, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, Error } {
     let all: Vec<rotefabrik.sdk.Suggestion> = []
     for id in ids() {
         let items = bundled(grammar_dir, id, pools, seed, mut stream)?

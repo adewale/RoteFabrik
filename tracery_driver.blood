@@ -1,6 +1,7 @@
 namespace rotefabrik.tracery
 
-pub fn main() fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit, Error } {
+pub fn main() fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit, Error,
+    bsqlite.Error, std.json.Bad } {
     provide { std.sys.Host } {
         let notes = rotefabrik.notes.read("fixtures/mara-01/input")?
         // The recorded source files all carry this fixed observation time.
@@ -9,7 +10,13 @@ pub fn main() fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit, Er
         }
         let graph = rotefabrik.resolved.build(notes, [])
         let stream = rotefabrik.rng.seeded(20240131)
-        let rows = run("grammars", notes, graph, 20240131, mut stream)?
+        let args = std.os.args()
+        let rows = if args.is_empty() { run("grammars", notes, graph, 20240131, mut stream)? }
+        else {
+            if args.len() != 3 { fail std.Malformed { at: 0 } }
+            rotefabrik.extensions.dispatch(args[0], "grammars", args[1], args[2], 1,
+                ids(), notes, graph, 20240131, mut stream)?
+        }
         std.sys.Stdio.write_out(std.json.encode(rows))?
     }
 }

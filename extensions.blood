@@ -1,0 +1,80 @@
+namespace rotefabrik.extensions
+
+// Positions address the ordered eligible note projection, never paths.
+// The metadata provider sees text. The vault function sees counts only.
+@derive(std.Json, Eq, Show)
+pub struct Counts { words: u64, backlinks: u64 }
+
+priv fn valid_counts(payload: str, n: u64) -> bool {
+    let .Ok(words) = try std.json.decode<Vec<u64>>(payload) else { return false }
+    if words.len() != n { return false }
+    for value in words { if value > 16777216 { return false } }
+    true
+}
+
+priv fn valid_ids(payload: str, n: u64) -> bool {
+    let .Ok(ids) = try std.json.decode<Vec<u64>>(payload) else { return false }
+    if ids.len() > 5 { return false }
+    let seen: Set<u64> = Set.new()
+    for id in ids {
+        if id >= n || !seen.insert(id) { return false }
+    }
+    true
+}
+
+priv fn metadata_words(directory: str, metadata: str, attempt_id: u64,
+    notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph)
+    -> Vec<u64> needs { std.sys.Fs, std.sys.Process }
+    fails { std.sys.IoError, bsqlite.Error, rotefabrik.tracery.Error, std.json.Bad } {
+    if metadata.is_empty() {
+        let words: Vec<u64> = []
+        for i in graph.eligible { words.push(notes[i].words) }
+        return words
+    }
+    let bodies: Vec<str> = []
+    let total = 0u64
+    for i in graph.eligible {
+        total += notes[i].body.len() + 3
+        if total > rotefabrik.plugin.MAX_PAYLOAD { fail rotefabrik.tracery.Error.Limit }
+        bodies.push(notes[i].body.clone())
+    }
+    let n = bodies.len()
+    let payload = std.json.encode(bodies)
+    if payload.len() > rotefabrik.plugin.MAX_PAYLOAD { fail rotefabrik.tracery.Error.Limit }
+    let reply = rotefabrik.host.run_validated_v1(directory, metadata, "words_1", attempt_id,
+        payload, 5000000000, 3, |data: str| valid_counts(data,n))?
+    let .Success(text) = reply else { fail rotefabrik.tracery.Error.Contract }
+    std.json.decode<Vec<u64>>(text)?
+}
+
+priv fn hub_ids(directory: str, query: str, attempt_id: u64, rows: Vec<Counts>)
+    -> Vec<u64> needs { std.sys.Fs, std.sys.Process }
+    fails { std.sys.IoError, bsqlite.Error, rotefabrik.tracery.Error, std.json.Bad } {
+    if query.is_empty() { return rotefabrik.hubs_peer.choose(rows) }
+    let n = rows.len()
+    let payload = std.json.encode(rows)
+    if payload.len() > rotefabrik.plugin.MAX_PAYLOAD { fail rotefabrik.tracery.Error.Limit }
+    let result = rotefabrik.host.run_validated_v1(directory, query, "hubs_1", attempt_id,
+        payload, 5000000000, 3, |data: str| valid_ids(data,n))?
+    let .Success(data) = result else { fail rotefabrik.tracery.Error.Contract }
+    std.json.decode<Vec<u64>>(data)?
+}
+
+/// Call independently compiled RF/1 extensions on one snapshot. Empty
+/// paths select built-ins. A requested peer never silently falls back.
+pub fn external_pools(directory: str, metadata: str, query: str, attempt_id: u64,
+    notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph)
+    -> rotefabrik.tracery.Pools needs { std.sys.Fs, std.sys.Process }
+    fails { std.sys.IoError, bsqlite.Error, rotefabrik.tracery.Error, std.json.Bad } {
+    let pools = rotefabrik.tracery.native_pools(notes, graph)
+    if metadata.is_empty() && query.is_empty() { return pools }
+    let words = metadata_words(directory, metadata, attempt_id, notes, graph)?
+    let rows: Vec<Counts> = []
+    for j in 0..words.len() {
+        rows.push(Counts { words: words[j], backlinks: graph.incoming[graph.eligible[j]].len() })
+    }
+    let ids = hub_ids(directory, query, attempt_id, rows)?
+    pools.hubs.clear()
+    for i in ids { pools.hubs.push(pools.all[i].clone()) }
+    pools
+}
