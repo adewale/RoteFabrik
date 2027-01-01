@@ -1,0 +1,65 @@
+namespace storage
+
+// Pin the exact failure on the full schema. A future engine accepting this
+// trigger should prompt a compatibility review, not silently skip the probe.
+test "stock v15 DDL stops at lexical_note_insert and rolls back completely" {
+    provide { std.sys.SystemEnv, std.sys.SystemFs } {
+        let tmp = std.r#test.TempDir.with_prefix("rf-v15")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let db = bsqlite.Database.open_rw(tmp.join("v15.db")?)?
+        defer bsqlite.Database.close(move db)
+        let sql = std.sys.Fs.read_text("v15.sql")?
+        let _ = db.exec("PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; BEGIN IMMEDIATE")?
+        let result = try db.exec(sql)
+        assert result is .Err(.Sql { .. })
+        let triggers = db.query("SELECT name FROM sqlite_master WHERE type='trigger'")?
+        assert triggers.len() == 1
+        assert triggers.cell(0, 0) is .Some(name) && name.as_str() == .Some("lexical_source_identity_update")
+        let start = sql.find("CREATE TRIGGER IF NOT EXISTS lexical_note_insert ")?
+        let stop = sql.find("CREATE TRIGGER IF NOT EXISTS lexical_note_delete ")?
+        let isolated = try db.exec(sql[start..stop])
+        assert isolated is .Err(.Sql { .. })
+        let _ = db.exec("ROLLBACK")?
+        assert db.query("SELECT name FROM sqlite_master")?.is_empty()
+    }
+}
+
+test "v15 table subset retains committed trigger effects and rolls back later edits" {
+    provide { std.sys.SystemEnv, std.sys.SystemFs } {
+        let tmp = std.r#test.TempDir.with_prefix("rf-reopen")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let path = tmp.join("subset.db")?
+        let sql = std.sys.Fs.read_text("v15.sql")?
+        let stop = sql.find("CREATE TRIGGER IF NOT EXISTS lexical_note_insert ")?
+        {
+            let db = bsqlite.Database.open_rw(path)?
+            defer bsqlite.Database.close(move db)
+            let _ = db.exec("PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON")?
+            let sync = db.query("PRAGMA synchronous")?
+            assert sync.cell(0, 0) is .Some(level) && level.as_i64() == .Some(2)
+            let _ = db.exec("BEGIN IMMEDIATE")?
+            let _ = db.exec(sql[..stop])?
+            let _ = db.exec("""
+                INSERT INTO notes (path, title, content, created, modified, file_mtime)
+                    VALUES ('A.md','A','rain','2025-01-02','2025-01-02',1.0);
+                INSERT INTO word_burst_work VALUES ('prior',42,'[]');
+                UPDATE notes SET source_file='A.md' WHERE path='A.md';
+                COMMIT;
+                BEGIN IMMEDIATE;
+                UPDATE notes SET source_file='B.md' WHERE path='A.md';
+                ROLLBACK;
+            """)?
+        }
+        {
+            let db = bsqlite.Database.open(path)?
+            defer bsqlite.Database.close(move db)
+            let check = db.query("PRAGMA integrity_check")?
+            assert check.cell(0, 0) is .Some(ok) && ok.as_str() == .Some("ok")
+            let source = db.query("SELECT source_file FROM notes")?
+            assert source.cell(0, 0) is .Some(path) && path.as_str() == .Some("A.md")
+            let generation = db.query("SELECT value FROM lexical_meta WHERE key='generation'")?
+            assert generation.cell(0, 0) is .Some(g) && g.as_str() == .Some("1")
+            assert db.query("SELECT * FROM word_burst_work")?.is_empty()
+        }
+    }
+}

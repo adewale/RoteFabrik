@@ -1,0 +1,43 @@
+namespace storage
+
+// Use the actual store on a simulated filesystem. Crash during the second
+// failure, then reopen and replay that same attempt to convergence.
+priv layer AttemptCuts(): std.sim.CutSweepTarget needs { std.sys.Fs } {
+    fn setup() fails { std.sys.IoError } {
+        try {
+            let store = Store.open("/managed")?
+            defer Store.close(move store)
+            let _ = store.record("test", "1", .Increment, 2)?
+        } catch { _ => fail std.sys.io(.Invalid, "/managed") }
+    }
+
+    fn run() fails { std.sys.IoError } {
+        try {
+            let store = Store.open("/managed")?
+            defer Store.close(move store)
+            let _ = store.record("test", "2", .Increment, 2)?
+        } catch { _ => fail std.sys.io(.Invalid, "/managed") }
+    }
+
+    fn verify() -> bool fails { std.sys.IoError } {
+        try {
+            let store = Store.open("/managed")?
+            defer Store.close(move store)
+            let before = store.status("test")?
+            let receipt = store.record("test", "2", .Increment, 2)?
+            let after = store.status("test")?
+            let one = Status { failures: 1, disabled: false }
+            let two = Status { failures: 2, disabled: true }
+            ((before == one && receipt == .Applied) || (before == two && receipt == .Duplicate))
+                && after == two
+        } catch { _ => false }
+    }
+}
+
+test "the attempt and failure count survive simulated cuts as a unit" {
+    let sweep = provide { std.sim.SimDisk, std.sys.SimFs, AttemptCuts } {
+        std.sim.sim_fs_cut_sweep()?
+    }
+    assert sweep.baseline() && sweep.passed()
+    assert sweep.edges() > 1 && sweep.checks() > sweep.edges() * 2
+}

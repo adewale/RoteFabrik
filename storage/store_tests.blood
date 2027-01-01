@@ -1,0 +1,108 @@
+namespace storage
+
+test "one physical edit replaces its virtual rows atomically, unchanged sync skips the edit" {
+    provide { std.sys.MemFs } {
+        let store = Store.open("/managed")?
+        defer Store.close(move store)
+        let days = [
+            Note { path: "Journal#day1", body: "one" },
+            Note { path: "Journal#day2", body: "two" }
+        ]
+        assert store.replace_source("Journal.md", "v1", days)?
+        assert !store.replace_source("Journal.md", "v1", days)?
+        assert store.body("Journal#day1")? == .Some("one")
+        // The second insert fails after deleting the old projection.
+        let collision = try store.replace_source("Journal.md", "v2", [
+            Note { path: "Journal#day3", body: "three" },
+            Note { path: "Journal#day3", body: "four" }
+        ])
+        assert collision is .Err(.Constraint)
+        assert store.fingerprint("Journal.md")? == .Some("v1")
+        assert store.body("Journal#day1")? == .Some("one")
+        assert store.body("Journal#day3")? == .None
+        assert store.replace_source("Journal.md", "v2", [Note { path: "Journal#day3", body: "three" }])?
+        assert store.body("Journal#day1")? == .None
+        assert store.body("Journal#day2")? == .None
+        assert store.body("Journal#day3")? == .Some("three")
+        assert store.remove_source("Journal.md")?
+        assert !store.remove_source("Journal.md")?
+        assert store.body("Journal#day3")? == .None
+    }
+}
+
+test "terminal status effects commit once per geist and attempt, including late events after restart" {
+    provide { std.sys.SystemEnv, std.sys.SystemFs } {
+        let tmp = std.r#test.TempDir.with_prefix("rf-status")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let geist = "oracle's ?"
+        {
+            let store = Store.open(tmp.path())?
+            defer Store.close(move store)
+            assert store.record(geist, "1", .Increment, 2)? == .Applied
+            assert store.record(geist, "1", .Increment, 2)? == .Duplicate
+            assert store.record("other", "1", .Reset, 2)? == .Applied
+            assert store.status(geist)? == Status { failures: 1, disabled: false }
+        }
+        {
+            let store = Store.open(tmp.path())?
+            defer Store.close(move store)
+            assert store.record(geist, "1", .Reset, 2)? == .Duplicate
+            assert store.record(geist, "2", .Increment, 2)? == .Applied
+            assert store.status(geist)? == Status { failures: 2, disabled: true }
+            assert store.record(geist, "3", .Reset, 2)? == .Disabled
+            assert store.status(geist)? == Status { failures: 2, disabled: true }
+            assert store.record("other", "2", .Increment, 2)? == .Applied
+            assert store.record("other", "3", .Reset, 2)? == .Applied
+            assert store.status("other")? == Status { failures: 0, disabled: false }
+        }
+    }
+}
+
+test "a foreign database is rejected without upgrading its data" {
+    provide { std.sys.MemFs } {
+        {
+            let db = bsqlite.Database.open_rw("/managed/rote.db")?
+            defer bsqlite.Database.close(move db)
+            let _ = db.exec("CREATE TABLE history(note TEXT); INSERT INTO history VALUES ('mine'); PRAGMA user_version=15")?
+        }
+        let refused = try {
+            let store = Store.open("/managed")?
+            Store.close(move store)
+            false
+        } catch { err => err is .Unsupported }
+        assert refused
+        {
+            let db = bsqlite.Database.open("/managed/rote.db")?
+            defer bsqlite.Database.close(move db)
+            assert integer(db.query("PRAGMA user_version")?)? == 15
+            let rs = db.query("SELECT note FROM history")?
+            assert rs.cell(0, 0) is .Some(v) && v.as_str() == .Some("mine")
+        }
+    }
+}
+
+test "only first terminal effects count across arbitrary duplicates" (seed: u64, mut tape: std.Tape) {
+    provide { std.sys.MemFs } {
+        let store = Store.open("/managed")?
+        defer Store.close(move store)
+        let seen = Set.new<u64>()
+        let count = 0i64
+        let cap = 1 + tape.pick(4).to_i64()
+        for _ in 0..12 {
+            let id = tape.pick(5)
+            let failed = tape.pick(3) != 0
+            let effect = if failed { Effect.Increment } else { Effect.Reset }
+            let outcome = store.record("test", "$id", effect, cap)?
+            if seen.contains(id) {
+                assert outcome == .Duplicate
+            } else if count == cap {
+                assert outcome == .Disabled
+            } else {
+                let _ = seen.insert(id)
+                count = if failed { count + 1 } else { 0 }
+                assert outcome == .Applied
+            }
+            assert store.status("test")? == Status { failures: count, disabled: count == cap }
+        }
+    }
+}
