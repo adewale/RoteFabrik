@@ -1,0 +1,50 @@
+namespace storage
+
+pub struct LexicalInput {
+    pub path: str, pub source: str, pub body: str, pub metadata: str, pub previous: str
+}
+pub struct LexicalChange { pub path: str, pub payload: str }
+
+// Derived lexical state outlives replacement of a source's note rows.
+// Deletion is reconciled against the complete live set, never per edit.
+pub fn Store.lexical_state(mut store: Store) -> str needs { std.sys.Fs } fails { bsqlite.Error } {
+    let _ = store.db.exec("""
+        CREATE TABLE IF NOT EXISTS lexical_docs(path TEXT PRIMARY KEY NOT NULL,payload TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS lexical_control(id INTEGER PRIMARY KEY,payload TEXT NOT NULL);
+    """)?
+    let rows = store.db.query("SELECT payload FROM lexical_control WHERE id=1")?
+    if rows.is_empty() { return "" }
+    field(rows.rows[0].vals[0])?
+}
+
+pub fn Store.lexical_inputs(mut store: Store)
+    -> Vec<LexicalInput> needs { std.sys.Fs } fails { bsqlite.Error } {
+    let out: Vec<LexicalInput> = []
+    if store.db.query("SELECT path FROM notes LIMIT 1")?.is_empty() { return out }
+    let rows = store.db.query("""
+        SELECT n.path,n.source,n.body,p.metadata,l.payload
+        FROM notes n LEFT JOIN projections p ON n.path=p.path
+        LEFT JOIN lexical_docs l ON l.path=n.path ORDER BY n.path
+    """)?
+    for r in rows.rows {
+        out.push(LexicalInput {
+            path: field(r.vals[0])?, source: field(r.vals[1])?,
+            body: field(r.vals[2])?, metadata: field(r.vals[3])?,
+            previous: if r.vals[4].is_null() { "" } else { field(r.vals[4])? }
+        })
+    }
+    out
+}
+
+pub fn Store.save_lexical(mut store: Store, state: str, updates: [LexicalChange])
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    let _ = store.db.transaction_immediate(|mut tx: bsqlite.Database| {
+        let _ = tx.exec("DELETE FROM lexical_docs WHERE path NOT IN (SELECT path FROM notes)")?
+        for update in updates {
+            let _ = tx.exec_params("INSERT OR REPLACE INTO lexical_docs VALUES (?,?)",
+                [bsqlite.OwnedVal.text(update.path), bsqlite.OwnedVal.text(update.payload)])?
+        }
+        let _ = tx.exec_params("INSERT OR REPLACE INTO lexical_control VALUES (1,?)",
+            [bsqlite.OwnedVal.text(state)])?
+    })?
+}

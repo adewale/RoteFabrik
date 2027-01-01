@@ -1,0 +1,106 @@
+namespace rotefabrik.lexical
+
+@derive(std.Json, Eq, Show)
+struct Count { term: str, frequency: u64 }
+
+fn phrases(mut counts: Map<str,u64>, words: Vec<str>, size: u64) {
+    for start in 0..words.len() {
+        let phrase = ""
+        for i in start..std.num.min(words.len(), start + size) {
+            if i > start { phrase.push(" ") }
+            phrase.push(words[i])
+            let next = (counts.lookup(phrase) ?? 0) + 1
+            let _ = counts.insert(phrase.clone(), next)
+        }
+    }
+}
+
+// Count visible text regions. Never let n-grams bridge sentence boundaries,
+// a line break or an excluded region.
+fn word_region(mut counts: Map<str,u64>, line: str, size: u64) {
+    let words: Vec<str> = []
+    let word = ""
+    let i = 0u64
+    while i < line.len() {
+        let decoded = std.text.decode_char(line, i)
+        let c = decoded.c
+        i += decoded.len
+        if std.text.is_alphabetic(c) || (!word.is_empty() && std.text.mark_kind(c).is_some()) ||
+            (!word.is_empty() && (c == 39 || c == 8217) && i < line.len() &&
+             std.text.is_alphabetic(std.text.decode_char(line, i).c)) {
+            word.push_char(std.text.fold_char(c))
+        } else {
+            if !word.is_empty() { words.push(std.mem.take(mut word)) }
+            if c == 46 || c == 33 || c == 63 || c == 59 || c == 0 || c == 65533 {
+                phrases(mut counts, words, size)
+                words.clear()
+            }
+        }
+    }
+    if !word.is_empty() { words.push(word) }
+    phrases(mut counts, words, size)
+}
+
+fn visible_line(line: str) -> str {
+    let text = ""
+    let i = 0u64
+    while i < line.len() {
+        let rest = line[i..]
+        if rest.starts_with("http://") || rest.starts_with("https://") {
+            text.push("\x00")
+            while i < line.len() && !std.text.is_ascii_space(line.byte(i)) { i += 1 }
+            continue
+        }
+        if rest.starts_with("`") {
+            let end: Option<u64> = try line.find_from("`", i+1)
+            let .Some(stop) = end else { break }
+            text.push("\x00")
+            i = stop + 1
+            continue
+        }
+        if rest.starts_with("[[") {
+            let end: Option<u64> = try line.find_from("]]", i+2)
+            let .Some(stop) = end else { break }
+            let label = line[i+2..stop].clone().split("|")
+            text.push(label[label.len()-1])
+            i = stop + 2
+            continue
+        }
+        if rest.starts_with("](") {
+            let end: Option<u64> = try line.find_from(")", i+2)
+            let .Some(stop) = end else { break }
+            i = stop + 1
+            continue
+        }
+        let c = std.text.decode_char(line, i)
+        text.push_char(c.c)
+        i += c.len
+    }
+    text
+}
+
+fn terms(body: str, policy: Policy) -> Vec<Count> {
+    let counts: Map<str,u64> = Map.new()
+    let lines = body.split("\n")
+    let quote = false
+    let html = false
+    for i in rotefabrik.notes.prose_lines(lines) {
+        let line = lines[i].trim()
+        if line.is_empty() || line.starts_with("#") { quote = false }
+        if line.starts_with(">") { quote = true }
+        if quote && !policy.include_quotes { continue }
+        if line.contains("<") { html = true }
+        if html {
+            if line.contains("</") || line.contains("-->") { html = false }
+            continue
+        }
+        word_region(mut counts, visible_line(line), policy.ngram_max)
+    }
+    let names = counts.keys_view().to_vec()
+    names.sort()
+    let out: Vec<Count> = []
+    for term in names {
+        out.push(Count { term: term.clone(), frequency: counts.lookup(term) ?? 0 })
+    }
+    out
+}

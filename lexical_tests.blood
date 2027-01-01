@@ -57,3 +57,98 @@ test "sparse weekly counts deduplicate identical evidence per week and keep empt
     assert sample.columns[0].bins == bins && sample.columns[0].counts == counts
     assert sample.columns[1].counts[0] == 1
 }
+
+// Source-derived from test_observed_history_bootstrap_bounds_union_deletion_and_policy_reset.
+@tag("native")
+test "observed edits use the last confirmed bound and the final day of a weekly union" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/v")?
+        let a = "/v/note.md"
+        let p = Policy { excluded: ["Private/", "Templates/"] }
+        std.sys.write_text(a, "soil")?
+        let _ = observe("/v", "2026-01-05", p)?
+        let unchanged = observe("/v", "2026-01-06", p)?
+        assert unchanged.extracted == 0
+        std.sys.write_text(a, "soil aurora")?
+        let _ = observe("/v", "2026-01-07", p)?
+        std.sys.write_text(a, "soil nebula")?
+        p.excluded = ["Templates/", "Private\\", "Private/"]
+        let edited = observe("/v", "2026-01-08", p)?
+        let expected: Vec<str> = ["aurora", "nebula", "soil aurora", "soil nebula"]
+        assert edited.additions.len() == 1 && edited.additions[0].terms == expected
+        assert edited.additions[0].previous == calendar("2026-01-06")?
+        let early = population(edited.additions, "2026-01-07", 1)?
+        let late = population(edited.additions, "2026-01-08", 1)?
+        assert early.exposure[0] == 0 && late.exposure[0] == 1
+        std.sys.write_text(a, "clock regression")?
+        let backwards = observe("/v", "2026-01-07", p)?
+        assert backwards.additions == edited.additions
+        p.capture = false
+        std.sys.write_text(a, "capture paused")?
+        let paused = observe("/v", "2026-01-09", p)?
+        assert paused.current[0].terms.contains("paused")
+        p.capture = true
+        std.sys.write_text(a, "resume quietly")?
+        let resumed = observe("/v", "2026-01-10", p)?
+        assert resumed.additions == edited.additions
+        p.excluded = ["note.md"]
+        let excluded = observe("/v", "2026-01-11", p)?
+        assert excluded.extracted == 0 && excluded.current.is_empty() && excluded.additions.is_empty()
+    }
+}
+
+test "sparse counts match dense per-week presence scans" (seed: u64, mut t: std.Tape) {
+    let docs: Vec<Document> = []
+    for i in 0..t.pick(20) {
+        let id = t.pick(5)
+        let day = t.pick(36).to_i64() - 8
+        let terms: Vec<str> = if id == 0 { [] } else if id % 2 == 1 { ["a", "a"] } else { ["b", "a"] }
+        docs.push(Document { path: "$i", day, terms, evidence: "$id" })
+    }
+    let sample = population(docs, "1970-01-19", 4)?
+    for week in 0..4u64 {
+        let ids: Vec<str> = []
+        let b = 0u64
+        let first = week.to_i64() * 7 - 3
+        for d in docs {
+            if d.day < first || d.day >= first + 7 || d.day > 18 { continue }
+            if d.terms.is_empty() || ids.contains(d.evidence) { continue }
+            ids.push(d.evidence.clone())
+            if d.terms.contains("b") { b += 1 }
+        }
+        assert sample.exposure[week] == ids.len()
+        let a_count = 0u64
+        let b_count = 0u64
+        for col in sample.columns {
+            for j in 0..col.bins.len() {
+                if col.bins[j] != week { continue }
+                if col.term == "a" { a_count += col.counts[j] }
+                if col.term == "b" { b_count += col.counts[j] }
+            }
+        }
+        assert a_count == ids.len() && b_count == b
+    }
+}
+
+test "normalized prefix and wildcard exclusions work across folders and character boundaries" {
+    let p = canonical(Policy { excluded: ["./Private//", "Diary/*/?.md"] })?
+    assert hidden("Private/x.md", p)
+    assert hidden("Diary/folder/nested/é.md", p)
+    assert hidden("Templates/native.md", p)
+    assert hidden("../outside.md", p)
+    assert !hidden("Private ideas.md", p)
+    assert !hidden("Diary/folder/xy.md", p)
+    let invalid: Option<Policy> = try canonical(Policy { excluded: ["[ab]*"] })
+    assert invalid.is_none()
+}
+
+test "prose phrases ignore code quotes links and sentence boundaries" {
+    let body = "Rain, Rain. Sun `hidden` day\n\n> quote\n\n~~~\nsecret\n~~~\n[[Alias|Shown]]"
+    let actual = terms(body, Policy {})
+    let words: Vec<str> = []
+    for c in actual { words.push(c.term.clone()) }
+    let expected: Vec<str> = ["day", "rain", "rain rain", "shown", "sun"]
+    assert words == expected && actual[1].frequency == 2
+    let quoted = terms("> quote", Policy { include_quotes: true })
+    assert quoted.len() == 1 && quoted[0].term == "quote"
+}

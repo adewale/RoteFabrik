@@ -1,0 +1,75 @@
+namespace rotefabrik.lexical
+
+pub enum Error { Date, Policy, Window }
+
+@derive(std.Json, Eq, Show)
+pub struct Document {
+    pub path: str, pub day: i64, pub previous: i64 = -719163, pub terms: Vec<str>, pub evidence: str
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Column { pub term: str, pub bins: Vec<u64>, pub counts: Vec<u64> }
+
+@derive(std.Json, Eq, Show)
+pub struct Population {
+    pub first_day: i64, pub exposure: Vec<u64>, pub columns: Vec<Column>
+}
+
+fn calendar(day: str) -> i64 fails { Error } {
+    let parsed: Option<std.time.Date> = try std.time.parse_date(day)
+    let .Some(date) = parsed else { fail Error.Date }
+    if day.len() != 10 || day.starts_with("0000") { fail Error.Date }
+    std.time.days_from_civil(date)
+}
+
+fn monday(day: i64) -> i64 { day - (((day + 3) % 7 + 7) % 7) }
+
+struct Point { column: u64, week: u64 }
+
+/// Inputs from observe are path ordered. Keep that discovery order for
+/// candidates, with lexical order within each document. Store nonzero
+/// columns only, counting document presence rather than term frequency.
+pub fn population(documents: [Document], end_day: str, weeks: u64)
+    -> Population fails { Error } {
+    if weeks == 0 || weeks > 10000 { fail Error.Window }
+    let last = calendar(end_day)?
+    let first = std.num.max(-719162i64, monday(last) - 7 * (weeks.to_i64() - 1))
+    let width = ((last - first) / 7 + 1).to_u64()
+    let exposure = Vec.filled<u64>(width, 0)
+    let seen: Set<str> = Set.new()
+    let columns: Vec<Column> = []
+    let ids: Map<str, u64> = Map.new()
+    let points: Vec<Point> = []
+    for doc in documents {
+        if doc.day < first || doc.day > last || doc.terms.is_empty() { continue }
+        let week = ((doc.day - first) / 7).to_u64()
+        if !seen.insert("$week/${doc.evidence}") { continue }
+        exposure[week] += 1
+        let names: Set<str> = Set.new()
+        for term in doc.terms { let _ = names.insert(term.clone()) }
+        let sorted = names.items()
+        sorted.sort()
+        for term in sorted {
+            let column = ids.lookup(term) ?? columns.len()
+            if column == columns.len() {
+                let _ = ids.insert(term.clone(), column)
+                columns.push(Column { term: term.clone(), bins: [], counts: [] })
+            }
+            points.push(Point { column, week })
+        }
+    }
+    points.sort_by { a,b =>
+        if a.column == b.column { a.week.cmp(b.week) } else { a.column.cmp(b.column) }
+    }
+    for point in points {
+        let i = point.column
+        let n = columns[i].bins.len()
+        if n > 0 && columns[i].bins[n-1] == point.week {
+            columns[i].counts[n-1] += 1
+        } else {
+            columns[i].bins.push(point.week)
+            columns[i].counts.push(1)
+        }
+    }
+    Population { first_day: first, exposure, columns }
+}
