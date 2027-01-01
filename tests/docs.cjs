@@ -43,9 +43,13 @@ for (const [input,file] of [['LICENSE','LICENSE'],['docs/distribution.md','READM
     assert(licensed.includes(digest+'  ./'+file),file+' in licensed package')
 }
 const release = read('docs/release-0.0.1.md')
-const commit = report('licensed/BUILD.txt').match(/^source ([a-f0-9]{40})$/m)[1]
 const archive = report('licensed/RoteFabrik-0.0.1-linux-x86_64-v3.tar.gz.sha256')
-assert(release.includes(commit) && release.includes(archive.split(' ')[0]))
+const checksum = archive.match(/^([0-9a-f]{64})  RoteFabrik-0\.0\.1-linux-x86_64-v3\.tar\.gz\n$/)
+assert(checksum,'expected a single SHA-256 for the licensed Linux archive')
+assert(release.includes(repack.source) && release.includes(checksum[1]))
+for (const name of ['commands.json','controls.json']) {
+    assert.equal(report('licensed/'+name),report(name),'licensed '+name)
+}
 console.log('Verified candidate receipts, licensed package and release identifiers.')
 const {checkPairs} = require('../benchmarks/qualification/check-pairs.cjs')
 const {details} = require('../benchmarks/qualification/compare-details.cjs')

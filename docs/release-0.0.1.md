@@ -23,11 +23,11 @@ Generate up to five suggestions from a Markdown vault, inspect individual genera
 
 ## Recheck a final archive
 
-Start from the intended clean commit. Put the pinned Blood compiler itself on PATH, with its distribution notices alongside it. Install the [dependencies](../README.md#build) and [test tools](testing.md). Set `RF_MODEL`, `RF_IMPORT_MARA_DB` and `GF_CORPUS` to absolute paths for the verified model directory, a [closed v15 copy](../tests/fixtures/import/README.md) and the [historical GeistFabrik checkout](../benchmarks/corpora/README.md).
+Start from the intended clean commit. Put the pinned Blood compiler itself on PATH, with its distribution notices alongside it. Install the [dependencies](../README.md#build) and [test tools](testing.md). Set `RF_MODEL`, `RF_IMPORT_MARA_DB` and `GF_CORPUS` to absolute paths for the verified model directory, a [closed v15 copy](../tests/fixtures/import/README.md) and the [historical GeistFabrik checkout at ca5ffd26](../benchmarks/corpora/README.md). For the separate [live comparisons](testing.md#live-command-comparison), use GeistFabrik `5466be6` and set `GF` to its installed executable.
 
 ```sh
 set -eu
-export BLOOD_OFFLINE=1 TZ=UTC
+export BLOOD_OFFLINE=1 TZ=UTC RF_MODEL RF_IMPORT_MARA_DB
 out=$(mktemp -d)
 name=RoteFabrik-0.0.1-linux-x86_64-v3
 tools/package-rc "$out/package"
@@ -43,9 +43,11 @@ tools/check-lexical
 tools/check-sync
 blood lint --frozen
 tools/check-candidate "$bin" "$GF_CORPUS" "$out/checks"
+RF_AVX512=1 tools/check-feature-pair "$GF" "$bin/rf" "$out/pair" >"$out/commands.json"
+node tools/check-feature-controls.cjs "$out/pair" >"$out/controls.json"
 ```
 
-`tools/qualify` rebuilds the ordinary CLI in `build/` as a separate control. Keep using the extracted `"$bin/rf"` for the [live checks](../benchmarks/qualification/features/README.md) and the [performance study](../benchmarks/qualification/matrix-0bc1fe3/README.md#reproduce). Repeat the checks on the final package after any change. If a measured executable, grammar or model differs, rerun its comparisons and timings.
+`tools/qualify` rebuilds the ordinary CLI in `build/` as a separate control. Keep using the extracted `"$bin/rf"` for the [performance study](../benchmarks/qualification/matrix-0bc1fe3/README.md#reproduce). Repeat the checks on the final package after any change. If a measured executable, grammar or model differs, rerun its comparisons and timings.
 
 ## Before publication
 

@@ -276,7 +276,7 @@ For a multi-stage system, collect a row for each component and a total at each s
 
 Our [4,096 and 5,001 timings](benchmarks/qualification/guarded/README.md) used one build and the [10,000 timings](benchmarks/qualification/large/README.md) used another. The individual comparisons are useful. A claim about how speedup changes with size requires retiming all sizes with the same executables, flags and measurement procedure. Rerunning correctness checks alone leaves that question open.
 
-Show the cost that got worse, too. On the measured Linux x86-64 AVX-512 host, the median first invocation at 10,000 notes took 201.34 seconds in GeistFabrik and 122.91 seconds in RoteFabrik, a 39.0% reduction. Repeat invocations were 11.07× faster. Peak resident memory on the first invocation fell 45.0%, while database size grew 10.7%. A new application database says nothing about whether the OS page cache is cold.
+Show the cost that got worse, too. In the [earlier Linux x86-64 AVX-512 study](benchmarks/qualification/large/README.md), the median first invocation at 10,000 notes took 201.34 seconds in GeistFabrik and 122.91 seconds in RoteFabrik, a 39.0% reduction. Repeat invocations were 11.07× faster. Peak resident memory on the first invocation fell 45.0%, while database size grew 10.7%. A new application database says nothing about whether the OS page cache is cold.
 
 ## 8. Test the benchmark
 
