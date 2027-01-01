@@ -85,6 +85,11 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-284 | done | calendar | RF-283 | Make creation bursts deterministic by note path and keep references within the host limit. |
 | RF-285 | done | coordinator | RF-283 | Verify journal and deadline arbitration on both implementations. |
 | RF-286 | done | coordinator | RF-283 | Update comparisons for the corrected reference and benchmark both projects locally. |
+| RF-287 | active | calendar | RF-286 | Stop recording lexical history when word_burst is disabled and test resumption. |
+| RF-288 | active | host | RF-286 | Restore disabled compiled peers only after a verified diagnostic succeeds. |
+| RF-289 | active | reporting | RF-286 | Report session history and coverage from native and imported records. |
+| RF-290 | active | coordinator | RF-286 | Compare public commands and implement missing CLI paths and option checks. |
+| RF-291 | todo | - | RF-287,RF-288,RF-289,RF-290 | Run active feature tests and update the README and lessons. |
 
 ## Release evidence
 
