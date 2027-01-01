@@ -127,3 +127,30 @@ test "feature ties keep the leading phrase of the captured transit cluster" {
         assert names.contains(phrase)
     }
 }
+
+// The reference SIMD sort uses a network through 256 entries. At 257,
+// one scalar swap puts index 0 at the end. Every complete eight-element
+// batch packs to the right. The batch 248..255 is the last one emitted.
+test "argsort ties cross the network boundary in eight-lane batches" {
+    for n in [255u64, 256u64] {
+        let order = ordered_indices(Vec.filled<f64>(n, 1.0))
+        for i in 0..n { assert order[i] == i }
+    }
+    let wide = ordered_indices(Vec.filled<f64>(257, 1.0))
+    for i in 0..8u64 { assert wide[i] == 248+i }
+    assert wide[256] == 0
+}
+
+test "large linked and vocabulary ranks are ordered permutations" {
+    for n in [257u64, 287u64, 288u64, 511u64, 1024u64] {
+        let keys: Vec<f64> = []
+        for i in 0..n { keys.push(-((17*i + i/41) % 23).to_f64()) }
+        let order = ordered_indices(keys)
+        let seen: Set<u64> = Set.new()
+        assert order.len() == n
+        for i in 0..n {
+            assert order[i] < n && seen.insert(order[i])
+            if i > 0 { assert keys[order[i-1]] <= keys[order[i]] }
+        }
+    }
+}

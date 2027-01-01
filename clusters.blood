@@ -72,7 +72,7 @@ priv fn linkage(v: Vec<Vec<f32>>, d: u64) -> Vec<Edge> {
     // sklearn orders this path by np.argsort(distance). A stable sort
     // can promote a tied noise row into a minimum-sized cluster.
     let distances: Vec<f64> = [edge.distance for edge in edges]
-    let sorted: Vec<Edge> = [edges[i] for i in bitonic_order(distances)]
+    let sorted: Vec<Edge> = [edges[i] for i in ordered_indices(distances)]
     sorted
 }
 

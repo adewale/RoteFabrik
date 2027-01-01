@@ -96,8 +96,12 @@ priv fn candidates(docs: Vec<Vec<str>>, grams: u64, keep: u64) -> Vec<Vec<Term>>
     let vocab = total.keys_view().to_vec()
     vocab.sort()
     if vocab.len() > 100 {
-        vocab.sort_by { a, b => (total.lookup(b) ?? 0).cmp(total.lookup(a) ?? 0) }
-        vocab.truncate(100)
+        // CountVectorizer first orders alphabetically, then masks all but
+        // the first 100 indices in argsort(-frequency).
+        let neg: Vec<f64> = [-(total.lookup(key) ?? 0).to_f64() for key in vocab]
+        let order = ordered_indices(neg)
+        let kept: Vec<str> = [vocab[order[i]].clone() for i in 0..100u64]
+        vocab = move kept
         vocab.sort()
     }
     let result: Vec<Vec<Term>> = []
