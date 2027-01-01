@@ -1,0 +1,146 @@
+namespace rotefabrik.minilm
+
+// Two independently specified tensors. Put the second one first in the
+// directory to exercise a different key order from the data order.
+priv const TINY: str = r#"{"b":{"dtype":"F32","shape":[1,2],"data_offsets":[4,12]},"a":{"dtype":"F32","shape":[1],"data_offsets":[0,4]}}"#
+
+priv fn tiny_schema() -> Map<str, Vec<u64>> {
+    let schema: Map<str, Vec<u64>> = Map.new()
+    schema.insert("a", [1])
+    schema.insert("b", [1, 2])
+    schema
+}
+
+priv fn tiny_file(header: str) -> std.bytes.Bytes {
+    let file = std.bytes.Bytes.new()
+    file.push_u64_le(header.len())
+    file.push_str(header)
+    file.push_u32_le(0x3f800000)
+    file.push_u32_le(0xc0000000)
+    file.push_u32_le(0x3f000000)
+    file
+}
+
+test "out-of-order directory resolves two little-endian F32 tensors" {
+    let weights = decode_weights(tiny_file(TINY), tiny_schema())?
+    let first = weights.tensor("a")?
+    let second = weights.tensor("b")?
+    assert first.len() == 1 && first[0] == 1.0
+    assert second.len() == 2 && second[0] == -2.0 && second[1] == 0.5
+    assert (try weights.tensor("missing")) is .Err
+}
+
+priv fn rejected(file: [u8], reason: InvalidWeights) -> bool {
+    let result = try decode_weights(file, tiny_schema())
+    match result {
+        .Err(e) => e == reason,
+        .Ok(_) => false
+    }
+}
+
+test "length is bounded before addition or slicing" {
+    assert rejected(b"", .Length)
+    assert rejected(b"1234567", .Length)
+    let short = tiny_file(TINY)
+    short.put_u64_le(0, short.len())
+    assert rejected(short, .Length)
+    short.put_u64_le(0, std.u64.MAX)
+    assert rejected(short, .Length)
+    let large = std.bytes.Bytes.zeroed(8 + 65537)
+    large.put_u64_le(0, 65537)
+    assert rejected(large, .Length)
+    let empty = tiny_file("")
+    assert rejected(empty, .Header)
+}
+
+test "strict JSON, padding and UTF-8" {
+    let headers: Vec<str> = ["[1]", " {}", "{", "{} {}", "{\"bad\":[[[[0]]]]}", "$TINY\t"]
+    for h in headers { assert rejected(tiny_file(h), .Header) }
+    let bad_byte = tiny_file(TINY)
+    let edit = bad_byte.slice_mut(10, 11)
+    edit[0] = 255
+    assert rejected(bad_byte, .Header)
+    let _ = decode_weights(tiny_file("$TINY    "), tiny_schema())?
+}
+
+test "metadata must be a unique string map" {
+    let valid = TINY.replace("{\"b\"", "{\"__metadata__\":{\"format\":\"pt\"},\"b\"")
+    let _ = decode_weights(tiny_file(valid), tiny_schema())?
+    assert rejected(tiny_file(valid.replace("\"pt\"", "1")), .Metadata)
+    assert rejected(tiny_file(valid.replace("\"pt\"", "\"pt\",\"format\":\"tf\"")), .Metadata)
+    assert rejected(tiny_file(valid.replace("\"b\"", "\"__metadata__\":{},\"b\"")), .Metadata)
+}
+
+test "missing, unknown and duplicate names, including escaped aliases" {
+    assert rejected(tiny_file("{}"), .Name)
+    assert rejected(tiny_file(TINY.replace("\"b\"", "\"c\"")), .Name)
+    assert rejected(tiny_file(TINY.replace("\"a\"", "\"b\"")), .Name)
+    assert rejected(tiny_file(TINY.replace("\"a\"", "\"\\u0062\"")), .Name)
+    assert rejected(tiny_file(TINY.replace("\"dtype\"", "\"dtype\":\"F32\",\"dtype\"")), .Header)
+}
+
+test "dtype, rank and dimensions must agree with the schema" {
+    assert rejected(tiny_file(TINY.replace("F32", "F16")), .Dtype)
+    let invalid: Vec<str> = ["[2,1]", "[2]", "[1,2,1]", "[]", "[1,0]", "[-1,2]",
+                             "[1.0,2]", "[18446744073709551616,2]"]
+    for shape in invalid {
+        assert rejected(tiny_file(TINY.replace("[1,2]", shape)), .Shape)
+    }
+}
+
+test "ranges reject overlap, holes, arithmetic overflow and trailing data" {
+    let invalid: Vec<str> = ["[0,8]", "[5,12]", "[12,4]", "[8,16]", "[-4,4]", "[4]",
+                             "[4,12,12]", "[18446744073709551615,7]"]
+    for span in invalid {
+        assert rejected(tiny_file(TINY.replace("[4,12]", span)), .Offsets)
+    }
+    let file = tiny_file(TINY)
+    assert rejected(file.view_of()[..file.len() - 1], .Offsets)
+    file.push_u32_le(0)
+    assert rejected(file, .Offsets)
+    let hole = tiny_file(TINY.replace("[4,12]", "[8,16]"))
+    hole.push_u32_le(0)
+    assert rejected(hole, .Offsets)
+}
+
+test "infinities and NaNs are refused before model use" {
+    let invalid: Vec<u32> = [0x7f800000, 0xff800000, 0x7fc00000]
+    for bits in invalid {
+        let file = tiny_file(TINY)
+        file.put_u32_le(8 + TINY.len(), bits)
+        assert rejected(file, .NonFinite)
+    }
+}
+
+test "only the exact partition of 12 payload bytes is valid" (seed: u64, mut t: std.Tape) {
+    // Preserve the correct byte widths but vary the start positions. Either
+    // ordering of the two tensors is legal, all other layouts must fail.
+    let a = t.pick(9)
+    let b = t.pick(5)
+    let h = TINY.replace("[4,12]", "[$b,${b + 8}]").replace("[0,4]", "[$a,${a + 4}]")
+    let valid = (a == 0 && b == 4) || (a == 8 && b == 0)
+    let result = try decode_weights(tiny_file(h), tiny_schema())
+    assert result.is_ok() == valid
+}
+
+test "pinned model has the documented architecture" {
+    let schema = model_schema()
+    assert schema.len() == 103
+    let ff: Vec<u64> = [1536, 384]
+    let word: Vec<u64> = [30522, 384]
+    assert schema.get("encoder.layer.5.intermediate.dense.weight")? == ff
+    assert schema.get("embeddings.word_embeddings.weight")? == word
+    let count = 0u64
+    for shape in schema.values_view() {
+        let n = 1u64
+        for d in shape { n *= d }
+        count += n
+    }
+    assert count == 22713216
+}
+
+test "a leading hole and a later overlap cannot cancel out" {
+    // Reduced seed 5 with the contiguous-span guard deliberately removed.
+    let h = TINY.replace("[4,12]", "[1,9]").replace("[0,4]", "[8,12]")
+    assert rejected(tiny_file(h), .Offsets)
+}

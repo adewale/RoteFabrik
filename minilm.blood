@@ -1,0 +1,154 @@
+namespace rotefabrik.minilm
+
+// Fixed architecture from GeistFabrik's all-MiniLM-L6-v2/config.json.
+// Matrix shapes are [output, input] in the stored linear layers.
+pub const WIDTH: u64 = 384
+pub const INTERMEDIATE: u64 = 1536
+pub const LAYERS: u64 = 6
+pub const VOCAB: u64 = 30522
+pub const MODEL_SHA256: str = "1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac"
+priv const MODEL_BYTES: u64 = 90864192
+priv const MAX_HEADER: u64 = 65536
+
+priv fn linear(mut schema: Map<str, Vec<u64>>, prefix: str, rows: u64, cols: u64) {
+    schema.insert("${prefix}.weight", [rows, cols])
+    schema.insert("${prefix}.bias", [rows])
+}
+
+priv fn norm(mut schema: Map<str, Vec<u64>>, prefix: str) {
+    schema.insert("${prefix}.weight", [WIDTH])
+    schema.insert("${prefix}.bias", [WIDTH])
+}
+
+priv fn model_schema() -> Map<str, Vec<u64>> {
+    let schema: Map<str, Vec<u64>> = Map.new()
+    schema.insert("embeddings.word_embeddings.weight", [VOCAB, WIDTH])
+    schema.insert("embeddings.position_embeddings.weight", [512, WIDTH])
+    schema.insert("embeddings.token_type_embeddings.weight", [2, WIDTH])
+    norm(mut schema, "embeddings.LayerNorm")
+    for i in 0..LAYERS {
+        let layer = "encoder.layer.$i"
+        linear(mut schema, "${layer}.attention.self.query", WIDTH, WIDTH)
+        linear(mut schema, "${layer}.attention.self.key", WIDTH, WIDTH)
+        linear(mut schema, "${layer}.attention.self.value", WIDTH, WIDTH)
+        linear(mut schema, "${layer}.attention.output.dense", WIDTH, WIDTH)
+        norm(mut schema, "${layer}.attention.output.LayerNorm")
+        linear(mut schema, "${layer}.intermediate.dense", INTERMEDIATE, WIDTH)
+        linear(mut schema, "${layer}.output.dense", WIDTH, INTERMEDIATE)
+        norm(mut schema, "${layer}.output.LayerNorm")
+    }
+    linear(mut schema, "pooler.dense", WIDTH, WIDTH)
+    schema
+}
+
+@derive(Copy, Show, Eq)
+pub enum InvalidWeights { Length, Header, Metadata, Name, Dtype, Shape, Offsets, NonFinite, Digest }
+
+@derive(Copy)
+priv struct Span { start: u64, end: u64 }
+
+pub struct Weights {
+    priv spans: Map<str, Span>
+    priv values: Vec<f32>
+}
+
+/// Borrow one row-major tensor without copying the model or its elements.
+pub fn Weights.tensor(w: Weights, name: str) -> [f32] from { w } fails { std.NotFound } {
+    let span = w.spans.get(name)?
+    w.values.view_of()[span.start / 4..span.end / 4]
+}
+
+priv fn tensor_span(item: std.json.DocNode, shape: Vec<u64>, payload_len: u64)
+    -> Span fails { InvalidWeights } {
+    // Requiring all three distinct fields and exactly three entries also
+    // rejects duplicate keys, including equivalent JSON-escaped spellings.
+    if !item.is_object() || item.len() != 3 { fail .Header }
+    let .Some(dtype) = item.get("dtype") else { fail .Dtype }
+    if dtype.as_str() != .Some("F32") { fail .Dtype }
+    let .Some(dims) = item.get("shape") else { fail .Shape }
+    if !dims.is_array() || dims.len() != shape.len() { fail .Shape }
+    let size = 4u64
+    for i in 0..shape.len() {
+        let .Some(dim) = dims.at(i) else { fail .Shape }
+        if dim.as_u64() != .Some(shape[i]) { fail .Shape }
+        // Only multiply constants from our own small, trusted schema.
+        size *= shape[i]
+    }
+    let .Some(offsets) = item.get("data_offsets") else { fail .Offsets }
+    if !offsets.is_array() || offsets.len() != 2 { fail .Offsets }
+    let .Some(lo) = offsets.at(0) else { fail .Offsets }
+    let .Some(hi) = offsets.at(1) else { fail .Offsets }
+    let .Some(start) = lo.as_u64() else { fail .Offsets }
+    let .Some(end) = hi.as_u64() else { fail .Offsets }
+    if start > end || end > payload_len || end - start != size { fail .Offsets }
+    Span { start, end }
+}
+
+priv fn directory(header: [u8], payload_len: u64, schema: Map<str, Vec<u64>>)
+    -> Map<str, Span> fails { InvalidWeights } {
+    if header.len() == 0 || header[0] != '{' { fail .Header }
+    let .Ok(doc) = try std.json.Doc.parse_bytes_with(header, max_depth: 3, surrogates: .Reject)
+        else { fail .Header }
+    let root = doc.root()
+    for byte in header[root.raw_bytes().len()..] {
+        if byte != ' ' { fail .Header }
+    }
+    let spans: Map<str, Span> = Map.new()
+    let meta_seen = false
+    let fields = root.fields()
+    while fields.next(root) is .Some(field) {
+        let name = field.key_str()
+        if name == "__metadata__" {
+            if meta_seen || !field.value.is_object() { fail .Metadata }
+            meta_seen = true
+            let keys: Set<str> = Set.new()
+            let attrs = field.value.fields()
+            while attrs.next(field.value) is .Some(attr) {
+                if !attr.value.is_str() || !keys.insert(attr.key_str()) { fail .Metadata }
+            }
+            continue
+        }
+        if spans.contains(name) { fail .Name }
+        let .Some(shape) = schema.lookup(name) else { fail .Name }
+        let span = tensor_span(field.value, shape, payload_len)?
+        spans.insert(move name, span)
+    }
+    if spans.len() != schema.len() { fail .Name }
+    // Safetensors permits directory entries in any order. The entire payload
+    // must be tiled exactly once when read in ascending offset order.
+    let sorted = spans.values()
+    sorted.sort_by { a, b => a.start.cmp(b.start) }
+    let next = 0u64
+    for span in sorted {
+        if span.start != next { fail .Offsets }
+        next = span.end
+    }
+    if next != payload_len { fail .Offsets }
+    spans
+}
+
+priv fn decode_weights(data: [u8], schema: Map<str, Vec<u64>>) -> Weights fails { InvalidWeights } {
+    if data.len() < 8 { fail .Length }
+    let n = std.bytes.load_u64_le(data, 0)
+    if n > MAX_HEADER || n > data.len() - 8 { fail .Length }
+    let start = 8 + n
+    let payload = data[start..]
+    let spans = directory(data[8..start], payload.len(), schema)?
+    let count = payload.len() / 4
+    let values: Vec<f32> = Vec.with_capacity(count)
+    for i in 0..count {
+        let x = std.f32.from_bits(std.bytes.load_u32_le(payload, 4 * i))
+        if !std.f32.is_finite(x) { fail .NonFinite }
+        values.push(x)
+    }
+    Weights { spans: move spans, values: move values }
+}
+
+/// Load the exact GeistFabrik snapshot from a single bounded read.
+pub fn load_weights(path: str) -> Weights needs { std.sys.Fs }
+    fails { std.sys.IoError, InvalidWeights } {
+    let bytes = std.sys.Fs.read_regular_bounded(path, MODEL_BYTES)?
+    if bytes.len() != MODEL_BYTES { fail .Length }
+    if std.enc.hex_32(std.crypto.sha256(bytes)) != MODEL_SHA256 { fail .Digest }
+    decode_weights(bytes, model_schema())?
+}

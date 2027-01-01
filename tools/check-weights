@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+if [ "$#" -ne 1 ]; then
+    echo 'usage: tools/check-weights PATH/TO/model.safetensors' >&2
+    exit 2
+fi
+case "$1" in
+    /*) model=$1 ;;
+    *) model=$PWD/$1 ;;
+esac
+cd "$(dirname "$0")/.."
+exec blood run --release rotefabrik.minilm.main -- "$model"
