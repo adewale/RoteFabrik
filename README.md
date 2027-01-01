@@ -26,6 +26,8 @@ Keep the `grammars` directory and these executables together under `build`.
 | `words_1` | Metadata provider for word counts |
 | `hubs_1` | Vault query provider for hub IDs |
 
+**Upgrading an existing index.** Keep the [model files](docs/weights.md) available for the first semantic refresh. The [updated encoder](docs/encoder.md#cpu-floating-point-behavior) recomputes `minilm-v1` entries under `minilm-v2`. Existing historical observations stay in the database.
+
 The application uses Blood throughout, including MiniLM inference, tokenizer, clustering and bsqlite. It needs no Python, model service or network connection at runtime. There are no GitHub Actions workflows.
 
 ## Try it
