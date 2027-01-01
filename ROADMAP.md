@@ -56,9 +56,19 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-220 | done | coordinator | RF-140,RF-210,RF-212,RF-213,RF-221,RF-222,RF-223,RF-224,RF-225,RF-226 | Check full CLI, config, validation, statistics, session diff, journal replay, history import and extension migration. |
 | RF-230 | done | coordinator | RF-220,RF-211 | Release candidate passes offline install, copy-only migration, audit replay, benchmarks and platform matrix. |
 | RF-240 | done | coordinator | RF-230 | Capture the product specification, implementation sequence, release criteria and verified limits. |
-| RF-250 | review | coordinator | RF-240 | Measure larger vaults with the pinned engines, expose output differences and audit benchmark validity. |
-| RF-251 | review | coordinator | RF-240 | Check standalone external plugin coverage and platform limits. |
+| RF-250 | done | coordinator | RF-240 | Measure larger vaults with the pinned engines, expose output differences and audit benchmark validity. |
+| RF-251 | done | coordinator | RF-250 | Check standalone external plugin coverage and platform limits. |
+| RF-260 | todo | - | RF-250 | Match six-word excerpt context and Unicode word boundaries in word_burst. Replay Field 00580, the narrative heading and long-passage cases. |
+| RF-261 | todo | - | RF-250 | Trace and correct cluster membership, feature cutoffs and label ordering. Check the 512-note groups and all 99 reference groups at 4,096 notes. |
+| RF-262 | todo | - | RF-250 | Preserve within-day modification order for candidate selection. Match both 201-note bridge outputs after changing only N201 and retain the 200-note control. |
+| RF-263 | todo | - | RF-250 | Resolve graph-only history semantics without silently requiring a model. Compare the next temporal session after a fresh density preview. |
+| RF-264 | todo | - | RF-250 | Profile model loading, batching and pair searches. Demonstrate lower first and repeat median latency with equal outputs at 4,096 notes on a controlled host. |
+| RF-265 | todo | - | RF-251 | Make the metadata size refusal actionable. Retain the 4 MiB limit tests and specify capability and admission checks for additional external roles. |
+| RF-266 | todo | - | RF-251 | Exercise native ARM and additional operating systems with full semantic, peer and recovery cases. Record unsupported targets and exact toolchains. |
+| RF-267 | todo | - | RF-260,RF-261,RF-262,RF-263,RF-264 | Repeat scale qualification with matched outputs, histories, multiple runs at 4,096 and a full registry above the 5,000-note clustering threshold. |
 
 ## Release evidence
 
 The first pass through the graph is complete on Linux x86-64 with Blood 0.0.29 and Clang 19. See the [comparison](docs/comparison.md), [test commands](docs/testing.md) and [task log](LOG.md) for the tested scope. Other platforms remain unverified. File any newly discovered compatibility issue as a separate row with a reproducer and explicit dependencies.
+
+The [larger study](docs/scale.md) found compatibility and performance regressions. RF-250 and RF-251 record completed measurements. The [audit](benchmarks/scale/audit.md) and [portability report](docs/portability.md) describe the failures and coverage limits behind the open work.
