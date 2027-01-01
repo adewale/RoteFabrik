@@ -1,0 +1,42 @@
+namespace rotefabrik.wordpiece
+
+// Fixed IDs from a separate Hugging Face tokenizer. Optional files provide
+// one local text per line of token IDs for differential checks.
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs }
+    fails { std.sys.IoError, InvalidTokenizer, std.json.Bad, std.Malformed } {
+    let args = std.os.args()
+    if args.is_empty() {
+        std.sys.Stdio.eprintln("usage: tools/check-tokenizer tokenizer.json [text-file ...]")
+        return 2
+    }
+    let tok = load_tokenizer(args[0])?
+    let examples: Vec<str> = [
+        "", "Héllo, 世界!", "Café\tnaïve—café", "[CLS] [MASK]é", "🙂",
+        "abc\u{0}def", "x".repeat(101), "aa中日a", "unaffordable rethinking",
+        "Été's 中文。", "hello☃", "hello[PAD]world"
+    ]
+    let expected: Vec<Vec<u64>> = [
+        [101, 102], [101, 7592, 1010, 1745, 100, 999, 102],
+        [101, 7668, 15743, 1517, 7668, 102], [101, 101, 103, 1041, 102],
+        [101, 100, 102], [101, 5925, 3207, 2546, 102], [101, 100, 102],
+        [101, 9779, 1746, 1864, 1037, 102],
+        [101, 14477, 4246, 8551, 3085, 2128, 15222, 8950, 2075, 102],
+        [101, 3802, 2063, 1005, 1055, 1746, 1861, 1636, 102],
+        [101, 100, 102], [101, 7592, 0, 2088, 102]
+    ]
+    for i in 0..examples.len() {
+        let ids = tok.encode(examples[i])
+        if ids != expected[i] {
+            std.sys.Stdio.eprintln("Tokenizer mismatch in example $i: ${std.json.encode(ids)}")
+            return 1
+        }
+    }
+    if args.len() == 1 {
+        std.sys.Stdio.write_out("MiniLM tokenizer verified on ${examples.len()} reference examples.\n")?
+    }
+    for i in 1..args.len() {
+        let text = std.sys.Fs.read_regular_bounded(args[i], 1048576)?.to_str()?
+        std.sys.Stdio.write_out("${std.json.encode(tok.encode(text))}\n")?
+    }
+    0
+}
