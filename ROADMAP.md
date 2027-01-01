@@ -82,8 +82,8 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-281 | done | coordinator | RF-277 | Explain and repair the 10,000-note label differences without changing the oracle, tied-edge order or tolerances. |
 | RF-282 | done | coordinator | RF-278,RF-279,RF-280,RF-281 | Requalify the corrected build on the paired workload and preserve the failed diagnostic comparison. |
 | RF-283 | done | coordinator | RF-282 | Update and rename the practical porting guide, verify the worked examples and repair all incoming links. |
-| RF-284 | active | calendar | RF-283 | Make creation bursts deterministic by note path and keep references within the host limit. |
-| RF-285 | active | coordinator | RF-283 | Verify journal and deadline arbitration on both implementations. |
+| RF-284 | done | calendar | RF-283 | Make creation bursts deterministic by note path and keep references within the host limit. |
+| RF-285 | done | coordinator | RF-283 | Verify journal and deadline arbitration on both implementations. |
 | RF-286 | active | coordinator | RF-283 | Update comparisons for the corrected reference and benchmark both projects locally. |
 
 ## Release evidence

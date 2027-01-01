@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Independent expectations for the 25% import rule and 100-citation limit.
+# Both CLIs must be installed with the same model. No network access needed.
+set -euo pipefail
+if [[ $# != 2 || ! -x $1 || ! -x $2 ]]; then
+    echo 'usage: tools/check-burst-pair /path/to/gf /path/to/rf' >&2
+    exit 2
+fi
+gf=$(realpath "$1")
+rf=$(realpath "$2")
+export TZ=UTC LC_ALL=C.UTF-8 GEISTFABRIK_OFFLINE=1 HF_HUB_OFFLINE=1 PYTHONHASHSEED=0
+unset RF_OBSERVED_DAY RF_AUDIT_GEISTS
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+cd "$scratch"
+
+manifest() (
+    cd "$1"
+    sha256sum -- *.md
+    stat -c '%n %y' -- *.md
+    find . -path "./$2" -prune -o -printf '%y %p\n' | sort
+)
+
+for n in 100 101 102; do
+    source_dir=$PWD/$n/source
+    mkdir -p "$source_dir/.obsidian"
+    for i in {1..404}; do
+        day=02
+        if ((i <= n)); then day=01; fi
+        printf '%s\n' '---' "created: 2024-01-$day" 'modified: 2024-01-03' '---' \
+            "Observation number $i in a synthetic notebook." > "$source_dir/Note-$i.md"
+    done
+    touch -t 202401030000 "$source_dir"/*.md
+    manifest "$source_dir" _unused > "$n/manifest"
+    for engine in gf rf; do
+        vault=$PWD/$n/$engine
+        cp -a "$source_dir" "$vault"
+        managed=_geistfabrik
+        if [[ $engine == rf ]]; then
+            managed=_rotefabrik
+            export RF_AUDIT_GEISTS=1
+        else
+            unset RF_AUDIT_GEISTS
+        fi
+        manifest "$vault" "$managed" | cmp "$n/manifest" -
+        "${!engine}" init "$vault" >/dev/null
+        manifest "$vault" "$managed" | cmp "$n/manifest" -
+        if ! "${!engine}" invoke "$vault" --date 2024-01-31 --geist creation_burst --no-filter \
+            > "$n/$engine.txt" 2>"$n/$engine.err"; then
+            cat "$n/$engine.err" >&2
+            exit 1
+        fi
+        manifest "$vault" "$managed" | cmp "$n/manifest" -
+    done
+done
+
+node <<'JS'
+const fs = require('node:fs'), assert = require('node:assert/strict')
+const sha = text => require('node:crypto').createHash('sha256').update(text).digest('hex')
+const pairs = []
+for (const n of [100, 101, 102]) {
+    const read = file => fs.readFileSync(n + '/' + file, 'utf8')
+    const names = fs.readdirSync(n + '/source').filter(f => f.endsWith('.md')).sort()
+    const cohort = names.filter(f => read('source/' + f).includes('created: 2024-01-01\n'))
+    assert.equal(names.length, 404)
+    assert.equal(cohort.length, n)
+    const generated = Number(n <= 101)
+    const refs = cohort.slice(0, 100).map(f => '[[' + f.slice(0, -3) + ']]')
+    const text = `On 2024-01-01, you created ${n} notes in one day: ${refs.slice(0, 8).join(', ')}, and ${n-8} more. What was special about that day?`
+    const row = generated ? '## creation_burst\n' + text + '\n_Notes: ' + refs.join(', ') + '_' : ''
+    const gf = read('gf.txt'), rf = read('rf.txt')
+    assert(gf.includes('Executing 1 geist...'))
+    assert(gf.includes(`Code geists: ${generated} produced output, ${1-generated} healthy empty, 0 failed, 0 skipped, 0 unknown`))
+    assert(gf.includes(`Selected ${generated} final suggestions`))
+    assert(!/failed:|\bx creation_burst:|Timeouts:|Errors:/.test(gf + read('gf.err')))
+    assert.equal(read('rf.err'), `RF_GEIST creation_burst ${generated}\n`)
+    for (const output of [gf, rf]) {
+        assert.equal((output.match(/^## /gm) || []).length, generated)
+        assert.equal((output.match(/^_Notes: /gm) || []).length, generated)
+        if (generated) assert.equal(output.match(/^## creation_burst\n[^\n]+\n_Notes: .+_$/m)?.[0], row)
+        else assert.match(output, /^No suggestions to display\.$/m)
+    }
+    pairs.push({n, notes: names.length, manifest: sha(read('manifest')),
+        outcome: generated ? 'produced' : 'healthy empty',
+        references: generated ? refs.length : 0, row: sha(row), equal: true})
+}
+console.log(JSON.stringify(pairs, null, 2))
+JS

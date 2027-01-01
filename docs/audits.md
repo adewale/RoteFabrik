@@ -32,7 +32,7 @@ The [driver](../attempt_trace.blood) dispatches five events into the real [seria
 
 ## First review of GeistFabrik
 
-Two independent sub-agents inspected [ca5ffd2](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae). The following are source hypotheses with bounded model counterexamples. Neither was reproduced against the running reference program. No changes were made upstream.
+Two independent sub-agents inspected [ca5ffd2](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae). Both bounded counterexamples were later reproduced against the running reference and fixed upstream. The original transitions below describe the failing revision. RoteFabrik already enforced the two ordering constraints. The models cover fewer cases than the process tests.
 
 ### J1 · A previous writer cleans up a later writer’s record
 
@@ -47,7 +47,9 @@ Two independent sub-agents inspected [ca5ffd2](https://github.com/adewale/geist_
 
 The transactional write lock protects staging, but the cleanup follows the commit. The unsafe control fails `RecoveredAgreement` on `PrepareB → CleanupA → InstallB → CrashB → Recover`. Holding a separate per-date writer lease through cleanup excludes this ordering. EveryState 0.4.14 exhausted 11 distinct states in that configuration.
 
-Bounds are two writers, one date, distinct content, starting just after A commits. Only B can crash at modeled durable boundaries. No user edits, power loss, partial writes, repeated restart or identical payloads. RF-140 must exercise actual process death and retained user edits. Check for overlapping cleanup on rollback too.
+Bounds are two writers, one date, distinct content, starting just after A commits. Only B can crash at modeled durable boundaries. No user edits, power loss, partial writes, repeated restart or identical payloads. [RoteFabrik’s process tests](../tools/check-journal) block an overlapping writer and kill a process at three boundaries. They also test an edited journal, a forced rewrite with the same empty suggestions and identical output, and repeated recovery.
+
+[GeistFabrik’s interleaving tests](https://github.com/adewale/geist_fabrik/blob/5466be6e710a17036e8c592317b383c2b4fb9643/tests/integration/test_journal_process_recovery.py) exposed an older writer deleting the pending record and backup needed by a newer writer. Cleanup now checks ownership under a database write lock. A separate crash test showed that comparing suggestion rows could lose a prior edit if the old and replacement rows were identical. New commits record a per-date generation in the same transaction as the rows. Only legacy pending records still depend on row comparison.
 
 ### A1 · An attempt records success and timeout
 
@@ -63,7 +65,7 @@ Bounds are two writers, one date, distinct content, starting just after A commit
 
 The reference alarm scope includes the success write. The unsafe control leaves it armed until return. `ClaimResult(1) → CommitSuccess(1) → Timeout(1)` changes the streak from 1 to 0 to 1 and breaks `OneOutcome`. With atomic claiming, EveryState exhausted 24 distinct states. A separate valid success can still clear intervening failures from another attempt, matching the reference’s completion-order policy.
 
-Bounds are two already admitted attempts for one geist, starting at one failure, serialized status writes and no database failure. Completion is checked only if both terminate. RF-130 must cover actual deadline arbitration, persistent idempotence across retries, disabled-state admission and recovery after termination.
+Bounds are two already admitted attempts for one geist, starting at one failure, serialized status writes and no database failure. Completion is checked only if both terminate. [RoteFabrik’s host tests](../tools/check-host) cover admission, process termination, late replies and timeout arbitration. [GeistFabrik’s status regressions](https://github.com/adewale/geist_fabrik/blob/5466be6e710a17036e8c592317b383c2b4fb9643/tests/unit/test_geist_status.py) force a late deadline and a host error during settlement. The host disarms the deadline before it writes success or logs the result. The fix also passed a live one-second POSIX timer check with success logging delayed beyond that deadline.
 
 ## Next audit scopes
 

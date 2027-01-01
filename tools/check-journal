@@ -58,6 +58,21 @@ for cut in prepared installed committed; do
     everystate conform -trace "$work/trace" models/Journal.tla
 done
 
+# B already committed [] and markdown B. A forced re-publication of B
+# has the very same stored digest AND suggestions. A generation is the
+# only way to tell if the edit present before replacement must come back.
+for cut in installed committed; do
+    printf 'edited before force' > "$file"
+    crash "$cut"
+    test "$(cat "$file")" = B
+    "$probe" "$work" recover > "$work/rewrite"
+    test ! -f "$intent"
+    expected='edited before force'
+    if [ "$cut" = committed ]; then expected=B; fi
+    test "$(cat "$file")" = "$expected"
+    jq -es '.[-1].state.db == "B" and .[-1].state.pending == "none"' "$work/rewrite" >/dev/null
+done
+
 # A user edit after a precommit install must survive repeated recovery.
 crash installed
 printf 'hand edited' > "$file"
@@ -65,4 +80,4 @@ printf 'hand edited' > "$file"
 "$probe" "$work" conflict
 test "$(cat "$file")" = 'hand edited'
 test -f "$intent"
-echo 'Verified serialized journal writes, three process exits, idempotent recovery and preserved edits.'
+echo 'Verified serialized journal writes, same-row rewrites, crash recovery and preserved edits.'

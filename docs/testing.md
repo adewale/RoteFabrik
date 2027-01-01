@@ -10,7 +10,9 @@
 
 ## Implemented today
 
-All source expectations use [GeistFabrik ca5ffd26b09b4ad006852ac87ab82192a3d041ae](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae).
+The original source expectations use [GeistFabrik ca5ffd26b09b4ad006852ac87ab82192a3d041ae](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae).
+
+[Combined sessions](../fixtures/invocations/README.md), [two-day history](../fixtures/history/README.md) and [leap day](../fixtures/calendar/README.md) were captured again from GeistFabrik 03ead346 after fixing creation bursts. Use `tools/check-nested` on each executable for opposite file creation orders. Run `tools/check-burst-pair "$GF" "$RF"` for the 100, 101 and 102 boundaries. The [state-machine audit](audits.md) tracks both implementations' recovery and deadline tests.
 
 | Blood case | Independent expectation | Scope |
 |---|---|---|

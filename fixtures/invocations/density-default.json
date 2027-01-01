@@ -11,17 +11,17 @@
   },
   {
     "geist_id": "creation_burst",
-    "text": "On 2024-01-31, you created 9 notes in one day: [[Dogwood]], [[Island]], [[Elm]], [[Alder]], [[Birch]], [[Hub]], [[Fir]], [[Gum]], and 1 more. What was special about that day?",
+    "text": "On 2024-01-31, you created 9 notes in one day: [[Alder]], [[Birch]], [[Cedar]], [[Dogwood]], [[Elm]], [[Fir]], [[Gum]], [[Hub]], and 1 more. What was special about that day?",
     "notes": [
-      "Dogwood",
-      "Island",
-      "Elm",
       "Alder",
       "Birch",
-      "Hub",
+      "Cedar",
+      "Dogwood",
+      "Elm",
       "Fir",
       "Gum",
-      "Cedar"
+      "Hub",
+      "Island"
     ]
   },
   {

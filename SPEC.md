@@ -2,7 +2,7 @@
 
 RoteFabrik helps an Obsidian user discover connections across their own Markdown notes. It reads a vault locally and offers questions or observations with ordered references back to the notes. A *geist* is a suggestion generator. A geist may abstain when it lacks evidence.
 
-The compatibility target is [GeistFabrik at ca5ffd26](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae). The [implementation plan](PLAN.md) describes how to build and verify the port. The [original comparison](docs/comparison.md) and [current qualification](benchmarks/qualification/README.md) record separate revisions and workloads. Start with the [CLI examples](README.md) to try it.
+The current compatibility target is [GeistFabrik 5466be6e](https://github.com/adewale/geist_fabrik/tree/5466be6e710a17036e8c592317b383c2b4fb9643). Earlier fixtures retain their own source pins. For a creation burst, order notes by full relative path, preserve the true count and cite at most 100 notes. A forced journal rewrite must distinguish a committed replacement from a rollback even when the suggestions are unchanged. Each plugin attempt has exactly one terminal outcome. The [implementation plan](PLAN.md) describes how to build and verify the port. The [original comparison](docs/comparison.md) and [current qualification](benchmarks/qualification/README.md) record separate revisions and workloads. Start with the [CLI examples](README.md) to try it.
 
 ## Operating constraints
 

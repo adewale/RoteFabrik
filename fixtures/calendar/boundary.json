@@ -1,0 +1,29 @@
+[
+  {
+    "n": 100,
+    "notes": 404,
+    "manifest": "7f12026e72f4b5f0df4385578f8c627d916112f1c3683fc1e7bb12117fba8fbf",
+    "outcome": "produced",
+    "references": 100,
+    "row": "aeff2600c40f8a584355dec85b98e322afb47f524e2af8bf2578067a29d2955a",
+    "equal": true
+  },
+  {
+    "n": 101,
+    "notes": 404,
+    "manifest": "dce718ebab00a69aed27ba27daba763ea8111e96d572251b5d49441b1b3df3e2",
+    "outcome": "produced",
+    "references": 100,
+    "row": "507d2c32305d8385a424b82ec2e1358b3454883ef7f0966f5950097dece7f5f1",
+    "equal": true
+  },
+  {
+    "n": 102,
+    "notes": 404,
+    "manifest": "2cbb78b0ff8a0d2961c3505acc1a3461b5485a16587df6533444fef0e040e621",
+    "outcome": "healthy empty",
+    "references": 0,
+    "row": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "equal": true
+  }
+]

@@ -96,9 +96,15 @@ For a review, give the agent a falsifiable claim and the files needed to challen
 
 For each integer threshold **T**, test T−1, T and T+1. Then combine limits. In a vault of 404 notes, 101 notes created on the same day met the 25% selection rule but exceeded a 100-citation limit. Check that unrelated generators still return their results.
 
+Test the original against the same expectation. Both implementations once failed that 101-note case. [The live test](tools/check-burst-pair) now requires a true count of 101 and exactly 100 ordered citations. At 102, both must abstain without a plugin failure. A shared defect can score 100% on a comparison that asks only whether the two programs agree.
+
+For recovery, run two writes with identical rows and different file contents. Put a hand edit in the journal before the second write. Kill the writer either side of commit and recover twice. If the committed state is inferred from the suggestion rows, both outcomes look identical. The [journal tests](tools/check-journal) check which bytes survive. For deadlines, stall the host after accepting a result and check both the persistent status and the event log. See the [reproduced interleavings](docs/audits.md).
+
 ### Treat discovery order as an input
 
 Directory order can affect seeded output. It can also fool the reviewer. Our first 10,000-note attempt stopped because the two GNU `find` lists differed at 6,566 positions. Direct directory reads matched on all 10,000 names. The ten references in a date-based suggestion followed that raw sequence. The manifest tool had introduced a difference the application never saw.
+
+The corrected programs now order same-day notes by full path. [A nested fixture](tools/check-nested) reverses creation order and uses basenames that would sort differently. This makes the ordering rule explicit and lets us remove filesystem-specific staging.
 
 Record names and times before each invocation and hash content separately. Identify the enumeration API the application uses. Cross-check its order against a user-visible result. Our [audited workload](tools/scale-run) generates both copies in numeric order and checks both manifests before timing. The [independent preview verifier](benchmarks/scale/check-preview.cjs) reads the retained directories with `opendir` and checks the complete ordered citation list for the selected date against the source files.
 

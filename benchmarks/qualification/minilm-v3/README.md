@@ -1,6 +1,6 @@
 # Numerical and traversal regressions
 
-The [corrected sources](https://github.com/adewale/RoteFabrik/tree/dbde446792b0c294a478ac2f09ff412696c099c7) were checked against GeistFabrik ca5ffd26 on Linux x86-64. The [first attempt](../large-v2/README.md) had matched every suggestion but changed two stored assignments. Neither the clustering algorithm nor its thresholds changed. The [CPU calculations](../../../docs/encoder.md#cpu-floating-point-behavior) and [directory traversal](../../../calendar_order.blood) changed.
+The [corrected sources](https://github.com/adewale/RoteFabrik/tree/dbde446792b0c294a478ac2f09ff412696c099c7) were checked against GeistFabrik ca5ffd26 on Linux x86-64. The [first attempt](../large-v2/README.md) had matched every suggestion but changed two stored assignments. Neither the clustering algorithm nor its thresholds changed. The [CPU calculations](../../../docs/encoder.md#cpu-floating-point-behavior) and [directory traversal](https://github.com/adewale/RoteFabrik/blob/097377bca51d80c8c2cfacc75e0ea400e7a69e02/calendar_order.blood) changed.
 
 ## Untimed checks
 

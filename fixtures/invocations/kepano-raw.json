@@ -21,14 +21,14 @@
   },
   {
     "geist_id": "creation_burst",
-    "text": "On 2024-01-31, you created 6 notes in one day: [[Readme]], [[Isolated thought]], [[Product usage analysis]], [[2023 Japan Trip]], [[Obsidian]], [[Minimal Theme]]. What was special about that day?",
+    "text": "On 2024-01-31, you created 6 notes in one day: [[2023 Japan Trip]], [[Isolated thought]], [[Minimal Theme]], [[Obsidian]], [[Product usage analysis]], [[Readme]]. What was special about that day?",
     "notes": [
-      "Readme",
-      "Isolated thought",
-      "Product usage analysis",
       "2023 Japan Trip",
+      "Isolated thought",
+      "Minimal Theme",
       "Obsidian",
-      "Minimal Theme"
+      "Product usage analysis",
+      "Readme"
     ]
   },
   {
