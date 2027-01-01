@@ -441,3 +441,5 @@ RF-304 claimed from 6bed9eb on main. The coordinator owns Porting_lessons.md and
 RF-304 entered review at 032b9d3. Ran the sampler example and the failed and corrected report examples from the guide. The original fixture passed. Exchanging the first two selections kept membership and length unchanged and made the position check fail.
 
 RF-304 completed after independent review of 032b9d3 and clarification of the fixture verdict in 0df56fc. The guide covers extracting one operation, preserving caller state and cache behavior, and checking what users receive. Verified the seven sampler tests and the reordered control, the benchmark examples and the 24 versus 25 producing generators across the 15 recorded pairs. The local suite, release rebuild, README checks, AVX-512 layout controls and frozen Blood checks passed. Only documentation changed. No release was published.
+
+RF-305 claimed by coordinator from f088af1 on `rf/305-encoder-stress`. Own `verification/encoder_stress.blood` and `tests/README.md`. The branch audit found the RF-211 stress driver in a scratch checkout only. Next check-in after replaying the repeated batch comparison on the pinned model.
