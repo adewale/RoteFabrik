@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const {join} = require('node:path')
-const read = path => new TextDecoder('utf-8',{fatal:true}).decode(fs.readFileSync(path))
+const read = path => new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(fs.readFileSync(path))
 const root = process.argv[2]
 assert(root && process.argv.length===3,'usage: node tools/feature-pair.cjs OUTPUT_DIRECTORY')
 const get = (engine,name) => read(join(root,engine,name))

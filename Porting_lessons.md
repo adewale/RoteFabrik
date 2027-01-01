@@ -100,6 +100,25 @@ Test the original against the same expectation. Both implementations once failed
 
 For recovery, run two writes with identical rows and different file contents. Put a hand edit in the journal before the second write. Kill the writer either side of commit and recover twice. If the committed state is inferred from the suggestion rows, both outcomes look identical. The [journal tests](tools/check-journal) check which bytes survive. For deadlines, stall the host after accepting a result and check both the persistent status and the event log. See the [reproduced interleavings](docs/audits.md).
 
+### Exercise the same component twice
+
+[Siren’s porting guide](https://github.com/adewale/siren/blob/main/Porting_lessons.md) describes an empty diagram that passed verification. Apply its test to each feature. Make one plausible mistake on purpose. Run the command you intend to publish. If it still passes, fix the comparison before adding examples.
+
+We had executed all 45 geists on large vaults. We had never asked the same grammar to run twice in one invocation. This four-step exercise exposed two bugs.
+
+1. Use `tools/stage-sample density "$vault"` with a fresh path to copy [the nine notes](fixtures/density/input) and set their modification time to noon UTC on January 31, 2024. Set `TZ=UTC`. Configure only `what_if` and leave the other IDs unspecified.
+2. Run `invoke "$vault" --date 2024-01-31 --no-filter --geists what_if,contradictor`, reverse the list, then try `what_if,contradictor,what_if` on a fresh copy.
+3. Check both the text and the ordered references. The last run should mention Fir, Gum and Dogwood in the three `what_if` prompts. Our port chose Birch, Cedar and Alder.
+4. Track the lifetime of each piece of state. Preserving the grammar's random stream fixed the wording. Two notes still differed because the port resampled its note pool. Keeping the first pool for that grammar fixed the remaining mismatches.
+
+We had treated a seed and execution order as sufficient for replay. Record which objects survive a call and which reset. In this case each call has a fresh expansion budget, each grammar keeps a random stream and a sampled pool, and the final display keeps only the last group for each ID. [The executable regression](tools/check-features) tests the resulting text.
+
+### Test the off switch and the way back
+
+Run a successful operation, turn it off, change its inputs, restart and turn it back on. Compare what the next process reads. A disabled `word_burst` generated nothing yet still recorded edits. With all generators disabled the port could replace a saved journal with an empty session. With a supplied model the vault still needs its vector snapshot. Check each side effect separately.
+
+Test a failure threshold with a broken peer, a second failure during a diagnostic, an ordinary retry, a successful diagnostic and another ordinary retry. [The host test](tools/check-host) checks settlement. [The CLI test](tools/check-features) verifies that users can actually reach the recovery path.
+
 ### Treat discovery order as an input
 
 Directory order can affect seeded output. It can also fool the reviewer. Our first 10,000-note attempt stopped because the two GNU `find` lists differed at 6,566 positions. Direct directory reads matched on all 10,000 names. The ten references in a date-based suggestion followed that raw sequence. The manifest tool had introduced a difference the application never saw.
@@ -167,6 +186,16 @@ We reused the locked snapshot of the notes and loaded one stored payload per pat
 Before grouping by a human-readable name, count distinct IDs and distinct names. If those totals differ, keep the groups separate and compare their actual members. When IDs vary across implementations, sort items by a stable key and represent each group by its first member. Compare the resulting assignment list and the display names separately.
 
 At 10,000 notes we found 291 clusters and 290 display labels. Two groups shared one label, so comparing saved names could miss a transfer between groups. The reference saved each name without the internal cluster ID. We [reconstructed the split](docs/clusters.md#checking-a-reused-label) from reference vectors and checked the six-note and 72-note memberships separately. Label a reconstruction as such. Preserve the reference's direct observations alongside it.
+
+### Compare definitions and survivors
+
+Our graph for generating prompts treated one backlink as enough to enter a hub candidate pool. The statistics command calls a note a hub at ten incoming plus outgoing links. Both outputs used the word *hub*. An A → B vault and a ten-spoke star let a reviewer identify the exact disagreement. Keep separate tests for the two definitions.
+
+Our first check of filtering agreed on all 21 rows. No row had been rejected. Save that session and ask again the next day. Novelty now reduces 21 to ten. Compare the actual ten rows, their order and the stage counts. Change one survivor without changing its ID or the totals. Then swap two successful generators that both abstained. A correct [verifier](tools/feature-pair.cjs) detects both changes.
+
+Give a reviewer the saved transcripts, a temporary copy and one instruction.
+
+> Keep every existing total unchanged. Change one user-visible result or one persisted value at a time. Show the smallest change the release check accepts. Add a regression and rerun it against the unmodified recordings.
 
 ## 6. Track numerical errors to decisions
 

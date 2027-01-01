@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Run after tools/build, with RF_MODEL set. Only the two Try it examples run.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${RF_MODEL:?Point RF_MODEL at the materialized MiniLM files}"
+model=$(realpath -e "$RF_MODEL")
+program=$(realpath -e "${1:-build/rf}")
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+export TZ=UTC TMPDIR="$work" BLOOD_OFFLINE=1
+unset RF_MODEL RF_AUDIT_GEISTS RF_OBSERVED_DAY
+mkdir "$work/build"
+ln -s "$program" "$work/build/rf"
+ln -s "$PWD/fixtures" "$work/fixtures"
+awk -v dir="$work/" '
+    /^## Try it$/ { active=1; next }
+    /^## / { active=0 }
+    active && /^```sh$/ { snippet++; writing=1; next }
+    /^```$/ { writing=0 }
+    writing { print > (dir snippet ".sh") }
+    END { if (snippet!=2 || writing) exit 1 }
+' README.md
+(
+    cd "$work"
+    source 1.sh >demo
+    export RF_MODEL="$model"
+    source 2.sh >session
+    grep -q '^# RoteFabrik preview' session
+    test "$(grep -c '^## ' session)" = 5
+)
+sed -n -e 's/^> //p' -e 's/^>$//p' README.md >"$work/readme"
+jq -r '.[0].text' fixtures/density/expected.json |cmp - "$work/readme"
+sed -n '/^## link_density_analyser$/,/^_Notes: /p' "$work/demo" |awk '/^## / {if (++n>1) exit; next} /^_Notes:/ {exit} {print}' |cmp - "$work/readme"
+node <<'JS'
+const fs = require('node:fs'), assert = require('node:assert/strict')
+const readme = fs.readFileSync('README.md', 'utf8')
+const [keys, ...rows] = fs.readFileSync('benchmarks/qualification/matrix/details.csv','utf8').trim().split('\n')
+const entries = rows.map(row => Object.fromEntries(row.split(',').map((v,i) => [keys.split(',')[i],v])))
+for (const [phase,label] of [['cold','First preview after indexing'],['repeat','Repeat preview']]) {
+    const matches = entries.filter(r => r.sample==='10000' && r.workload==='registry' && r.phase===phase)
+    assert.equal(matches.length,1)
+    const r = matches[0]
+    assert.equal(r.compatible_pairs,'3')
+    const row = '| '+label+' | '+(r.gf_ms/1000).toFixed(2)+' s | '+(r.rf_ms/1000).toFixed(2)+' s | '+r.speedup+'× |'
+    assert(readme.includes(row),row)
+    if (phase==='cold') {
+        assert(readme.includes((-r.rss_pct)+'% less peak memory'))
+        assert(readme.includes(r.db_pct+'% more disk space'))
+    }
+}
+JS
+echo 'README examples, quoted suggestion and published benchmark rows passed.'

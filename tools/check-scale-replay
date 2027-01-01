@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Replay a historical matrix workload on a candidate. No timings or speed claims.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if (( $# < 2 || $# > 3 )); then
+    echo "usage: tools/check-scale-replay RF SIZE [archived-gf-post-timing.db]" >&2
+    exit 2
+fi
+case $2 in 128|1024|4096|5001|10000) ;; *) exit 2 ;; esac
+: "${RF_MODEL:?Set RF_MODEL to the pinned MiniLM directory}"
+rf=$(realpath -e "$1")
+export TZ=UTC LC_ALL=C.UTF-8 RF_AUDIT_GEISTS=1
+unset RF_OBSERVED_DAY
+out=$(mktemp -d)
+trap 'rm -rf -- "$out"' EXIT
+v=$out/vault
+tools/scale-vault "$2" "$v"
+mkdir "$v/.obsidian"
+measure_inputs() (
+    cd "$v"
+    find . -type f -name '*.md' -print0 |sort -z |xargs -0 sha256sum >"$out/input.sha256"
+    find . -name '*.md' -type f -printf '%P\t%T@\n' >"$out/order"
+)
+measure_inputs
+sha256sum "$out/input.sha256" "$out/order" >"$out/start"
+run() {
+    local phase=$1
+    shift
+    "$rf" "$@" >"$out/rf-$phase.txt" 2>"$out/rf-$phase.err"
+    measure_inputs
+    sha256sum --check --quiet "$out/start"
+}
+run init init "$v"
+args=(invoke "$v" --date 2026-01-31)
+run cold "${args[@]}"
+run repeat "${args[@]}"
+run raw "${args[@]}" --no-filter
+run full "${args[@]}" --full
+run graph "${args[@]}" --geist link_density_analyser --no-filter
+node --no-warnings benchmarks/qualification/check-replay.cjs "$out" "$2" "${3:-}"

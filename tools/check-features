@@ -81,7 +81,7 @@ test "$(grep -c 'contradictor passed' "$d/debug")" = 2
 jq -e 'length==1 and .[0].geist_id=="contradictor"' "$d/repeat" >/dev/null
 # Repeat draws from each grammar's own stream, even with another ID between.
 # Expected prompts captured with GeistFabrik 5466be6 on a fresh fixed vault.
-cp -R fixtures/density/input "$d/rng"
+tools/stage-sample density "$d/rng"
 mkdir "$d/rng/_rotefabrik"
 printf 'default_geists: {what_if: true}\n' >"$d/rng/_rotefabrik/config.yaml"
 "$rf" invoke "$d/rng" --date "$day" --geists what_if,contradictor,what_if --no-filter --json |

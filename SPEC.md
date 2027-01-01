@@ -4,6 +4,8 @@ RoteFabrik helps an Obsidian user discover connections across their own Markdown
 
 The current compatibility target is [GeistFabrik 5466be6e](https://github.com/adewale/geist_fabrik/tree/5466be6e710a17036e8c592317b383c2b4fb9643). Earlier fixtures retain their own source pins. For a creation burst, order notes by full relative path, preserve the true count and cite at most 100 notes. A forced journal rewrite must distinguish a committed replacement from a rollback even when the suggestions are unchanged. Each plugin attempt has exactly one terminal outcome. The [implementation plan](PLAN.md) describes how to build and verify the port. The [original comparison](docs/comparison.md) and [current qualification](benchmarks/qualification/README.md) record separate revisions and workloads. Start with the [CLI examples](README.md) to try it.
 
+See [the command comparison](docs/compatibility.md) for the supported options and migration differences.
+
 ## Operating constraints
 
 - Implement the engine, storage, tokenizer, inference, geists, plugin executables and behavioural tests in [Blood](https://github.com/anomalyco/blood/releases/tag/v0.0.29). Keep Python out of RoteFabrik’s build, runtime, tests and fixture generation. Capture reference outputs and measure the original CLI in a separate GeistFabrik environment. Import those outputs as fixed data.
@@ -15,12 +17,15 @@ The current compatibility target is [GeistFabrik 5466be6e](https://github.com/ad
 
 | User goal | Required behaviour |
 | --- | --- |
-| Inspect a vault | `rf init` and `rf stats` refresh the managed index. `rf validate` compares the incremental result with a fresh parse. Distinguish parsed links from resolved graph edges. |
+| Inspect a vault | `rf init` and `rf stats` refresh the managed index. `stats --history N` reports recent activity. Keep the all-note graph report separate from the eligible graph used by geists. |
+| Check the installation | `rf validate` checks bundled generators and compares the index with a fresh parse. `--format json` selects the generator report and `--json` selects the index. `--strict` promotes warnings to failures. |
+| Diagnose a failure | `rf test ID VAULT` tests a single generator. `rf test-all VAULT` checks every bundled ID, including disabled ones. Only a newly validated successful probe restores a disabled peer. |
 | Discover suggestions | `rf list` reports the [45 bundled IDs](fixtures/invocations/ids) in registry order. `rf invoke` previews up to five suggestions by default. `--geist` or `--geists` limits which generators run. |
 | Inspect a decision | `--json` preserves suggestion order, geist ID, exact text and ordered note references. `--explain` reports counts without note text. |
 | Control selection | `--count` changes the final sample size. `--full` returns all filtered suggestions. `--no-filter` bypasses final filtering and sampling. A geist can still sample internally. |
 | Explore related notes | `rf nearest` ranks eligible neighbours by cosine similarity, excluding the query. Preserve input order on equal scores. |
 | Save and revisit | `--write` publishes `geist journal/YYYY-MM-DD.md`. Require `--force` to replace an existing entry. `rf session` and `rf diff` inspect native saved history. |
+| Compare recent suggestions | `rf invoke --diff` labels matches against saved suggestions in the previous 60 days. Exclude the requested date itself and include the oldest boundary. |
 | Bring prior sessions across | `rf import-history VAULT --source COPIED_DB` imports validated suggestions and available evidence from a closed, standalone GeistFabrik v15 copy. Repeating an identical import adds no sessions. |
 
 ### Inputs and reproducibility

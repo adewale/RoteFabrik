@@ -52,6 +52,34 @@ Replay with a fresh scratch copy per case and no network. Pin modification times
 
 For filesystem code use `std.sim.sim_fs_cut_sweep` where the simulated filesystem applies, plus real process tests for locks, fsync, rename and database interactions. Safety invariants take priority over matching accidental reference bugs. Record and review deliberate differences, including removal of Python extension execution. A performance result only counts after the same workload passes its behavioural comparisons.
 
+## Live command comparison
+
+Use a separate installation of [GeistFabrik 5466be6](https://github.com/adewale/geist_fabrik/tree/5466be6e710a17036e8c592317b383c2b4fb9643) with the same materialized MiniLM files as RoteFabrik. Use Bash, GNU coreutils, jq and Node 24. Set `GF` to the absolute path of its installed `gf` executable and `RF_MODEL` to the model directory. After building both projects, run from the RoteFabrik root.
+
+```sh
+tools/check-features "$PWD/build/rf"
+tools/check-stats "$PWD/build/rf"
+tools/check-readme "$PWD/build/rf"
+work=$(mktemp -d)
+tools/check-feature-pair "$GF" "$PWD/build/rf" "$work/pair" >"$work/summary.json"
+node tools/feature-pair.cjs "$work/pair" | cmp - "$work/summary.json"
+```
+
+The live runner launches each engine in its own scratch vault. It pins the source note contents, timestamps, traversal order, UTC and the session date. It verifies program, grammar and model hashes across the run. Record the two Git revisions separately. The runner cannot identify the source behind an arbitrary launcher. Omit the output path to discard transcripts. The Node verifier compares saved command results. The shell runner also checks source integrity, status codes and journal side effects.
+
+The same-total negative control swaps two successful, empty generator rows. The verifier must reject it. The post-write replay independently compares the stage counts and surviving text. Replacing a survivor with a different question must fail even when all the counts still match. See the [compatibility boundaries](compatibility.md).
+
+## Replay a large vault without retiming it
+
+`tools/check-scale-replay` regenerates one of the five matrix inputs and checks the [retained GeistFabrik row digests](../benchmarks/qualification/matrix/evidence.json) for the first pair of that size. It also verifies input hashes and traversal order, the trace of every generator and the graph-only preview. Use a temporary directory on Linux tmpfs with sufficient space. A different discovery order should fail the test.
+
+```sh
+tools/check-scale-replay "$PWD/build/rf" 128
+tools/check-scale-replay "$PWD/build/rf" 10000
+```
+
+If you kept the original paired run, supply its matching closed `gf-post-timing.db` as a third argument to compare notes, resolved data, vectors and group assignments. Without it the database field is null. Run [the original protocol](../benchmarks/qualification/matrix/README.md#reproduce-and-verify) on an idle machine to collect new timings. The published measurements used the [optional optimized build](encoder.md#optional-avx-512-projections).
+
 ## End-to-end release gate
 
 Run `tools/check` with the locked packages fetched and EveryState on PATH.

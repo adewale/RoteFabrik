@@ -1,0 +1,25 @@
+# Using RoteFabrik
+
+[Build and try the sample](../README.md#build) · [GeistFabrik compatibility](compatibility.md) · [Report a problem](https://github.com/adewale/RoteFabrik/issues)
+
+## Work with a vault
+
+- [Run a preview](preview.md), choose geists, save a journal and compare sessions.
+- [Configure the vault](config.md), [read the statistics](stats.md) and [understand word bursts](burst.md).
+- [Install the pinned MiniLM files](weights.md). Use materialized files from Git LFS. If you have an older index, the first semantic refresh replaces cached v1 and v2 embeddings with [v3 entries](encoder.md#cpu-floating-point-behavior).
+- [Import a closed copy of a GeistFabrik v15 database](import.md). RoteFabrik has its own [store](storage.md), [synchronization rules](sync.md) and [journal recovery](journal.md).
+- [Build a compiled plugin](sdk.md). Keep `rf`, `link_density_analyser`, `words_1`, `hubs_1` and `grammars/` together. Read the [extension contracts](extensions.md) and [failure and recovery rules](host.md) before replacing a peer. Plugins run with your permissions. A metadata provider can receive note bodies.
+
+## How it works
+
+Start with the [specification](../SPEC.md) and [plan](../PLAN.md). The model guides cover [tokenization](tokenizer.md), [inference](encoder.md), [search](search.md) and [clustering](clusters.md). The generators use [metadata](metadata.md), [text](harvest.md), [lexical changes](lexical.md), [session history](temporal.md) and [semantic similarity](semantic-geists.md).
+
+## Verify a change
+
+Follow the [local test guide](testing.md) and [state-machine reviews](audits.md). The [roadmap](../ROADMAP.md) and [log](../LOG.md) record dependencies, fixes and remaining platform checks. The [porting lessons](../Porting_lessons.md) explain how to divide a port among agents.
+
+See the [five-size measurements](../benchmarks/qualification/matrix/README.md), [corpus replays](../benchmarks/corpora/README.md) and [platform checks](portability.md). The [initial comparison](comparison.md) and [earlier scale study](scale.md) preserve failures that shaped the current checks.
+
+## Attribution
+
+See the notices for [GeistFabrik fixtures](../fixtures/GEISTFABRIK-LICENSE), [grammars](../grammars/LICENSE), [Unicode](tokenizer-unicode-license.txt), [oneDNN](ONEDNN-LICENSE) and [scikit-learn](SCIKIT-LEARN-LICENSE). These notices cover their respective materials. The repository has no project-wide license file.
