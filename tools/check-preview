@@ -21,3 +21,12 @@ diff -r -x _rotefabrik fixtures/density/input "$d/vault"
 test ! -e "$d/vault/geist journal"
 test -s "$d/vault/_rotefabrik/rote.db"
 echo 'Compiled preview preserves every source, updates managed state and creates no journal.'
+"$rf" validate "$d/vault" --json | jq -e '.changed==0' >/dev/null
+"$rf" invoke "$d/vault" --no-filter --date 2024-01-31 --write --json > "$d/output"
+cmp "$d/output" "$d/result"
+grep -q '^## link_density_analyser \^g20240131-003$' "$d/vault/geist journal/2024-01-31.md"
+if "$rf" invoke "$d/vault" --no-filter --date 2024-01-31 --write >/dev/null 2>&1; then exit 1; fi
+"$rf" session "$d/vault" --date 2024-01-31 --json > "$d/replayed"
+cmp "$d/replayed" "$d/result"
+"$rf" diff "$d/vault" --from 2024-01-31 --date 2024-01-31 | jq -e '.kept==3 and .added==[] and .removed==[]' >/dev/null
+echo 'Journal replay, overwrite protection and session diff passed.'

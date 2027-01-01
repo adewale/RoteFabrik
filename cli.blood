@@ -36,8 +36,20 @@ fn show(items: Vec<rotefabrik.sdk.Suggestion>, date: str, json: bool, explain: b
 
 fn execute(opts: Options) -> u8
     needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
-    fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid } {
+    fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid, rotefabrik.journal.Error } {
+    if opts.command == "session" || opts.command == "diff" {
+        let items = history(opts.root, opts.date)?
+        if opts.command == "diff" {
+            let prior = history(opts.root, opts.from_day)?
+            let delta = difference(prior, items)
+            std.sys.Stdio.write_out("${std.json.encode(delta)}\n")?
+        } else { show(items, opts.date, opts.json, false)? }
+        return 0
+    }
     let snapshot = rotefabrik.sync.refresh(opts.root)?
+    if opts.command == "validate" && snapshot.notes != rotefabrik.notes.read(opts.root)? {
+        fail Invalid.InvalidIndex
+    }
     let graph = rotefabrik.resolved.build(snapshot.notes, opts.excluded)
     if opts.command != "invoke" {
         let s = stats(snapshot, graph)
@@ -69,12 +81,17 @@ fn execute(opts: Options) -> u8
         return 1
     }
     let items = std.json.decode<Vec<rotefabrik.sdk.Suggestion>>(data)?
+    if opts.write {
+        let path = rotefabrik.journal.write(opts.root, std.time.format_date(date),
+            markdown(items, date, "raw"), std.json.encode(items), opts.force)?
+        std.sys.Stdio.eprintln("Saved $path")
+    }
     show(items, std.time.format_date(date), opts.json, opts.explain)?
     0
 }
 
 pub fn main() -> u8
-    fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid } {
+    fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid, rotefabrik.journal.Error } {
     provide { std.sys.Host } {
         let args = std.os.args()
         if args.len() == 1 && args[0] == "--help" { usage(); return 0 }
