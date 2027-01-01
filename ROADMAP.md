@@ -34,7 +34,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-200 | done | plugins | RF-130,RF-100,RF-060,RF-105 | Run compiled metadata and vault-function plugins through the SDK. Match the three YAML grammars and limits. |
 | RF-201 | review | plugins | RF-060,RF-100,RF-105 | Port the text harvesters, uncertainty and sentence variance with deterministic abstention and sampling. |
 | RF-202 | review | coordinator | RF-060,RF-100,RF-105 | Port calendar and structural prompts against dated snapshots. |
-| RF-203 | active | coordinator | RF-120 | Match graph and semantic prompts using canonical scores. |
+| RF-203 | review | coordinator | RF-120 | Match graph and semantic prompts using canonical scores. |
 | RF-204 | active | storage | RF-120,RF-060 | Derive convergence, divergence, cyclical and vocabulary prompts from session history. |
 | RF-205 | active | inference | RF-120,RF-060 | Match cluster mirror, attention shift and surprisal prompts. |
 | RF-206 | active | plugins | RF-060,RF-100,RF-105 | Match metadata, structural and voice geists with bounded input. |

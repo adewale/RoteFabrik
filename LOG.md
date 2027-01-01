@@ -145,3 +145,5 @@ RF-180 in review at 04a2389. Reviewed hierarchy, eligibility, cache population g
 RF-201 in review at d662423. Inspected shared stream advancement, Markdown scanner and both reference vaults. Compared 14 ordered suggestions across eight geists.
 
 RF-202 in review at 6862c18. Storage reviewer confirmed grouping, ascending day tie-break, year rollover and first-session scope. Six matches on the leap-day fixture. Historical rewrites still require RF-204.
+
+RF-203 in review at 63ebf25. Plugin reviewer found negative cosine pairs must be clipped before mean comparison. Fixed and reviewed. January matches include four abstentions and the ordered orphan references.
