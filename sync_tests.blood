@@ -1,0 +1,130 @@
+namespace rotefabrik.sync
+
+@tag("native")
+test "a resumed index matches fresh parsing after edits, date splits, renames and deletions" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.with_prefix("rf-sync")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let root = tmp.path()
+        let physical = "$root/A.md"
+        let journal = "$root/dates.md"
+        let original = "---\ntitle: Lake\ntags: [rain]\n---\n# Lake\n[[B]] #雨"
+        std.sys.write_text(physical, original)?
+        std.sys.write_text(journal, "## 2025-01-01\nWater\n## 2025-01-02\nClouds")?
+        let first = refresh(root)?
+        assert first.notes == rotefabrik.notes.read(root)?
+        assert first.notes.len() == 3 && first.changed == 2
+        let replay = refresh(root)?
+        assert replay.changed == 0 && replay.unchanged == 2 && replay.removed == 0
+        assert replay.notes == first.notes
+        assert std.sys.Fs.read_text(physical)? == original
+
+        // The process is absent for two edits, one preserving byte length.
+        std.sys.write_text(physical, original.replace("Lake", "Pond"))?
+        std.sys.write_text(journal, "Back to a single note. [[A]]")?
+        let edited = refresh(root)?
+        assert edited.notes == rotefabrik.notes.read(root)?
+        assert edited.changed == 2 && edited.notes.len() == 2
+        assert edited.notes[0].title == "Pond"
+        std.sys.Fs.rename(journal, "$root/renamed.md")?
+        let renamed = refresh(root)?
+        assert renamed.notes == rotefabrik.notes.read(root)?
+        assert renamed.removed == 1 && renamed.changed == 1 && renamed.unchanged == 1
+        std.sys.Fs.remove(physical)?
+        let pruned = refresh(root)?
+        assert pruned.notes == rotefabrik.notes.read(root)?
+        assert pruned.removed == 1 && pruned.unchanged == 1 && pruned.changed == 0
+        let store = storage.Store.open(managed_dir(root)?)?
+        defer storage.Store.close(move store)
+        assert store.body("A.md")? == .None
+        assert store.body("dates.md/2025-01-01")? == .None
+        assert store.body("renamed.md")? == .Some("Back to a single note. [[A]]")
+    }
+}
+
+@tag("native")
+test "a failed read does not publish the preceding edit or deletion" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/v")?
+        std.sys.write_text("/v/a.md", "before")?
+        std.sys.write_text("/v/b.md", "keep")?
+        let _ = refresh("/v")?
+        std.sys.write_text("/v/a.md", "after")?
+        std.sys.Fs.remove("/v/b.md")?
+        std.sys.Fs.write("/v/z.md", [0xffu8])?
+        let failed: Option<Snapshot> = try refresh("/v")
+        assert failed.is_none()
+        {
+            let store = storage.Store.open("/v/_rotefabrik")?
+            defer storage.Store.close(move store)
+            assert store.body("a.md")? == .Some("before")
+            assert store.body("b.md")? == .Some("keep")
+        }
+        std.sys.Fs.remove("/v/z.md")?
+        let fixed = refresh("/v")?
+        assert fixed.notes == rotefabrik.notes.read("/v")?
+        assert fixed.changed == 1 && fixed.removed == 1
+    }
+}
+
+@tag("native")
+test "symlink roots, managed directories and database names are rejected" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/v")?
+        std.sys.Fs.create_dir("/other")?
+        std.sys.Fs.symlink("/v", "/link")?
+        let root: Option<Snapshot> = try refresh("/link/")
+        assert root.is_none()
+        assert !std.sys.Fs.exists("/v/_rotefabrik")?
+        std.sys.Fs.symlink("/other", "/v/_rotefabrik")?
+        let dir: Option<Snapshot> = try refresh("/v")
+        assert dir.is_none()
+        assert !std.sys.Fs.exists("/other/rote.db")?
+        std.sys.Fs.remove("/v/_rotefabrik")?
+        std.sys.Fs.create_dir("/v/_rotefabrik")?
+        std.sys.Fs.symlink("/other/target", "/v/_rotefabrik/rote.db")?
+        let db: Option<Snapshot> = try refresh("/v")
+        assert db.is_none()
+        assert !std.sys.Fs.exists("/other/target")?
+    }
+}
+
+@tag("native")
+test "sync policy changes refresh dates and empty projections" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/v")?
+        std.sys.write_text("/v/Day.md", "## 2025-01-01\nOne\n## 2025-01-02\nTwo")?
+        std.sys.write_text("/v/Blank.md", "## 2025-01-01\n## 2025-01-02\n")?
+        let split = refresh("/v")?
+        assert split.notes.len() == 2 && split.changed == 2
+        let replay = refresh("/v")?
+        assert replay.unchanged == 2 && replay.notes == split.notes
+        let flat = refresh_with_dates("/v", false)?
+        assert flat.changed == 2 && flat.notes.len() == 2
+        assert flat.notes[0].path == "Blank.md"
+        let resumed = refresh("/v")?
+        assert resumed.changed == 2 && resumed.notes == split.notes
+    }
+}
+
+@tag("native")
+test "a competing sync cannot read projections until the holder relinquishes its lease" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/v")?
+        let dir = managed_dir("/v")?
+        {
+            let guard = std.sys.Fs.lock_path("$dir/sync")?
+            defer std.sys.Fs.Lock.release(move guard)
+            let refused = try {
+                let _ = refresh("/v")?
+                false
+            } catch {
+                std.sys.IoError { kind: .WouldBlock, .. } => true,
+                _ => false
+            }
+            assert refused
+            assert !std.sys.Fs.exists("$dir/rote.db")?
+        }
+        assert refresh("/v")?.notes.is_empty()
+    }
+}
