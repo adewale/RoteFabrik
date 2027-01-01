@@ -124,9 +124,13 @@ fn advance(mut work: Work, pop: rotefabrik.lexical.Population, config: Search, l
     }
 }
 
-fn report(work: Work, resumed: bool, cached: bool) -> Report {
+@derive(Copy)
+priv enum Source { Fresh, Resumed, Cached }
+
+priv fn report(work: Work, source: Source) -> Report {
     Report {
-        offset: work.offset, reason: work.reason.clone(), resumed, cached,
+        offset: work.offset, reason: work.reason.clone(),
+        resumed: source is .Resumed, cached: source is .Cached,
         findings: if work.reason == "in_progress" { [] } else { work.findings.clone() }
     }
 }
@@ -136,5 +140,5 @@ pub fn search(pop: rotefabrik.lexical.Population, config: Search = Search {})
     validate_search(config)?
     let work = Work {}
     advance(mut work, pop, config, pop.columns.len())?
-    report(work, false, false)
+    report(work, .Fresh)
 }

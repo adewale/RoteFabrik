@@ -4,3 +4,30 @@ cd "$(dirname "$0")/.."
 export BLOOD_OFFLINE=1
 blood test --frozen --engine vm --skip-tag native --seeds 0:100 src/lexical/lexical_tests.blood
 blood test --frozen --engine native src/lexical/lexical_tests.blood
+
+# Reopen one real database in three processes. The two terms require two
+# passes at a budget of one column. Only the third may use the cached result.
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+mkdir "$work/vault"
+for day in 01-05 01-12 01-19 01-26 02-02 02-09 02-16 02-23; do
+    # Weekly populations count identical term frequencies only once.
+    baseline=''
+    for n in 1 2 3 4 5 6 7 8 9 10; do
+        baseline="${baseline}orchard "
+        text=$baseline
+        if [ "${day%-*}" = 02 ] && [ "$n" -le 6 ]; then text="${baseline}solar"; fi
+        printf '%s\n' '---' "created: 2026-$day" '---' "$text" >"$work/vault/$day-$n.md"
+    done
+done
+blood build --dev --frozen rotefabrik.lexical_probe.main -o "$work/probe"
+for run in start finish cached; do
+    "$work/probe" "$work/vault" >"$work/$run.json"
+done
+jq -e '.offset == 1 and .reason == "in_progress" and .findings == [] and
+    (.resumed | not) and (.cached | not)' "$work/start.json" >/dev/null
+jq -e '.offset == 2 and .reason == "complete" and .resumed and (.cached | not) and
+    [.findings[] | [.term, .direction, .episode.start, .episode.end]] == [["solar","rising",4,7]]' "$work/finish.json" >/dev/null
+jq -e --slurpfile finished "$work/finish.json" '.cached and (.resumed | not) and
+    .findings == $finished[0].findings' "$work/cached.json" >/dev/null
+echo 'Fresh and stored documents, resumed burst and cached episode matched across processes.'

@@ -2,6 +2,7 @@ namespace rotefabrik.tracery
 
 // The bundled grammar dialect allows one $vault call per full rule.
 // Values returned by the vault are literal, including any # characters.
+@derive(Copy)
 pub enum Error { Grammar, Limit, Unknown, Contract }
 priv struct Rule { text: str, literal: bool }
 priv struct Grammar {
@@ -159,7 +160,7 @@ priv fn refs(text: str) -> Vec<str> {
     found
 }
 
-pub fn suggest(source: str, pools: Pools, seed: u64, mut stream: rotefabrik.rng.Rng)
+priv fn suggest(source: str, pools: Pools, seed: u64, mut stream: rotefabrik.rng.Rng)
     -> Vec<rotefabrik.sdk.Suggestion> fails { Error } {
     let grammar = load(source, pools, mut stream)?
     let random = expansion_rng(grammar.id, seed)

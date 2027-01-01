@@ -29,7 +29,7 @@ test "all empty inputs abstain without an RNG draw" {
     let a = rotefabrik.rng.seeded(1)
     let b = rotefabrik.rng.seeded(1)
     for id in ids() { assert one(id,notes,g,day,mut a).is_empty() }
-    assert rotefabrik.rng.random(mut a) == rotefabrik.rng.random(mut b)
+    assert a == b
 }
 
 test "strict stub thresholds use eligible, deduplicated backlinks" {

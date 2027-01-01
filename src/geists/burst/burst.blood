@@ -98,13 +98,11 @@ pub fn detect(counts: [u64], exposure: [u64], options: Options = Options {})
     if total.is_zero() { result.reason = "no_observations"; return result }
     if relevant.is_zero() { result.reason = "absent_term"; return result }
     if relevant == total { result.reason = "ubiquitous_term"; return result }
-    let constant = true
-    for i in observed {
+    let constant = for i in observed {
         if big(counts[i]).mul(total) != relevant.mul(big(exposure[i])) {
-            constant = false
-            break
+            break false
         }
-    }
+    } else { true }
     if constant { result.reason = "constant_prevalence"; return result }
     let grid = grid_for(total, relevant, observed.len(), options)?
     run(mut result, grid, counts, exposure, observed)?

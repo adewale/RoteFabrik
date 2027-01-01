@@ -1,0 +1,24 @@
+namespace rotefabrik.lexical_probe
+
+// Check a dated fixture across process exits. Reparse each source separately
+// so a stale stored projection cannot certify its own checkpoint.
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env }
+    fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit, bsqlite.Error,
+            std.json.Bad, rotefabrik.lexical.Error, rotefabrik.burst.Error, std.DivByZero } {
+    let args = std.os.args()
+    if args.len() != 1 { return 2 }
+    let day = "2026-03-01"
+    let policy = rotefabrik.lexical.Policy { ngram_max: 1 }
+    let fresh = rotefabrik.burst.documents(rotefabrik.notes.read(args[0])?, policy)?
+    let stored = rotefabrik.lexical.observe(args[0], day, policy)?
+    if fresh != stored.current { return 1 }
+    let pop = rotefabrik.lexical.population(stored.current, day, 8)?
+    let config = rotefabrik.burst.Search { directions: ["rising"] }
+    let report = rotefabrik.burst.resume(args[0], pop, config, 1)?
+    if report.reason != "in_progress" {
+        let full = rotefabrik.burst.search(pop, config)?
+        if report.findings != full.findings || report.reason != full.reason { return 1 }
+    }
+    std.sys.Stdio.write_out("${std.json.encode(report)}\n")?
+    0
+}
