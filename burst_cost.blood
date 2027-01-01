@@ -1,0 +1,119 @@
+namespace rotefabrik.burst
+
+@derive(std.Json, Eq, Show)
+pub struct Options {
+    pub s: f64 = 2.0, pub gamma: f64 = 1.0,
+    pub maximum: u64 = 2, pub declining: bool = false
+}
+
+struct Grid {
+    ratios: Vec<Ratio>, logs: Vec<Bounds>, gamma: Ratio
+}
+struct Cost { weights: Vec<std.bigint.BigInt>, range: Bounds }
+
+fn validate(options: Options) fails { Error } {
+    if !std.f64.is_finite(options.s) || !std.f64.is_finite(options.gamma) ||
+        options.s <= 1.0 || options.s > 1000000.0 || options.gamma < 0.0 ||
+        options.gamma > 1000000.0 || options.maximum == 0 || options.maximum > 16 {
+        fail Error.Parameter
+    }
+}
+
+fn grid_for(total: std.bigint.BigInt, hits: std.bigint.BigInt, observed: u64, o: Options)
+    -> Grid fails { std.DivByZero } {
+    let ratios: Vec<Ratio> = [Ratio { top: big(observed), bottom: big(1) }]
+    let s = positive_ratio(o.s)
+    let up = if o.declining { s.bottom.clone() } else { s.top.clone() }
+    let down = if o.declining { s.top.clone() } else { s.bottom.clone() }
+    let top = big(1)
+    let bottom = big(1)
+    for _ in 1..o.maximum {
+        top = top.mul(up)
+        bottom = bottom.mul(down)
+        let left = total.mul(bottom).sub(hits.mul(top))
+        if !left.is_pos() { break }
+        ratios.push(Ratio { top: bottom.clone(), bottom: top.clone() })
+        ratios.push(Ratio { top: total.sub(hits).mul(bottom), bottom: left })
+    }
+    let logs: Vec<Bounds> = []
+    let ln2 = unit_log(big(2), big(1), 192)?
+    for ratio in ratios { logs.push(log_bounds(ratio, 192, ln2)?) }
+    Grid { ratios, logs, gamma: positive_ratio(o.gamma) }
+}
+
+fn origin(g: Grid) -> Cost {
+    Cost { weights: Vec.filled(g.logs.len(), big(0)), range: zero() }
+}
+
+fn add_term(mut c: Cost, g: Grid, i: u64, n: std.bigint.BigInt) {
+    if n.is_zero() { return }
+    c.weights[i] = c.weights[i].add(n)
+    c.range = plus(c.range, times(g.logs[i], n))
+}
+
+fn emit(mut cost: Cost, g: Grid, level: u64, hits: u64, n: u64) {
+    if level == 0 { return }
+    add_term(mut cost, g, 2*level-1, big(hits).mul(g.gamma.bottom))
+    add_term(mut cost, g, 2*level, big(n-hits).mul(g.gamma.bottom))
+}
+
+fn refine(g: Grid, weights: Vec<std.bigint.BigInt>, bits: u64)
+    -> Bounds fails { std.DivByZero } {
+    let ln2 = unit_log(big(2), big(1), bits)?
+    let b = zero()
+    for i in 0..weights.len() {
+        if weights[i].is_zero() { continue }
+        b = plus(b, times(log_bounds(g.ratios[i], bits, ln2)?, weights[i]))
+    }
+    b
+}
+
+fn less(g: Grid, a: Cost, b: Cost) -> bool fails { std.DivByZero, Error } {
+    if a.range.hi.sub(b.range.lo).is_neg() { return true }
+    if !a.range.lo.sub(b.range.hi).is_neg() { return false }
+    let diff: Vec<std.bigint.BigInt> = []
+    for i in 0..g.logs.len() { diff.push(a.weights[i].sub(b.weights[i])) }
+    if tie(g.ratios, diff)? { return false }
+    let bits = 384u64
+    while bits <= 3072 {
+        let d = refine(g, diff, bits)?
+        if d.hi.is_neg() { return true }
+        if !d.lo.is_neg() { return false }
+        bits *= 2
+    }
+    fail Error.Precision
+}
+
+// Convert a signed integer times 2^-places using a single ties-to-even
+// rounding, including subnormal output. The largest source values fit
+// in 53 significant bits after removing the rounded low bits.
+fn rounded(n: std.bigint.BigInt, places: u64) -> f64 {
+    if n.is_zero() { return 0.0 }
+    let a = n.abs()
+    let shift1 = std.num.max(a.bit_len(), 53) - 53
+    let skip = std.num.max(shift1, std.num.max(places,1074) - 1074)
+    let kept = a.shr(skip)
+    if skip > 0 {
+        let rest = a.sub(shift(kept, skip))
+        let cmp = rest.sub(shift(big(1), skip-1))
+        if cmp.is_pos() || (cmp.is_zero() && (kept.to_u64_wrapping() & 1) != 0) {
+            kept = kept.add(big(1))
+        }
+    }
+    let magnitude = kept.to_f64() * std.f64.exp2(skip.to_f64() - places.to_f64())
+    if n.is_neg() { -magnitude } else { magnitude }
+}
+
+fn value(g: Grid, c: Cost) -> f64 fails { Error, std.DivByZero } {
+    let bits = 192u64
+    let bound = c.range.clone()
+    while bits <= 3072 {
+        let places = bits + g.gamma.bottom.bit_len() - 1
+        let low = rounded(bound.lo, places)
+        if low == rounded(bound.hi, places) { return low }
+        if bits == 192 && tie(g.ratios, c.weights)? { return 0.0 }
+        bits *= 2
+        if bits <= 3072 { bound = refine(g, c.weights, bits)? }
+    }
+    fail Error.Precision
+}

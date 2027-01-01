@@ -1,0 +1,140 @@
+namespace rotefabrik.burst
+
+test "binary rationals preserve one ulp and exact ties" {
+    let r = positive_ratio(1.0000000000000002)
+    assert r.top == big(4503599627370497) && r.bottom == big(4503599627370496)
+    let a = positive_ratio(2.0)
+    let b = positive_ratio(4.0)
+    assert tie([a.clone(),b.clone()], [big(2),big(1).neg()])?
+    assert !tie([a,b], [big(3),big(1).neg()])?
+    let ln2 = unit_log(big(2), big(1), 192)?
+    let x = log_bounds(r, 192, ln2)?
+    assert x.lo.is_pos() && x.hi.sub(x.lo).is_pos()
+}
+
+test "unobserved weeks preserve gaps and episode boundaries" {
+    let result = detect([0,0,8,0,8,0], [10,10,10,0,10,10])?
+    let states: Vec<Option<u64>> = [.Some(0), .Some(0), .Some(1), .None, .Some(1), .Some(0)]
+    assert result.states == states
+    assert result.episodes.len() == 1 && result.episodes[0].start == 2 && result.episodes[0].end == 4
+    assert result.episodes[0].gaps.len() == 1 && result.episodes[0].gaps[0] == 3
+    assert !result.episodes[0].open && !result.episodes[0].left_censored
+    let decline = detect([6,6,6,6,0,0,0,0], Vec.filled<u64>(8,10), Options { declining: true })?
+    assert decline.episodes.len() == 1 && decline.episodes[0].start == 4 && decline.episodes[0].open
+}
+
+test "two huge counts distinguish real gains below machine cancellation" {
+    let n = 9007199254740992u64
+    let a = detect([542823286867086,207776651027996], [n,n])?
+    let b = detect([5375475922601571,1664885876232855], [n,n])?
+    assert a.objective == 0.0 && a.episodes.is_empty()
+    assert b.objective == -0.5275703420874939
+    assert b.episodes.len() == 1 && b.episodes[0].start == 0 && b.episodes[0].end == 0
+    let c = detect([8463726215890284,8463726215890282], [n,n],
+        Options { s: 1.0000000000000002, gamma: 0.0 })?
+    assert c.objective < 0.0 && c.episodes.len() == 1 && c.episodes[0].end == 0
+    let d = detect([0,n,n], [1,n,n], Options { declining: true, gamma: 0.0 })?
+    assert d.episodes.len() == 1 && d.episodes[0].end == 0 && d.objective < -30.0
+}
+
+test "exact likelihood ties keep baseline" {
+    let result = detect([1,0,0], [2,0,1], Options { gamma:0.0 })?
+    assert result.objective == 0.0 && result.episodes.is_empty()
+}
+
+// Independent dense oracle. Enumerate all valid paths with direct
+// binomial negative log likelihood instead of coefficient differences.
+fn exhaustive(counts: [u64], exposure: [u64], options: Options) -> f64 {
+    let good = 0u64
+    let total = 0u64
+    let weeks = 0u64
+    for i in 0..counts.len() {
+        good += counts[i]
+        total += exposure[i]
+        if exposure[i] > 0 { weeks += 1 }
+    }
+    if good == 0 || good == total { return 0.0 }
+    let base = good.to_f64() / total.to_f64()
+    let prob: Vec<f64> = [base]
+    for i in 1..options.maximum {
+        let x = if options.declining { prob[i-1] / options.s } else { prob[i-1] * options.s }
+        if x >= 1.0 { break }
+        prob.push(x)
+    }
+    let paths = 1u64
+    for _ in 0..weeks { paths *= prob.len() }
+    let penalty = options.gamma * std.f64.ln(weeks.to_f64())
+    let best = 0.0f64
+    for path in 0..paths {
+        let index = path
+        let previous = 0u64
+        let cost = good.to_f64()*std.f64.ln(base) + (total-good).to_f64()*std.f64.ln(1.0-base)
+        for j in 0..counts.len() {
+            if exposure[j] == 0 { continue }
+            let level = index % prob.len()
+            index /= prob.len()
+            let p = prob[level]
+            cost -= counts[j].to_f64() * std.f64.ln(p)
+            cost -= (exposure[j]-counts[j]).to_f64() * std.f64.ln(1.0-p)
+            if level > previous { cost += (level-previous).to_f64()*penalty }
+            previous = level
+        }
+        if cost < best { best = cost }
+    }
+    best
+}
+
+@tag("native")
+test "burst objective matches all paths through generated small series" (seed: u64, mut t: std.Tape) {
+    let counts: Vec<u64> = []
+    let exposure: Vec<u64> = []
+    for _ in 0..t.pick(7) {
+        let n = t.pick(13)
+        counts.push(t.pick(n+1))
+        exposure.push(n)
+    }
+    let scales = [1.125f64,1.5,2.0,3.0]
+    let options = Options {
+        s: scales[t.pick(4)], maximum: 1+t.pick(3),
+        gamma: t.pick(11).to_f64()/3.0, declining:t.pick(2) == 0
+    }
+    let found = detect(counts, exposure, options)?
+    let expected = exhaustive(counts, exposure, options)
+    assert std.f64.abs(found.objective-expected) < 0.0000000001
+}
+
+fn sample() -> rotefabrik.lexical.Population {
+    rotefabrik.lexical.Population {
+        first_day: 0, exposure: [10,10,10,10,10,10,10,10],
+        columns: [
+            rotefabrik.lexical.Column { term:"comet", bins:[4,5,6,7], counts:[8,8,8,8] },
+            rotefabrik.lexical.Column { term:"river", bins:[0,1,2,3], counts:[6,6,6,6] }
+        ]
+    }
+}
+
+test "sparse thresholds require support in rising window and before a decline" {
+    let pop = sample()
+    let both = search(pop)?
+    assert both.offset == 2 && both.reason == "complete"
+    assert both.findings.len() == 3
+    assert both.findings[0].term == "comet" && both.findings[0].direction == "rising"
+    assert both.findings[2].term == "river" && both.findings[2].direction == "declining"
+    assert search(pop, Search { min_documents: 81 })?.reason == "insufficient_documents"
+    assert search(pop, Search { min_populated_bins: 9 })?.reason == "insufficient_bins"
+    assert search(pop, Search { min_support_bins: 5 })?.reason == "no_burst"
+    pop.columns[0].bins[1] = 4
+    let invalid: Option<Report> = try search(pop)
+    assert invalid.is_none()
+}
+
+test "equivalent supports reuse the decoded path and preserve both term labels" {
+    let pop = sample()
+    let copy = pop.columns[0].clone()
+    copy.term = "star"
+    pop.columns.push(copy)
+    let result = search(pop, Search { directions:["rising"] })?
+    assert result.findings.len() == 3
+    assert result.findings[2].term == "star"
+    assert result.findings[2].episode == result.findings[0].episode
+}

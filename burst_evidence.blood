@@ -1,0 +1,126 @@
+namespace rotefabrik.burst
+
+@derive(std.Json)
+pub struct Presentation {
+    pub end_day: str, pub mode: str = "dated_cohorts", pub weeks: u64 = 104,
+    pub maximum: u64 = 3, pub excluded: Vec<str> = [], pub prior: Vec<str> = [],
+    pub include_quotes: bool = false
+}
+
+@derive(std.Json, Eq, Show)
+pub struct Questions {
+    pub items: Vec<rotefabrik.sdk.Suggestion> = [], pub keys: Vec<str> = []
+}
+
+struct Candidate {
+    finding: Finding, paths: Vec<str>, start: str, end: str, provisional: bool,
+    rate: str, reference: str, first: str, last: str, observed: u64, missing: u64
+}
+
+fn iso(n: i64) -> str {
+    std.time.format_date(std.time.civil_from_days(std.num.min(n, 2932896i64)))
+}
+
+fn supports(d: rotefabrik.lexical.Document, pop: rotefabrik.lexical.Population,
+    f: Finding, cutoff: i64) -> bool {
+    if d.day < pop.first_day || d.day > cutoff { return false }
+    let week = ((d.day-pop.first_day)/7).to_u64()
+    if f.direction == "declining" {
+        if week >= f.episode.start { return false }
+    } else if week < f.episode.start || week > f.episode.end { return false }
+    d.terms.contains(f.term)
+}
+
+fn collect(pop: rotefabrik.lexical.Population, docs: [rotefabrik.lexical.Document], found: [Finding],
+    cutoff: i64, minimum: u64) -> Vec<Candidate> fails { Error, std.DivByZero } {
+    let columns: Map<str,u64> = Map.new()
+    for i in 0..pop.columns.len() { let _ = columns.insert(pop.columns[i].term.clone(),i) }
+    let out: Vec<Candidate> = []
+    for f in found {
+        let identities: Set<str> = Set.new()
+        let bodies: Set<str> = Set.new()
+        for d in docs {
+            if !supports(d,pop,f,cutoff) { continue }
+            let _ = identities.insert(d.path.clone())
+            let _ = bodies.insert(d.evidence.clone())
+        }
+        if bodies.len() < minimum { continue }
+        let paths = identities.items()
+        paths.sort()
+        let .Some(index) = columns.lookup(f.term) else { fail Error.Count }
+        let counts = dense(pop.columns[index], pop.exposure)?
+        let e = f.episode
+        let declining = f.direction == "declining"
+        let current = Rate { mentions:0, total:0 }
+        let compare = Rate { mentions:0, total:0 }
+        let observed = 0u64
+        let first = 0u64
+        let last = 0u64
+        for i in 0..pop.exposure.len() {
+            if i >= e.start && i <= e.end {
+                current.mentions += counts[i]
+                current.total += pop.exposure[i]
+            }
+            if (!declining || i < e.start) && pop.exposure[i] > 0 {
+                if observed == 0 { first = i }
+                last = i
+                observed += 1
+                compare.mentions += counts[i]
+                compare.total += pop.exposure[i]
+            }
+        }
+        if compare.total == 0 || current.total == 0 { continue }
+        if declining && !big(current.mentions).mul(big(compare.total)).sub(big(compare.mentions).mul(big(current.total))).is_neg() {
+            continue
+        }
+        let pair = render_rates(current, compare)?
+        let finish = pop.first_day + 7*e.end.to_i64() + 6
+        out.push(Candidate {
+            finding: f.clone(), paths,
+            start: iso(pop.first_day + 7*e.start.to_i64()), end: iso(std.num.min(finish, cutoff)),
+            provisional: finish > cutoff, rate: pair.left, reference: pair.right,
+            first: iso(pop.first_day+7*first.to_i64()), last: iso(pop.first_day+7*last.to_i64()+6),
+            observed, missing:last+1-first-observed
+        })
+    }
+    out
+}
+
+// When nested phrases have identical evidence, suppress article-prefixed
+// variants before dropping less specific subphrases.
+fn eligible(items: Vec<Candidate>) -> Vec<u64> {
+    let closed = function_words()
+    let groups: Map<str,Vec<u64>> = Map.new()
+    let order: Vec<str> = []
+    for i in 0..items.len() {
+        let c = items[i]
+        if !lens(c.finding.term, closed) { continue }
+        let key = "${c.finding.direction}/${c.start}/${c.end}/${std.json.encode(c.paths)}"
+        if !groups.get_view(key).is_some() { order.push(key.clone()) }
+        groups.push_entry(key,i)
+    }
+    let ids: Vec<u64> = []
+    for key in order {
+        let .Some(group) = groups.get_view(key) else { continue }
+        let terms: Set<str> = Set.new()
+        for id in group { let _ = terms.insert(items[id].finding.term.clone()) }
+        let keep: Vec<u64> = []
+        let covered: Set<str> = Set.new()
+        for id in group {
+            let term = items[id].finding.term
+            let pair = std.text.splitn(term," ",2)
+            if pair.len() == 2 && (pair[0] == "a" || pair[0] == "an" || pair[0] == "the") && terms.contains(pair[1]) {
+                continue
+            }
+            keep.push(id)
+            let words = term.split(" ")
+            for count in 1..words.len() {
+                for j in 0..words.len()-count+1 {
+                    let _ = covered.insert(std.text.join(words.slice(j,j+count)," "))
+                }
+            }
+        }
+        for id in keep { if !covered.contains(items[id].finding.term) { ids.push(id) } }
+    }
+    ids
+}

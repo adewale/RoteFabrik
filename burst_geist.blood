@@ -1,0 +1,188 @@
+namespace rotefabrik.burst
+
+/// Build the declared-date population from raw parsed notes before any
+/// filesystem-derived fallback is applied to the created field.
+pub fn documents(notes: Vec<rotefabrik.notes.Note>, policy: rotefabrik.lexical.Policy)
+    -> Vec<rotefabrik.lexical.Document> fails { rotefabrik.lexical.Error } {
+    let p = rotefabrik.lexical.canonical(policy)?
+    let docs: Vec<rotefabrik.lexical.Document> = []
+    if !policy.enabled { return docs }
+    for n in notes {
+        if rotefabrik.lexical.hidden(n.path,p) || rotefabrik.lexical.hidden(n.source,p) { continue }
+        let day = rotefabrik.lexical.cohort(n)
+        if day < -719162 { continue }
+        let counts = rotefabrik.lexical.terms(n.body,p)
+        if counts.is_empty() { continue }
+        let names: Vec<str> = []
+        for c in counts { names.push(c.term.clone()) }
+        docs.push(rotefabrik.lexical.Document {
+            path: n.path.clone(), day, terms: names,
+            evidence: rotefabrik.lexical.digest(std.json.encode(counts))
+        })
+    }
+    docs.sort_by { a,b => a.path.cmp(b.path) }
+    docs
+}
+
+fn snippet(body: str, term: str, quotes: bool) -> str {
+    let lines = body.split("\n")
+    let quote = false
+    let html = false
+    for i in rotefabrik.notes.prose_lines(lines) {
+        let raw = lines[i].trim()
+        if raw.is_empty() || raw.starts_with("#") { quote = false }
+        if raw.starts_with(">") { quote = true }
+        if quote && !quotes { continue }
+        if raw.contains("<") { html = true }
+        if html {
+            if raw.contains("</") || raw.contains("-->") { html = false }
+            continue
+        }
+        let visible = rotefabrik.lexical.visible_line(raw)
+        let start = 0u64
+        let j = 0u64
+        while j <= visible.len() {
+            let end = j
+            if j < visible.len() {
+                let c = std.text.decode_char(visible,j)
+                j += c.len
+                if c.c != 46 && c.c != 33 && c.c != 63 && c.c != 59 && c.c != 0 && c.c != 65533 {
+                    continue
+                }
+            } else { j += 1 }
+            let line = visible[start..end].trim()
+            start = j
+            if line.is_empty() { continue }
+            let map: Map<str,u64> = Map.new()
+            rotefabrik.lexical.word_region(mut map, line, 3)
+            if !map.lookup(term).is_some() { continue }
+            if std.text.char_count(line) <= 160 { return line }
+            let pos = 0u64
+            for _ in 0..157 { pos += std.text.decode_char(line,pos).len }
+            let sample = line[..pos].trim()
+            let check: Map<str,u64> = Map.new()
+            rotefabrik.lexical.word_region(mut check,sample,3)
+            if check.lookup(term).is_some() { return "$sample…" }
+        }
+    }
+    ""
+}
+
+fn qualifications(c: Candidate) -> str {
+    let flags: Vec<str> = []
+    let e = c.finding.episode
+    let declining = c.finding.direction == "declining"
+    if !e.gaps.is_empty() { flags.push("with unobserved weeks between evidence") }
+    if declining {
+        flags.push("earlier comparison has ${c.observed} observed weeks")
+        if c.missing == 1 { flags.push("1 earlier week was unobserved") }
+        if c.missing > 1 { flags.push("${c.missing} earlier weeks were unobserved") }
+    }
+    if e.left_censored { flags.push("already elevated at the observation boundary") }
+    if e.open {
+        flags.push(if declining { "still quieter at the last observation" }
+            else { "still elevated at the last observation" })
+    }
+    if c.provisional { flags.push("the final week is incomplete") }
+    if flags.is_empty() { return "" }
+    let text = std.text.join(flags, "; ")
+    " ($text)"
+}
+
+fn render(c: Candidate, notes: Vec<rotefabrik.notes.Note>, ids: Map<str,u64>,
+    session: Presentation, mut stream: rotefabrik.rng.Rng, mut out: Questions) {
+    let f = c.finding
+    let id = interval_id(session.mode,f.direction,f.term)
+    if seen(session.prior,id,c.start,c.end) { return }
+    let links: Vec<str> = []
+    for path in c.paths {
+        let .Some(i) = ids.lookup(path) else { return }
+        links.push(notes[i].link_text.clone())
+    }
+    if links.is_empty() { return }
+    let proposal = rotefabrik.sdk.Suggestion { geist_id:"word_burst", text:"", notes:links.clone() }
+    if rotefabrik.resolved.boundary(notes, session.excluded, [proposal]).is_empty() { return }
+    let names: Vec<str> = []
+    let passages: Vec<str> = []
+    let refs: Vec<str> = []
+    let shown = rotefabrik.rng.sample(mut stream,links.len(),3)
+    for j in 0..shown.len() {
+        let i = shown[j]
+        let link = links[i]
+        names.push("[[$link]]")
+        if !refs.contains(link) { refs.push(link.clone()) }
+        if j >= 2 { continue }
+        let .Some(index) = ids.lookup(c.paths[i]) else { return }
+        let excerpt = snippet(notes[index].body, f.term, session.include_quotes)
+        if !excerpt.is_empty() { passages.push("[[$link]]: “$excerpt”") }
+    }
+    for name in links {
+        if refs.len() == 100 { break }
+        if !refs.contains(name) { refs.push(name.clone()) }
+    }
+    let named = std.text.join(names,", ")
+    let population = if session.mode == "dated_cohorts" { "current text grouped by declared dates" }
+        else { "positive edits and newly seen text captured at successful syncs" }
+    let declining = f.direction == "declining"
+    let comparison = if declining {
+        "compared with ${c.reference} during the earlier period ${c.first} to ${c.last}"
+    } else { "compared with ${c.reference} across the window" }
+    let question = if declining {
+        "Could the earlier use in $named offer a useful lens for what you are working on now, or has this language done its work?"
+    } else { "What changes if you read $named beside one another through ‘${f.term}’?" }
+    let text = "From ${c.start} to ${c.end}, ‘${f.term}’ appeared in ${c.rate} of observations, $comparison, using $population${qualifications(c)}."
+    if !passages.is_empty() {
+        let wording = std.text.join(passages,"; ")
+        text.push(" Current passages: $wording.")
+    }
+    text.push(" $question")
+    out.items.push(rotefabrik.sdk.Suggestion { geist_id:"word_burst", text, notes:refs })
+    out.keys.push("$id:${c.start}:${c.end}")
+}
+
+pub fn suggest(notes: Vec<rotefabrik.notes.Note>, documents: [rotefabrik.lexical.Document],
+    presentation: Presentation, config: Search, mut stream: rotefabrik.rng.Rng)
+    -> Questions fails { Error, std.DivByZero, rotefabrik.lexical.Error } {
+    if presentation.maximum == 0 || presentation.maximum > 100 ||
+        presentation.weeks == 0 || presentation.weeks > 5200 ||
+        (presentation.mode != "dated_cohorts" && presentation.mode != "observed_additions") {
+        fail Error.Parameter
+    }
+    let graph = rotefabrik.resolved.build(notes, presentation.excluded)
+    let ids: Map<str,u64> = Map.new()
+    for i in graph.eligible { let _ = ids.insert(notes[i].path.clone(),i) }
+    let docs: Vec<rotefabrik.lexical.Document> = []
+    for d in documents { if ids.lookup(d.path).is_some() { docs.push(d.clone()) } }
+    let cutoff = rotefabrik.lexical.calendar(presentation.end_day)?
+    let pop = rotefabrik.lexical.population(docs, presentation.end_day, presentation.weeks)?
+    let report = search(pop,config)?
+    let out = Questions {}
+    if report.findings.is_empty() { return out }
+    let items = collect(pop, docs, report.findings, cutoff, config.min_support)?
+    let allowed = eligible(items)
+    let order: Vec<u64> = []
+    let directions: Set<str> = Set.new()
+    for i in rotefabrik.rng.sample(mut stream, allowed.len(), allowed.len()) {
+        let index = allowed[i]
+        order.push(index)
+        let _ = directions.insert(items[index].finding.direction.clone())
+    }
+    let pools: Vec<str> = []
+    if directions.len() == 2 && presentation.maximum > 1 {
+        let names = ["rising", "declining"]
+        for i in rotefabrik.rng.sample(mut stream, 2, 2) { pools.push(names[i].clone()) }
+    }
+    pools.push("")
+    let tried: Set<u64> = Set.new()
+    for pool in pools {
+        let target = if pool.is_empty() { presentation.maximum } else { out.items.len()+1 }
+        for id in order {
+            if out.items.len() >= target { break }
+            if !pool.is_empty() && pool != items[id].finding.direction { continue }
+            if !tried.insert(id) { continue }
+            render(items[id], notes, ids, presentation, mut stream, mut out)
+        }
+        if out.items.len() >= presentation.maximum { break }
+    }
+    out
+}

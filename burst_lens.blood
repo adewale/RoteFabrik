@@ -1,0 +1,94 @@
+namespace rotefabrik.burst
+
+// Closed-class vocabulary from the pinned GeistFabrik lexical_candidacy.py.
+// See fixtures/GEISTFABRIK-LICENSE.
+fn function_words() -> Set<str> {
+    let words = """
+    a an the and or but nor so yet for of to in on at by with from into onto
+    over under about as than then that this these those there here it its is
+    are was were be been being am do does did done have has had having i me
+    my we our us you your he she they them their his her him not no if when
+    while which who whom whose what where why how all any each every some
+    such can could will would shall should may might must also just only very
+    more most other another
+    above across after against along although among around because before behind
+    below beneath beside between beyond both despite down during either except
+    hers herself himself itself neither off ours ourselves out per since theirs
+    themselves though through throughout till toward towards unless until up upon
+    versus via whether within without yours yourself yourselves
+    aren't can't couldn't didn't doesn't don't hadn't hasn't haven't he'd he'll
+    he's here's i'd i'll i'm i've isn't it'd it'll it's let's mightn't mustn't
+    shan't she'd she'll she's shouldn't that's there's they'd they'll they're
+    they've wasn't we'd we'll we're we've weren't what's where's who's won't
+    wouldn't you'd you'll you're you've
+    """
+    let set: Set<str> = Set.new()
+    for s in std.text.split_whitespace(words) { let _ = set.insert(s.clone()) }
+    set
+}
+
+fn lens(term: str, closed: Set<str>) -> bool {
+    if term.is_empty() || std.text.char_count(term) > 100 { return false }
+    let words = term.replace("’", "'").split(" ")
+    if words.len() > 3 { return false }
+    let content = false
+    for word in words {
+        if word.is_empty() { return false }
+        let i = 0u64
+        while i < word.len() {
+            let c = std.text.decode_char(word, i)
+            if !std.text.is_alphabetic(c.c) {
+                if i == 0 { return false }
+                if c.c == 39 {
+                    if i+c.len >= word.len() || !std.text.is_alphabetic(std.text.decode_char(word, i+c.len).c) { return false }
+                } else if !std.text.mark_kind(c.c).is_some() { return false }
+            }
+            i += c.len
+        }
+        if !closed.contains(word) { content = true }
+    }
+    content
+}
+
+fn escape_unit(mut out: str, x: u64) {
+    let alphabet = "0123456789abcdef"
+    out.push("\\u")
+    for shift_by in [12u64,8,4,0] {
+        let i = (x >> shift_by) & 15
+        out.push(alphabet[i..i+1])
+    }
+}
+
+fn ascii_json(value: str) -> str {
+    let out = ""
+    let encoded = std.json.encode(value)
+    let i = 0u64
+    while i < encoded.len() {
+        let c = std.text.decode_char(encoded,i)
+        i += c.len
+        let cp = c.c.to_u64()
+        if cp < 127 { out.push_char(c.c) }
+        else if cp < 65536 { escape_unit(mut out, cp) }
+        else {
+            escape_unit(mut out, 55296+((cp-65536)>>10))
+            escape_unit(mut out, 56320+((cp-65536)&1023))
+        }
+    }
+    out
+}
+
+fn interval_id(mode: str, direction: str, term: str) -> str {
+    let identity = "[\"word_burst\", ${ascii_json(mode)}, ${ascii_json(direction)}, ${ascii_json(term)}]"
+    let digest = std.enc.hex_32(std.crypto.sha256(identity))
+    "interval:v1:$digest"
+}
+
+fn seen(keys: [str], id: str, start: str, end: str) -> bool {
+    for key in keys {
+        if !key.starts_with("$id:") { continue }
+        let parts = key.split(":")
+        if parts.len() != 5 || parts[3] > parts[4] { continue }
+        if parts[3] <= end && parts[4] >= start { return true }
+    }
+    false
+}

@@ -1,0 +1,25 @@
+namespace rotefabrik.burst
+
+@tag("native")
+test "resume preserves ordering and withholds partial episodes, changing evidence or options invalidates it" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/vault")?
+        let pop = sample()
+        let prefs = Search {}
+        let full = search(pop, prefs)?
+        let paused = resume("/vault", pop, prefs, 1)?
+        assert paused.offset == 1 && paused.findings.is_empty() && paused.reason == "in_progress"
+        let complete = resume("/vault", pop, prefs, 1)?
+        assert complete.resumed && !complete.cached && complete.findings == full.findings
+        let hit = resume("/vault", pop, prefs, 0)?
+        assert hit.cached && hit.findings == full.findings
+        prefs.directions = ["declining"]
+        let changed = resume("/vault", pop, prefs, 1)?
+        assert !changed.cached && !changed.resumed && changed.offset == 1
+        pop.columns[0].counts[0] -= 1
+        let new_data = resume("/vault", pop, prefs, 1)?
+        assert !new_data.cached && !new_data.resumed && new_data.offset == 1
+        let fresh = search(pop, prefs)?
+        assert resume("/vault", pop, prefs, 1)?.findings == fresh.findings
+    }
+}

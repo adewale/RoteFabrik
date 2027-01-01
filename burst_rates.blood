@@ -1,0 +1,57 @@
+namespace rotefabrik.burst
+
+struct Rate { mentions: u64, total: u64 }
+
+fn same_rate(a: Rate, b: Rate) -> bool {
+    big(a.mentions).mul(big(b.total)) == big(b.mentions).mul(big(a.total))
+}
+
+fn percent(r: Rate, digits: u64) -> str fails { std.DivByZero } {
+    if r.mentions == 0 { return "0%" }
+    let x = big(r.mentions).mul(big(100))
+    let y = big(r.total)
+    let exponent = 0i64
+    while x.sub(y).is_neg() {
+        x = x.mul(big(10))
+        exponent -= 1
+    }
+    while !x.sub(y.mul(big(10))).is_neg() {
+        y = y.mul(big(10))
+        exponent += 1
+    }
+    for _ in 1..digits { x = x.mul(big(10)) }
+    let q = x.div(y)?
+    let cmp = shift(x.rem(y)?, 1).sub(y)
+    if cmp.is_pos() || (cmp.is_zero() && (q.to_u64_wrapping() & 1) == 1) { q = q.add(big(1)) }
+    let text = q.to_str()
+    if text.len() > digits { exponent += 1 }
+    let last = text.len()
+    while last > 1 && text.byte(last-1) == 48 { last -= 1 }
+    let power = exponent < -4 || exponent >= digits.to_i64()
+    let point = if power { 1i64 } else { exponent+1 }
+    let out = ""
+    if point <= 0 {
+        out.push("0.")
+        for _ in 0..(-point).to_u64() { out.push("0") }
+        out.push(text[..last])
+    } else {
+        let at = point.to_u64()
+        out.push(text[..std.num.min(last,at)])
+        if last > at { out.push("."); out.push(text[at..last]) }
+        if last < at { for _ in last..at { out.push("0") } }
+    }
+    if power { out.push("e$exponent") }
+    out.push("%")
+    out
+}
+
+struct Rates { left: str, right: str }
+
+fn render_rates(a: Rate, b: Rate) -> Rates fails { Error, std.DivByZero } {
+    for i in 3..44u64 {
+        let left = percent(a, i)?
+        let right = percent(b, i)?
+        if left != right || same_rate(a,b) { return Rates { left, right } }
+    }
+    fail Error.Precision
+}

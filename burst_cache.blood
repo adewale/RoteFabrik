@@ -1,0 +1,24 @@
+namespace rotefabrik.burst
+
+// Only weekly sufficient statistics affect detector output. Evidence paths,
+// wording, filtering and history remain outside the checkpoint.
+pub fn resume(root: str, pop: rotefabrik.lexical.Population, config: Search, limit: u64)
+    -> Report needs { std.sys.Fs }
+    fails { Error, std.DivByZero, bsqlite.Error, std.sys.IoError, std.json.Bad } {
+    validate_search(config)?
+    let data = "episodes-v1/${std.json.encode(config)}/${std.json.encode(pop)}"
+    let signature = std.enc.hex_32(std.crypto.sha256(data))
+    let dir = rotefabrik.sync.managed_dir(root)?
+    let .Some(lease) = std.sys.Fs.try_lock_path("$dir/sync")? else {
+        fail std.sys.io(.WouldBlock, dir)
+    }
+    defer std.sys.Fs.Lock.release(move lease)
+    let store = storage.Store.open(dir)?
+    defer storage.Store.close(move store)
+    let raw = store.burst_work(signature)?
+    let work = if raw.is_empty() { Work {} } else { std.json.decode<Work>(raw)? }
+    if work.reason != "in_progress" { return report(work, false, true) }
+    advance(mut work, pop, config, limit)?
+    store.save_burst(signature, std.json.encode(work))?
+    report(work, !raw.is_empty(), false)
+}

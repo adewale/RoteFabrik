@@ -1,0 +1,92 @@
+namespace rotefabrik.burst
+
+fn planted() -> Vec<rotefabrik.notes.Note> fails { rotefabrik.notes.Limit } {
+    let notes: Vec<rotefabrik.notes.Note> = []
+    for i in 0..80u64 {
+        let day = iso(20458 + 7*(i/10).to_i64())
+        let text = "---\ncreated: $day\n---\n"
+        if i >= 40 && i%10 < 6 { text.push("Solar. ") }
+        for _ in 0..i%10+1 { text.push("the ") }
+        let ns = rotefabrik.notes.parse("N$i.md",text)?
+        notes.push(ns[0].clone())
+    }
+    notes
+}
+
+test "word burst backs one rising prompt with all support and rejects an overlapping replay" {
+    let ns = planted()?
+    let docs = documents(ns, rotefabrik.lexical.Policy { ngram_max:1 })?
+    assert docs.len() == 80 && ns[0].created == "2026-01-05"
+    let session = Presentation { end_day:"2026-03-01", weeks:8 }
+    let config = Search { directions:["rising"] }
+    let stream = rotefabrik.rng.seeded(19)
+    let result = suggest(ns,docs,session,config,mut stream)?
+    assert result.items.len() == 1 && result.keys.len() == 1
+    let prompt = result.items[0]
+    assert prompt.notes.len() == 24 && prompt.geist_id == "word_burst"
+    assert prompt.text.starts_with("From 2026-02-02 to 2026-03-01, ‘solar’ appeared in 60% of observations, compared with 30% across the window, using current text grouped by declared dates (still elevated at the last observation).")
+    assert prompt.text.contains("“Solar”")
+    assert result.keys[0] == "interval:v1:2114b0eabd28825ce59aa90ae7963a15e4a2677780bb01199127828d8e99c18c:2026-02-02:2026-03-01"
+    session.prior = result.keys.clone()
+    session.end_day = "2026-02-28"
+    assert suggest(ns,docs,session,config,mut stream)?.items.is_empty()
+    session.prior = []
+    let hidden = rotefabrik.notes.parse("Private/secret.md","# N75")?
+    ns.push(hidden[0].clone())
+    session.excluded = ["Private/"]
+    assert suggest(ns,docs,session,config,mut stream)?.items.is_empty()
+}
+
+test "word burst ignores managed and excluded virtual sources before term collection" {
+    let ns: Vec<rotefabrik.notes.Note> = []
+    for path in ["Templates/q.md", "geist journal/q.md", "_geistfabrik/q.md",
+        "_rotefabrik/q.md", "Private/q.md","Public/q.md"] {
+        let entries = rotefabrik.notes.parse(path,"## 2025-01-01\nalpha\n## 2025-01-02\nbeta")?
+        for n in entries { ns.push(n.clone()) }
+    }
+    let docs = documents(ns, rotefabrik.lexical.Policy { excluded:["Private/q.md"] })?
+    assert docs.len() == 2 && docs[0].path.starts_with("Public/") && docs[1].path.starts_with("Public/")
+}
+
+test "question vocabulary retains a meaningful word and rejects grammar alone" {
+    let closed = function_words()
+    assert !lens("there’s",closed) && !lens("of the",closed)
+    assert lens("of the sun",closed) && lens("offer",closed)
+    assert !lens("what?",closed)
+}
+
+test "evidence matches ASCII JSON and recognizes inclusive interval overlap" {
+    let id = interval_id("dated_cohorts","rising","solar")
+    assert id == "interval:v1:2114b0eabd28825ce59aa90ae7963a15e4a2677780bb01199127828d8e99c18c"
+    assert interval_id("dated_cohorts","rising","café") ==
+        "interval:v1:fa549aa1cca7df7f9ce107aa37d566a64a18647728752486c583639ee07c0a78"
+    let past = ["$id:2024-01-01:2024-01-02"]
+    assert seen(past,id,"2024-01-02","2024-01-05")
+    assert !seen(past,id,"2024-01-03","2024-01-05")
+}
+
+test "exact percentages round to nearest even and extend for unequal rates" {
+    assert percent(Rate { mentions: 1, total: 32 }, 3)? == "3.12%"
+    assert percent(Rate { mentions: 2, total: 3 }, 3)? == "66.7%"
+    assert percent(Rate { mentions: 9999, total: 10000 }, 3)? == "100%"
+    assert percent(Rate { mentions: 1, total: 10000000 }, 3)? == "1e-5%"
+    let rates = render_rates(Rate { mentions: 1, total: 2 }, Rate { mentions: 50001, total: 100000 })?
+    assert rates.left == "50%" && rates.right == "50.001%"
+}
+
+test "declining question cites the earlier period and labels an incomplete final week" {
+    let ns = planted()?
+    for i in 0..ns.len() {
+        let content = ns[i].body.replace("Solar. ","")
+        if i < 40 && i%10 < 6 { content.push("River.") }
+        ns[i].body = content
+    }
+    let docs = documents(ns, rotefabrik.lexical.Policy { ngram_max:1 })?
+    let stream = rotefabrik.rng.seeded(23)
+    let raised = suggest(ns,docs,Presentation { end_day:"2026-02-28", weeks:8 },
+        Search { directions:["declining"] },mut stream)?
+    assert raised.items.len() == 1 && raised.items[0].notes.len() == 24
+    let text = raised.items[0].text
+    assert text.contains("‘river’ appeared in 0% of observations, compared with 60% during the earlier period 2026-01-05 to 2026-02-01")
+    assert text.contains("earlier comparison has 4 observed weeks; still quieter at the last observation; the final week is incomplete")
+}
