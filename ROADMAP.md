@@ -81,6 +81,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-280 | done | coordinator | RF-277 | Compare raw directory order to the emitted creation-burst references and distinguish it from find order. |
 | RF-281 | done | coordinator | RF-277 | Explain and repair the 10,000-note label differences without changing the oracle, tied-edge order or tolerances. |
 | RF-282 | done | coordinator | RF-278,RF-279,RF-280,RF-281 | Requalify the corrected build on the paired workload and preserve the failed diagnostic comparison. |
+| RF-283 | active | coordinator | RF-282 | Update and rename the practical porting guide, verify the worked examples and repair all incoming links. |
 
 ## Release evidence
 
