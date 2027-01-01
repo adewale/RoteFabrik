@@ -111,3 +111,7 @@ RF-200 in review at bb492fe. Reviewed external peer validation, reversed orderin
 RF-185 in review at f6d8cbf. Independent review of c62dbbd found path normalization and history ordering discrepancies. Corrected and reviewed f6d8cbf including resolved.blood and storage/history_tests.blood. Matched all 25 recorded candidates after quality.
 
 RF-203 claimed by coordinator from 57cacc6 on rf/203-graph. Own network*.blood, graph prompt fixtures and checks. Check in at first green example or 30 minutes.
+
+Verified 57cacc6 in tools/check including 79 VM tests, 102 native tests, targeted properties, two native plugin roles, and all three grammars. RF-200 and RF-160 have bounded scope as described in their respective guides.
+
+RF-170 claimed by storage from dbb8da5 on rf/170-burst. Own burst*.blood, storage/burst*.blood, docs/burst.md, tools/check-burst and fixtures/burst. Check in at first green example or 30 minutes.

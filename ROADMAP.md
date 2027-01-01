@@ -26,16 +26,20 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-140 | done | storage | RF-003,RF-040 | Verify journal recovery with two real writers, barriers, crash cuts, user edits and a restart trace. |
 | RF-145 | done | coordinator | RF-090,RF-105,RF-130 | Build vault CLI argument parsing, stats and invocation plumbing. Verify integrated plugin separately in RF-150. |
 | RF-150 | active | coordinator | RF-110,RF-090,RF-130,RF-145,RF-055 | Run the graph-only raw preview from a compiled plugin on a copied sample vault. Verify no source or journal writes. |
-| RF-160 | review | storage | RF-090,RF-100 | Verify lexical privacy, pause, re-baselining and sparse populations across a policy change. |
-| RF-170 | todo | - | RF-160 | Match exact burst paths and episodes including ambiguous log bounds, cache resume and invalidation. |
+| RF-160 | done | storage | RF-090,RF-100 | Verify lexical privacy, pause, re-baselining and sparse populations across a policy change. |
+| RF-170 | active | storage | RF-160 | Match exact burst paths and episodes including ambiguous log bounds, cache resume and invalidation. |
 | RF-180 | active | inference | RF-120 | Match HDBSCAN partitions, semantic labelling, temporal drift and churn. |
-| RF-185 | review | coordinator | RF-060,RF-100,RF-105 | Check every cited identity, quality limits, repetition and history dates before semantic allocation. |
+| RF-185 | done | coordinator | RF-060,RF-100,RF-105 | Check every cited identity, quality limits, repetition and history dates before semantic allocation. |
 | RF-190 | todo | - | RF-120,RF-150,RF-185 | Match boundary, quality, novelty, diversity and selection counts in preview and explain modes. |
-| RF-200 | review | plugins | RF-130,RF-100,RF-060,RF-105 | Run compiled metadata and vault-function plugins through the SDK. Match the three YAML grammars and limits. |
+| RF-200 | done | plugins | RF-130,RF-100,RF-060,RF-105 | Run compiled metadata and vault-function plugins through the SDK. Match the three YAML grammars and limits. |
 | RF-201 | active | plugins | RF-060,RF-100,RF-105 | Port the text harvesters, uncertainty and sentence variance with deterministic abstention and sampling. |
 | RF-202 | active | coordinator | RF-060,RF-100,RF-105 | Port calendar and structural prompts against dated snapshots. |
 | RF-203 | active | coordinator | RF-120 | Match graph and semantic prompts using canonical scores. |
-| RF-210 | todo | - | RF-170,RF-180,RF-190,RF-200,RF-201,RF-202,RF-203 | Split geists by family and verify per-geist outputs, errors and abstentions across all 42 code geists. |
+| RF-204 | todo | - | RF-120,RF-060 | Derive convergence, divergence, cyclical and vocabulary prompts from session history. |
+| RF-205 | todo | - | RF-180 | Match cluster mirror, attention shift and surprisal prompts. |
+| RF-206 | todo | - | RF-201 | Match metadata, structural and voice geists with bounded input. |
+| RF-207 | todo | - | RF-203 | Match remaining semantic, graph and seasonal geists. |
+| RF-210 | todo | - | RF-170,RF-180,RF-190,RF-200,RF-201,RF-202,RF-203,RF-204,RF-205,RF-206,RF-207 | Split geists by family and verify per-geist outputs, errors and abstentions across all 42 code geists. |
 | RF-220 | todo | - | RF-140,RF-210 | Check full CLI, config, validation, statistics, session diff, journal replay, history import and extension migration. |
 | RF-230 | todo | - | RF-220 | Release candidate passes offline install, copy-only migration, audit replay, benchmarks and platform matrix. |
 
