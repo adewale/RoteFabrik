@@ -11,9 +11,9 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-010 | done | coordinator | RF-004 | Define a versioned fixture format and import one independently recorded reference session with provenance. |
 | RF-020 | done | inference | RF-004 | Parse a bounded safetensors header and validate all MiniLM tensor names, offsets, shapes and dtypes. |
 | RF-030 | done | plugins | RF-004 | Specify the compiled plugin protocol and test handshake, unsupported versions and bounded frames with a tiny Blood executable. |
-| RF-040 | active | storage | RF-004 | Probe bsqlite on a synthetic v15 copy for triggers, durability, rollback and reopen. Record the migration decision. |
-| RF-050 | active | coordinator | RF-010 | Port Markdown, frontmatter and date collection parsing. Compare links, tags, body spans and virtual paths. |
-| RF-060 | active | plugins | RF-010 | Match reference RNG draws, shuffle, sample and ties including zero and full-sized samples. |
+| RF-040 | review | storage | RF-004 | Probe bsqlite on a synthetic v15 copy for triggers, durability, rollback and reopen. Record the migration decision. |
+| RF-050 | review | coordinator | RF-010 | Port Markdown, frontmatter and date collection parsing. Compare links, tags, body spans and virtual paths. |
+| RF-060 | review | plugins | RF-010 | Match reference RNG draws, shuffle, sample and ties including zero and full-sized samples. |
 | RF-070 | active | inference | RF-010,RF-020 | Match WordPiece IDs, special tokens, truncation and padding on Unicode and boundary fixtures. |
 | RF-080 | todo | - | RF-020,RF-070 | Encode one batch in Blood. Check finite normalised vectors, neighbour IDs, thresholds, memory and latency. |
 | RF-090 | todo | - | RF-040,RF-050 | Sync notes incrementally on scratch vaults. Match clean rebuilds after edits, deletes, rename, pauses and restart. |
