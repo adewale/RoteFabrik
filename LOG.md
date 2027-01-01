@@ -224,3 +224,7 @@ RF-210 verification on a56fb01. Combined current release trial passed all 45 IDs
 RF-220 claimed by coordinator from a56fb01 on rf/220-cli. Own CLI, peers, pipeline, semantic task-pool wiring and operator docs. Integrate the tested detached trial and finalize import and retention switches.. Check in at first green example or 30 minutes.
 
 RF-220 in review at 4747bc0. Fresh reviewer confirmed peer admission, both snapshot fixes and import integrity. The release tree matches the candidate source. Verified default and invalid configs, no writes before rejection, real v15 import with idempotent retry and external extension parity. Final combined checks running.
+
+RF-220 verification on 24b581c. At 24b581c all application, fixture and tool bytes matched the detached build. Compiled offline on Linux x86-64. Release preview, write, session, diff, validation, settings, peer admission, import and all 81 fixed rows plus 15 warm outputs passed. Both implementations separately returned the identical alternate tmpfs order for the same source tree. All 143 portable cases passed. Finish final native, seed and workload totals in RF-230.
+
+RF-230 claimed by coordinator from 24b581c on rf/230-release. Own tools/measure tools/compare-metrics benchmarks docs/comparison.md release checks. Check in at first green example or 30 minutes.
