@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Black-box regressions from the independent review at 77130f5.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+rf=$PWD/build/rf
+if [[ $# == 1 ]]; then rf=$(realpath "$1"); fi
+: "${RF_MODEL:?Supply the verified local MiniLM model}"
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+export TZ=UTC
+reject() {
+    if "$@" >"$d/bad.out" 2>"$d/bad.err"; then echo "Unexpected success: $1 $2" >&2; exit 1; fi
+}
+for command in init validate invoke; do
+    mkdir -p "$d/$command/_rotefabrik"
+    echo 'lexical_analysis: {exclude_paths: ["Private/[abc]*"]}' >"$d/$command/_rotefabrik/config.yaml"
+    reject "$rf" "$command" "$d/$command"
+    test ! -e "$d/$command/_rotefabrik/rote.db"
+done
+v=$d/day
+mkdir -p "$v/_rotefabrik"
+echo 'session_embedding_retention: 1' >"$v/_rotefabrik/config.yaml"
+for f in A B C; do
+    printf '%s\n' '---' 'created: 2024-01-01' '---' "Orchard $f. Planting apple trees and tending fruit throughout spring with pruning and grafting." >"$v/$f.md"
+done
+# With a configured model even a raw graph-only preview must contribute history.
+invoke() { "$rf" invoke "$v" --date "$1" --geist "$2" --json --no-filter; }
+invoke 2024-01-31 link_density_analyser >"$d/graph"
+printf '%s\n' '---' 'created: 2024-01-01' '---' 'Astrophysics of black holes. Gravitational waves, neutron stars and gravitational collapse in distant galaxies.' >"$v/A.md"
+invoke 2024-02-01 cyclical_thinking >"$d/control"
+# No model means no new temporal observation on a raw calendar-only call.
+RF_MODEL= invoke 2024-02-02 creation_burst >"$d/before"
+jq -e 'length==1 and (.[0].text|contains("rewritten [[A]]"))' "$d/before" >/dev/null
+for day in 2024-02-02 2024-01-31; do
+    reject "$rf" nearest "$v" --note Missing.md --date "$day"
+    RF_MODEL= invoke 2024-02-02 creation_burst >"$d/after"
+    cmp "$d/before" "$d/after"
+done
+v=$d/burst
+mkdir "$v"
+for i in {1..404}; do
+    day=02
+    if (( i <= 100 )); then day=01; fi
+    printf '%s\n' '---' "created: 2024-01-$day" '---' 'A sample note.' >"$v/$i.md"
+done
+for n in 100 101 102; do
+    sed -i 's/01-02/01-01/' "$v/$n.md"
+    RF_MODEL= "$rf" invoke "$v" --date 2024-01-31 --geists contradictor,creation_burst --no-filter --json >"$d/out" 2>"$d/status"
+    jq -e 'any(.geist_id=="contradictor")' "$d/out" >/dev/null
+    if [[ $n == 101 ]]; then grep -q 'creation_burst failed' "$d/status"; else test ! -s "$d/status"; fi
+    if [[ $n == 100 ]]; then jq -e 'any(.geist_id=="creation_burst")' "$d/out" >/dev/null; fi
+done
+v=$d/quotes
+mkdir -p "$v/Private"
+echo '> Remember [[Private/Notebook]] on this day and read [[No such note]].' >"$v/Work.md"
+echo 'hidden' >"$v/Private/Notebook.md"
+invoke 2024-01-31 quote_harvester | jq -e 'length>0' >/dev/null
+"$rf" invoke "$v" --date 2024-01-31 --geist quote_harvester --exclude Private/ --full --json | jq -e 'length==0' >/dev/null
+v=$d/mara
+tools/stage-sample mara-01 "$v"
+"$rf" invoke "$v" --date 2024-01-31 --geist uncertainty_mapper --write --json >"$d/prompt"
+jq -e 'length==1' "$d/prompt" >/dev/null
+mv "$v/geist journal/2024-01-31.md" "$d/moved.md"
+reject "$rf" invoke "$v" --date 2024-01-31 --geist quote_harvester --write --json
+"$rf" session "$v" --date 2024-01-31 --json >"$d/replayed"
+cmp "$d/replayed" "$d/prompt"
+"$rf" invoke "$v" --date 2025-01-31 --geist uncertainty_mapper --json | jq -e 'length==0' >/dev/null
+invoke 2025-01-31 uncertainty_mapper | jq -e 'length==1' >/dev/null
+echo 'Verified settings, graph history, failed queries, per-geist isolation, citations and durable evidence.'

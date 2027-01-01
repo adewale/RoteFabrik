@@ -48,20 +48,16 @@ fn semantic_required(ids: Vec<str>) -> bool {
 struct Neighbour { path: str, score: f64 }
 
 fn nearest(ns: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
-    index: rotefabrik.semantic.Index, note: str, count: u64) -> Vec<Neighbour>
+    index: rotefabrik.semantic.Index, i: u64, count: u64) -> Vec<Neighbour>
     fails { Invalid, rotefabrik.semantic.InvalidVector } {
     let out: Vec<Neighbour> = []
-    for i in graph.eligible {
-        if ns[i].path != note { continue }
-        for hit in index.nearest(i, std.num.min(ns.len(),count + ns.len() - graph.eligible.len()))? {
-            if graph.eligible.contains(hit.index) {
-                out.push(Neighbour { path: ns[hit.index].path.clone(), score: hit.score })
-                if out.len() == count { break }
-            }
+    for hit in index.nearest(i, std.num.min(ns.len(),count + ns.len() - graph.eligible.len()))? {
+        if graph.eligible.contains(hit.index) {
+            out.push(Neighbour { path: ns[hit.index].path.clone(), score: hit.score })
+            if out.len() == count { break }
         }
-        return out
     }
-    fail Invalid.Note
+    out
 }
 
 fn density(directory: str, bin: str, plugin: str, attempt: u64, notes: Vec<rotefabrik.notes.Note>,
@@ -118,6 +114,21 @@ fn generate(opts: Options, directory: str, ns: Vec<rotefabrik.notes.Note>,
             rotefabrik.network.one(id,ns,graph,index,mut stream)?
         } else if rotefabrik.metadata.ids().contains(id) {
             rotefabrik.metadata.one(id,ns,graph,day,mut stream)
+        } else if id == "uncertainty_mapper" {
+            let (items,chosen) = rotefabrik.harvest.uncertainty(ns,graph.eligible,mut stream)
+            if chosen is .Some(i) {
+                let n = ns[i]
+                let content = if n.date.is_empty() {
+                    let raw = std.sys.Fs.read_regular_bounded_nofollow(std.path.join(opts.root,n.source),16777216)?
+                    raw.to_str()?.replace("\r\n","\n").replace("\r","\n")
+                } else { n.body.clone() }
+                let path = rotefabrik.burst.ascii_json(n.path)
+                let facts = rotefabrik.burst.ascii_json(content)
+                let payload = "[[\"uncertainty_mapper\", \"hedging-v1\", $path], [$facts]]"
+                let key = "facts:v1:${std.enc.hex_32(std.crypto.sha256(payload))}"
+                let _ = evidence.insert(items[0].text.clone(),key)
+            }
+            items
         } else if rotefabrik.harvest.ids().contains(id) {
             rotefabrik.harvest.one(id,ns,graph,day,mut stream)
         } else if rotefabrik.paths.ids().contains(id) {
@@ -147,8 +158,13 @@ fn generate(opts: Options, directory: str, ns: Vec<rotefabrik.notes.Note>,
         } else if grammar_ids.contains(id) {
             rotefabrik.tracery.bundled(folder,id,pools,seed,mut stream)?
         } else { fail Invalid.Unsupported }
+        if !rotefabrik.sdk.valid(std.json.encode(rows), id) {
+            std.sys.Stdio.eprintln("Geist $id failed: invalid reply or more than 100 suggestions or references.")
+            let _ = groups.remove(id)
+            continue
+        }
         total += rows.len()
-        if total > 1000 || !rotefabrik.sdk.valid(std.json.encode(rows), id) { fail Invalid.Reply }
+        if total > 1000 { fail Invalid.Reply }
         groups.insert(id.clone(),move rows)
     }
     let all: Vec<rotefabrik.sdk.Suggestion> = []
@@ -230,14 +246,23 @@ fn execute(input: Options) -> u8
         return 0
     }
     let dir = rotefabrik.sync.managed_dir(opts.root)?
+    // A rejected target must never replace or prune session vectors.
+    let target = 0u64
+    if opts.command == "nearest" {
+        target = snapshot.notes.len()
+        for i in graph.eligible {
+            if snapshot.notes[i].path == opts.note { target = i; break }
+        }
+        if target == snapshot.notes.len() { fail Invalid.Note }
+    }
     let vectors: Vec<Vec<f32>> = []
-    if opts.command == "nearest" || semantic_required(opts.ids) {
+    if !model.is_empty() {
         let cached = rotefabrik.semantic.refresh(dir, opts.root, model, snapshot.notes, date, .Some(dates.clone()), cfg.retention)?
         vectors = move cached.vectors
     }
     let index = rotefabrik.semantic.prepare(vectors)?
     if opts.command == "nearest" {
-        let results = nearest(snapshot.notes,graph,index,opts.note,opts.count)?
+        let results = nearest(snapshot.notes,graph,index,target,opts.count)?
         std.sys.Stdio.write_out("${std.json.encode(results)}\n")?
         return 0
     }
@@ -250,7 +275,7 @@ fn execute(input: Options) -> u8
         }
         move raw
     } else {
-        let result = rotefabrik.filter.pipeline(dir, model, date, snapshot.notes, opts.excluded, raw, opts.count, opts.full,cfg)?
+        let result = rotefabrik.filter.pipeline(dir, model, date, snapshot.notes, opts.excluded, raw, opts.count, opts.full,cfg,evidence)?
         if opts.explain { std.sys.Stdio.write_out("${std.json.encode(result.counts)}\n")?; return 0 }
         move result.selected
     }
@@ -258,7 +283,7 @@ fn execute(input: Options) -> u8
         let mode = if opts.raw { "raw" } else if opts.full { "full" } else { "default" }
         let keys: Vec<str> = []
         for row in items {
-            if row.geist_id == "word_burst" && evidence.get_view(row.text) is .Some(key) { keys.push(key.to_owned()) }
+            if evidence.get_view(row.text) is .Some(key) { keys.push(key.to_owned()) }
         }
         let path = rotefabrik.journal.write(opts.root, std.time.format_date(date),
             markdown(items, date, mode), std.json.encode(items), opts.force, keys)?

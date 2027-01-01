@@ -10,7 +10,7 @@ fn plain(doc: yaml.Doc, id: yaml.NodeId, key: str) -> str fails { Error } {
     scalar(doc,id,key)?
 }
 
-fn boolean_value(text: str) -> Option<bool> {
+pub fn boolean_value(text: str) -> Option<bool> {
     let lower = std.text.ascii_lower_str(text)
     if !text.is_empty() && text != lower && text != std.text.ascii_upper_str(text) {
         if text.byte(0) < 65 || text.byte(0) > 90 || text[1..text.len()] != lower[1..lower.len()] { return .None }
@@ -41,7 +41,7 @@ fn number(doc: yaml.Doc, id: yaml.NodeId, key: str, hi: f64) -> f64 fails { Erro
     value
 }
 
-fn null_value(text: str) -> bool {
+pub fn null_value(text: str) -> bool {
     text.is_empty() || text == "~" || std.text.ascii_lower_str(text) == "null"
 }
 

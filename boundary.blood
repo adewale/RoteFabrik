@@ -41,6 +41,13 @@ pub fn boundary(notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>,
         for label in item.notes {
             if !allowed(idx, label) { keep = false; break }
         }
+        // Quoted source passages may contain links outside the structured list.
+        if keep && item.text.contains("[[") {
+            let .Ok(links) = try rotefabrik.notes.links(item.text) else { continue }
+            for link in links {
+                if !allowed(idx,link.target) { keep = false; break }
+            }
+        }
         if keep { out.push(item.clone()) }
     }
     out

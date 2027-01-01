@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Local release checks for the original recorded contracts. Larger studies have
+# separate input manifests and must be qualified independently.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${RF_IMPORT_MARA_DB:?Provide a detached copy of the closed v15 Mara database}"
+: "${RF_MODEL:?Provide the local MiniLM directory}"
+test -r "$RF_IMPORT_MARA_DB"
+test -r "$RF_MODEL/model.safetensors"
+test -r "$RF_MODEL/tokenizer.json"
+export BLOOD_OFFLINE=1 TZ=UTC
+tools/check
+tools/check-burst
+tools/check-harvest
+tools/check-metadata
+tools/check-thinking
+tools/build
+tools/check-compat
+tools/check-session
+tools/check-adversarial
+for suite in encoder search clusters semantic-geists pipeline; do "tools/check-$suite" "$RF_MODEL"; done
+benchmarks/portability/check-peer

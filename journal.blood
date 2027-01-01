@@ -135,11 +135,11 @@ fn publish(root: str, date: str, markdown: str, suggestions_json: str, force: bo
     defer std.sys.Fs.Lock.release(move lock)
     reconcile(p)?
     let previous = contents(p)?
-    if !force && previous.is_some() { fail Error.Exists }
+    let base = generation(history(p)?)
+    if !force && (previous.is_some() || base > 0) { fail Error.Exists }
     if !std.sys.Fs.exists(p.dir)? { std.sys.Fs.create_dir(p.dir)? }
     let dir = std.sys.Fs.lstat(p.dir)?
     if !(dir.kind is .Dir) { fail Error.Conflict }
-    let base = generation(history(p)?)
     if base == std.i64.MAX { fail Error.Limit }
     let backup_digest = if previous is .Some(old) { digest(old) } else { "" }
     let intent = Intent { version: 1, day: date.clone(), generation: base + 1,

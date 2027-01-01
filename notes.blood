@@ -7,7 +7,7 @@ pub struct Link { target: str, display: str, embed: bool, block: str }
 pub struct Note {
     path: str, source: str, title: str, link_text: str, body: str,
     created: str, modified: str, date: str, start_line: u64, end_line: u64,
-    tags: Vec<str>, links: Vec<Link>, words: u64
+    tags: Vec<str>, links: Vec<Link>, words: u64, modified_us: i64 = 0
 }
 
 pub enum Limit { Bytes, Tags, Links, Headings, Sections }
@@ -17,9 +17,22 @@ struct Meta {
     skip: u64 = 0
 }
 
+// Match implicit plain boolean and null scalars in PyYAML frontmatter.
+// Quoted scalars retain their original string spelling.
+priv fn label(doc: yaml.Doc, id: yaml.NodeId, raw: str) -> str {
+    if doc.scalar_style(id) is .Plain {
+        if rotefabrik.config.boolean_value(raw) is .Some(flag) {
+            return if flag { "True" } else { "False" }
+        }
+        if rotefabrik.config.null_value(raw) { return "None" }
+    }
+    raw.clone()
+}
+
 fn scalar(doc: yaml.Doc, root: yaml.NodeId, key: str) -> str {
     let .Some(id) = doc.get(root, key) else { return "" }
-    doc.as_str(id) ?? ""
+    let .Some(s) = doc.as_str(id) else { return "" }
+    if key == "title" { label(doc,id,s) } else { s }
 }
 
 fn metadata(lines: Vec<str>) -> Meta {
@@ -49,12 +62,18 @@ fn metadata(lines: Vec<str>) -> Meta {
         }
         if meta.modified == "" { meta.modified = scalar(doc, root, "updated") }
         if doc.get(root, "tags") is .Some(id) {
-            if doc.as_str(id) is .Some(tag) { meta.tags.push(tag.trim()) }
+            if doc.as_str(id) is .Some(tag) {
+                if !(doc.scalar_style(id) is .Plain) ||
+                    (rotefabrik.config.boolean_value(tag).is_none() && !doc.as_i64(id).is_some() &&
+                     !doc.as_f64(id).is_some() && !rotefabrik.config.null_value(tag)) {
+                    meta.tags.push(tag.trim())
+                }
+            }
             if doc.kind(id) is .Seq {
                 let cursor = doc.first_child(id)
                 while cursor.is_some() {
                     let .Some(n) = cursor else { break }
-                    if doc.as_str(n) is .Some(tag) { meta.tags.push(tag.trim()) }
+                    if doc.as_str(n) is .Some(tag) { meta.tags.push(label(doc,n,tag).trim()) }
                     cursor = doc.next_child(id, n)
                 }
             }
@@ -111,7 +130,7 @@ fn strip_inline(line: str) -> str {
     buf
 }
 
-fn links(s: str) -> Vec<Link> fails { Limit } {
+pub fn links(s: str) -> Vec<Link> fails { Limit } {
     let out: Vec<Link> = []
     let pos = 0u64
     while pos < s.len() {

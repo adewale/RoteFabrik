@@ -52,7 +52,10 @@ pub fn one(id: str, notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolve
     let _ = day
     if graph.eligible.is_empty() || !ids().contains(id) { return [] }
     if id == "sentence_variance" { return variance(notes,graph.eligible,mut stream) }
-    if id == "uncertainty_mapper" { return uncertainty(notes,graph.eligible,mut stream) }
+    if id == "uncertainty_mapper" {
+        let (items,_) = uncertainty(notes,graph.eligible,mut stream)
+        return items
+    }
     if id == "question_harvester" {
         let candidates: Vec<u64> = []
         for i in graph.eligible { if dense_questions(notes[i].body) { candidates.push(i) } }

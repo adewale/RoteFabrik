@@ -145,8 +145,8 @@ fn sentence_lengths(text: str, rhythm: bool) -> Vec<u64> {
 
 struct HedgeRate { id: u64, count: u64, words: u64, rate: f64 }
 
-fn uncertainty(notes: Vec<rotefabrik.notes.Note>, eligible: Vec<u64>, mut rng: rotefabrik.rng.Rng)
-    -> Vec<rotefabrik.sdk.Suggestion> {
+pub fn uncertainty(notes: Vec<rotefabrik.notes.Note>, eligible: Vec<u64>, mut rng: rotefabrik.rng.Rng)
+    -> (Vec<rotefabrik.sdk.Suggestion>,Option<u64>) {
     let scores: Vec<HedgeRate> = []
     for i in eligible {
         let text = strip_noise(notes[i].body)
@@ -156,7 +156,7 @@ fn uncertainty(notes: Vec<rotefabrik.notes.Note>, eligible: Vec<u64>, mut rng: r
         let rate = count.to_f64() / words.to_f64() * 100.0
         if rate >= 2.0 { scores.push(HedgeRate { id: i, count, words, rate }) }
     }
-    if scores.is_empty() { return [] }
+    if scores.is_empty() { return ([],.None) }
     scores.sort_by { a,b =>
         if a.rate > b.rate { .Less }
         else if a.rate < b.rate { .Greater }
@@ -166,7 +166,7 @@ fn uncertainty(notes: Vec<rotefabrik.notes.Note>, eligible: Vec<u64>, mut rng: r
     let score = scores[rotefabrik.rng.sample(mut rng,top,1)[0]]
     let name = notes[score.id].link_text
     let times = if score.count == 1 { "time" } else { "times" }
-    [row("uncertainty_mapper",name,"[[$name]] hedges ${score.count} $times in ${score.words} words. What are you not ready to commit to?")]
+    ([row("uncertainty_mapper",name,"[[$name]] hedges ${score.count} $times in ${score.words} words. What are you not ready to commit to?")],.Some(score.id))
 }
 
 struct Moments { mean: f64, sd: f64 }

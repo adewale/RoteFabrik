@@ -22,6 +22,8 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs }
         let day = std.time.parse_date("2024-01-31")?
         let report = rotefabrik.filter.pipeline(directory, args[0], day, vault, [], rows, 5, false)?
         std.sys.Stdio.write_out("${std.json.encode(report.counts)}\n")?
+        // Independently recorded stage output counts in fixtures/mara-01/expected.json.
+        if report.counts != (rotefabrik.filter.Counts { raw:25, boundary:25, quality:25, novelty:25, diversity:25, selected:5 }) { return 1 }
         if report.filtered != filtered || report.selected != selected { return 1 }
         std.sys.Stdio.write_out("Matched recorded candidates through all four filters and ordered selection.\n")?
         0
