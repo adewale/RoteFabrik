@@ -101,3 +101,5 @@ RF-202 claimed by coordinator from 800d885 on rf/202-calendar. Own calendar*.blo
 Integrated tree 931aba7 passed tools/check with 65 VM and 84 native cases. The compiled plugin, full CLI, journal crashes, overwrite protection, one-snapshot diff, and all 44 Kepano links passed. Temporal cache review included a second cold/warm replay and stale/prune controls. RF-150 will verify this integrated release path on scratch copies and document the invocation.
 
 RF-180 claimed by inference from 116713f on rf/180-clusters. Own cluster*.blood, storage/clusters*.blood, fixtures/clusters, docs/clusters.md, docs/SCIKIT-LEARN-LICENSE, tools/check-clusters. Check in at first green example or 30 minutes.
+
+RF-150 claimed by coordinator from 21230e3 on rf/150-preview. Own README.md, docs/testing.md, tools/check-preview and docs/preview.md. Check in at first green example or 30 minutes.
