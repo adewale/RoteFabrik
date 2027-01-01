@@ -33,3 +33,15 @@ RF-020 accepted at 62beffd after header, shape and bounds review and real weight
 RF-030 accepted at b9ec316 after independent review, tools/check and compiled process tests. Follow up on exit and deadline behaviour under RF-130.
 
 RF-040 at 6daae58, RF-050 at 915837d and RF-060 at 06971be in review. Native storage cut sweeps, the 21-note reference projection and ordered five-suggestion selection passed separately.
+
+The combined workspace at 763ebf2 passed local verification after independent review of RF-040, RF-050 and RF-060. The v15 write probe deliberately rejects the unsupported trigger. January note projection matches 21 records, 18 links and 20 tags. RNG replay matches the five recorded selection positions from 25 survivors. Extended cases for malformed links, Unicode whitespace and virtual entry spans remain in the parser follow-up.
+
+## Second parallel implementation round
+
+Branch base is the following claim. Report at the first working test or 30 minutes. Storage and plugin hosts share a managed directory but keep independent APIs.
+
+| Task | Owner | Branch | Paths |
+|---|---|---|---|
+| RF-090 | storage | rf/090-sync | sync*, storage/sync*, docs/sync.md, tools/check-sync |
+| RF-130 | plugins | rf/130-host | host*, storage/receipts.blood, docs/host.md, tools/check-host |
+| RF-100 | coordinator | rf/100-graph | resolved*, parser follow-ups and tools/check-graph |
