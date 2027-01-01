@@ -106,3 +106,25 @@ test "sync policy changes refresh dates and empty projections" {
         assert resumed.changed == 2 && resumed.notes == split.notes
     }
 }
+
+@tag("native")
+test "a competing sync cannot read projections until the holder relinquishes its lease" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/v")?
+        let dir = managed_dir("/v")?
+        {
+            let guard = std.sys.Fs.lock_path("$dir/sync")?
+            defer std.sys.Fs.Lock.release(move guard)
+            let refused = try {
+                let _ = refresh("/v")?
+                false
+            } catch {
+                std.sys.IoError { kind: .WouldBlock, .. } => true,
+                _ => false
+            }
+            assert refused
+            assert !std.sys.Fs.exists("$dir/rote.db")?
+        }
+        assert refresh("/v")?.notes.is_empty()
+    }
+}
