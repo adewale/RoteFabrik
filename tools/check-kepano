@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+cp -R fixtures/kepano/input "$d/vault"
+program=${1:-build/rf}
+"$program" init "$d/vault" --json | jq -e '.notes==10 and .links==44' >/dev/null
+"$program" invoke "$d/vault" --date 2024-01-31 --geist link_density_analyser --no-filter --json > "$d/got"
+jq -S . "$d/got" > "$d/actual"
+jq -S . fixtures/kepano/expected.json > "$d/expected"
+diff -u "$d/expected" "$d/actual"
+diff -r -x _rotefabrik fixtures/kepano/input "$d/vault"
+echo 'Matched Kepano density preview and verified all source files.'

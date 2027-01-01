@@ -1,0 +1,3 @@
+# Kepano link density
+
+These ten top-level Markdown files and the accompanying MIT licence were copied unchanged from [the reference sample](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/testdata/kepano-obsidian-main). The sample's custom plugins and application preferences were omitted. The expected suggestion is transcribed from an independent offline run of GeistFabrik ca5ffd2 on a fresh copy containing only these Markdown files. Commands were `gf init COPY` then `gf invoke COPY --date 2024-01-31 --no-filter --geist link_density_analyser --quiet`. Include all 44 raw links, including those in YAML. The denominator uses just the body, treating a nonbreaking space as a word separator.
