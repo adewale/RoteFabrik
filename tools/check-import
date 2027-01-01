@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+export BLOOD_OFFLINE=1
+if [ -n "${RF_IMPORT_MARA_DB:-}" ]; then
+    echo "Checking supplied Mara v15 snapshot against recorded texts"
+else
+    echo "Checking synthetic v15 fixtures only. Set RF_IMPORT_MARA_DB to enable recorded snapshot comparison."
+fi
+blood test --frozen --engine native import_tests.blood
