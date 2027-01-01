@@ -43,7 +43,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-209 | active | plugins | RF-120 | Verify assumption challenger, scale shifter and concept drift. |
 | RF-210 | todo | - | RF-170,RF-180,RF-190,RF-200,RF-201,RF-202,RF-203,RF-204,RF-205,RF-206,RF-207,RF-208,RF-209 | Split geists by family and verify per-geist outputs, errors and abstentions across all 42 code geists. |
 | RF-221 | active | storage | RF-140 | Import date-keyed suggestions from a copied GeistFabrik history without modifying it. Verify duplicate and conflict handling. |
-| RF-222 | todo | - | RF-145 | Parse and validate vault settings for selection, count and exclusions. |
+| RF-222 | active | plugins | RF-145 | Parse and validate vault settings for selection, count and exclusions. |
 | RF-220 | todo | - | RF-140,RF-210,RF-221,RF-222 | Check full CLI, config, validation, statistics, session diff, journal replay, history import and extension migration. |
 | RF-230 | todo | - | RF-220 | Release candidate passes offline install, copy-only migration, audit replay, benchmarks and platform matrix. |
 

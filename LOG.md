@@ -155,3 +155,5 @@ RF-150 verification on 09642c1. Release preview, writes, recovery and extensions
 RF-190 claimed by coordinator from 09642c1 on rf/190-filter. Own cli*, pipeline*, tools/check-pipeline, tools/build, tools/check-preview, calendar discovery.. Check in at first green example or 30 minutes.
 
 RF-221 claimed by storage from dbe785c on rf/221-import. Own import*.blood, tools/check-import, fixtures/import, docs/import.md. Check in at first green example or 30 minutes.
+
+RF-222 claimed by plugins from 7a8651f on rf/222-config. Own config*.blood, fixtures/config, docs/config.md. Check in at first green example or 30 minutes.
