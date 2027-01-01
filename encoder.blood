@@ -1,0 +1,211 @@
+namespace rotefabrik.encoder
+
+priv const D: u64 = rotefabrik.minilm.WIDTH
+priv const HEADS: u64 = 12
+priv const HEAD: u64 = 32
+
+// Compute four affine projections against the same output neuron at once.
+// The checkpoint has only 384- and 1536-column matrices. Reuse each weight
+// vector across four rows and sum once at the end of each dot product.
+priv fn project(x: [f32], kernel: [f32], bias: [f32], mut out: [f32]) {
+    let width = bias.len()
+    let cols = kernel.len() / width
+    let rows = x.len() / cols
+    let i = 0u64
+    while i + 4 <= rows {
+        let start = i * cols
+        for j in 0..width {
+            let w = j * cols
+            let a = std.simd.f32x8.splat(0.0)
+            let b = a
+            let c = a
+            let d = a
+            let k = 0u64
+            while k < cols {
+                let v = std.simd.f32x8.load_slice(kernel, w + k)
+                let p = start + k
+                a = std.simd.f32x8.fma(v, std.simd.f32x8.load_slice(x, p), a)
+                b = std.simd.f32x8.fma(v, std.simd.f32x8.load_slice(x, p + cols), b)
+                c = std.simd.f32x8.fma(v, std.simd.f32x8.load_slice(x, p + 2 * cols), c)
+                d = std.simd.f32x8.fma(v, std.simd.f32x8.load_slice(x, p + 3 * cols), d)
+                k += 8
+            }
+            let dest = i * width + j
+            out[dest] = std.simd.f32x8.reduce_add(a) + bias[j]
+            out[dest + width] = std.simd.f32x8.reduce_add(b) + bias[j]
+            out[dest + 2 * width] = std.simd.f32x8.reduce_add(c) + bias[j]
+            out[dest + 3 * width] = std.simd.f32x8.reduce_add(d) + bias[j]
+        }
+        i += 4
+    }
+    while i < rows {
+        for j in 0..width {
+            let sum = std.simd.f32x8.splat(0.0)
+            let k = 0u64
+            while k < cols {
+                let a = std.simd.f32x8.load_slice(kernel, j * cols + k)
+                let b = std.simd.f32x8.load_slice(x, i * cols + k)
+                sum = std.simd.f32x8.fma(a, b, sum)
+                k += 8
+            }
+            out[i * width + j] = std.simd.f32x8.reduce_add(sum) + bias[j]
+        }
+        i += 1
+    }
+}
+
+priv fn dense(w: rotefabrik.minilm.Weights, name: str, x: [f32]) -> Vec<f32>
+    fails { std.NotFound } {
+    let kernel = w.tensor("${name}.weight")?
+    let bias = w.tensor("${name}.bias")?
+    let rows = x.len() / (kernel.len() / bias.len())
+    let output = Vec.filled<f32>(rows * bias.len(), 0.0)
+    project(x, kernel, bias, mut output.view_of_mut())
+    output
+}
+
+priv fn layer_norm(mut x: [f32], scale: [f32], shift: [f32]) {
+    let width = scale.len()
+    for i in 0..x.len() / width {
+        let start = i * width
+        let sum = 0.0f32
+        for j in 0..width { sum += x[start + j] }
+        let mean = sum / width.to_f32()
+        let squared = 0.0f32
+        for j in 0..width {
+            let delta = x[start + j] - mean
+            squared += delta * delta
+        }
+        let inverse = 1.0f32 / std.f32.sqrt(squared / width.to_f32() + 1e-12f32)
+        for j in 0..width {
+            x[start + j] = (x[start + j] - mean) * inverse * scale[j] + shift[j]
+        }
+    }
+}
+
+priv fn residual(w: rotefabrik.minilm.Weights, name: str, mut x: [f32], skip: [f32])
+    fails { std.NotFound } {
+    if !skip.is_empty() {
+        for i in 0..x.len() { x[i] += skip[i] }
+    }
+    layer_norm(mut x, w.tensor("${name}.LayerNorm.weight")?, w.tensor("${name}.LayerNorm.bias")?)
+}
+
+priv fn gelu(x: f32) -> f32 {
+    0.5f32 * x * (1.0f32 + std.f32.erf(x * 0.7071067811865476f32))
+}
+
+priv fn softmax(mut scores: [f32]) {
+    let largest = scores[0]
+    for value in scores { if value > largest { largest = value } }
+    let sum = 0.0f32
+    for i in 0..scores.len() {
+        scores[i] = std.f32.exp(scores[i] - largest)
+        sum += scores[i]
+    }
+    for i in 0..scores.len() { scores[i] /= sum }
+}
+
+priv fn attention(q: [f32], k: [f32], v: [f32]) -> Vec<f32> {
+    let n = q.len() / D
+    let scores = Vec.filled<f32>(n, 0.0)
+    let result = Vec.filled<f32>(n * D, 0.0)
+    let out = result.view_of_mut()
+    let scale = 1.0f32 / std.f32.sqrt(HEAD.to_f32())
+    for row in 0..n {
+        for head in 0..HEADS {
+            let dest = row * D + head * HEAD
+            // One query row of the attention matrix at a time.
+            for j in 0..n {
+                let key = j * D + head * HEAD
+                let dot = std.simd.f32x8.splat(0.0)
+                for lane in 0..4u64 {
+                    let a = std.simd.f32x8.load_slice(q, dest + lane * 8)
+                    let b = std.simd.f32x8.load_slice(k, key + lane * 8)
+                    dot = std.simd.f32x8.fma(a, b, dot)
+                }
+                scores[j] = std.simd.f32x8.reduce_add(dot) * scale
+            }
+            softmax(mut scores.view_of_mut())
+            for lane in 0..4u64 {
+                let sum = std.simd.f32x8.splat(0.0)
+                for j in 0..n {
+                    let p = j * D + head * HEAD + 8 * lane
+                    let value = std.simd.f32x8.load_slice(v, p)
+                    sum = std.simd.f32x8.fma(value, std.simd.f32x8.splat(scores[j]), sum)
+                }
+                std.simd.f32x8.store_slice(sum, mut out, dest + 8 * lane)
+            }
+        }
+    }
+    result
+}
+
+priv fn block(w: rotefabrik.minilm.Weights, i: u64, x: [f32]) -> Vec<f32>
+    fails { std.NotFound } {
+    let name = "encoder.layer.$i"
+    let q = dense(w, "${name}.attention.self.query", x)?
+    let k = dense(w, "${name}.attention.self.key", x)?
+    let v = dense(w, "${name}.attention.self.value", x)?
+    let context = attention(q, k, v)
+    let hidden = dense(w, "${name}.attention.output.dense", context)?
+    residual(w, "${name}.attention.output", mut hidden.view_of_mut(), x)?
+    let ff = dense(w, "${name}.intermediate.dense", hidden)?
+    for j in 0..ff.len() { ff[j] = gelu(ff[j]) }
+    let out = dense(w, "${name}.output.dense", ff)?
+    residual(w, "${name}.output", mut out.view_of_mut(), hidden)?
+    out
+}
+
+@derive(Copy, Eq, Show)
+pub enum InvalidEmbedding { ZeroNorm, NonFinite }
+
+priv fn pool(x: [f32], n: u64) -> Vec<f32> fails { InvalidEmbedding } {
+    let pooled = Vec.filled<f32>(D, 0.0)
+    let norm = 0.0f32
+    for j in 0..D {
+        let sum = 0.0f32
+        for i in 0..n { sum += x[i * D + j] }
+        let mean = sum / n.to_f32()
+        pooled[j] = mean
+        norm += mean * mean
+    }
+    if !std.f32.is_finite(norm) { fail .NonFinite }
+    if norm == 0.0 { fail .ZeroNorm }
+    let magnitude = std.f32.sqrt(norm)
+    for i in 0..D { pooled[i] /= magnitude }
+    pooled
+}
+
+// Only the non-padding prefix participates in attention and mean pooling.
+// Include the two delimiters and any in-text special token such as [PAD].
+priv fn sentence(w: rotefabrik.minilm.Weights, row: rotefabrik.wordpiece.Input) -> Vec<f32>
+    fails { std.NotFound, InvalidEmbedding } {
+    let n = row.ids.len()
+    while n > 0 && row.mask[n - 1] == 0 { n -= 1 }
+    let word = w.tensor("embeddings.word_embeddings.weight")?
+    let position = w.tensor("embeddings.position_embeddings.weight")?
+    let segment = w.tensor("embeddings.token_type_embeddings.weight")?
+    let x = Vec.filled<f32>(n * D, 0.0)
+    for i in 0..n {
+        let start = row.ids[i] * D
+        for j in 0..D {
+            x[i * D + j] = word[start + j] + segment[j] + position[i * D + j]
+        }
+    }
+    residual(w, "embeddings", mut x.view_of_mut(), [])?
+    for i in 0..rotefabrik.minilm.LAYERS {
+        x = block(w, i, x)?
+    }
+    pool(x, n)?
+}
+
+/// Semantic vectors for single-sentence inputs in request order.
+pub fn encode_batch(w: rotefabrik.minilm.Weights, tok: rotefabrik.wordpiece.Tokenizer, texts: Vec<str>)
+    -> Vec<Vec<f32>> fails { std.NotFound, InvalidEmbedding } {
+    let vectors: Vec<Vec<f32>> = []
+    for row in tok.batch(texts) {
+        vectors.push(sentence(w, row)?)
+    }
+    vectors
+}

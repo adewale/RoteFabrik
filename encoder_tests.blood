@@ -1,0 +1,70 @@
+namespace rotefabrik.encoder
+
+test "SIMD affine projection agrees with scalar rows and a final tail" {
+    let x: Vec<f32> = [i.to_f32() for i in 0..40u64]
+    let weights: Vec<f32> = [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+                             0.0, 0.0, 1.0, 0.0, 0.0, -1.0, 0.0, 0.0]
+    let bias: Vec<f32> = [1.0, 5.0]
+    let out = Vec.filled<f32>(10, 0.0)
+    project(x, weights, bias, mut out.view_of_mut())
+    let expected: Vec<f32> = [8.0, 2.0, 24.0, 2.0, 40.0, 2.0, 56.0, 2.0, 72.0, 2.0]
+    assert out == expected
+}
+
+test "row norm uses population variance, learned scale and bias" {
+    let x: Vec<f32> = [1.0, 3.0, 9.0, 9.0]
+    let scale: Vec<f32> = [2.0, 1.0]
+    let shift: Vec<f32> = [1.0, 2.0]
+    layer_norm(mut x.view_of_mut(), scale, shift)
+    let expected: Vec<f32> = [-1.0, 3.0, 1.0, 2.0]
+    assert x == expected
+}
+
+test "stable softmax and erf GELU" {
+    let scores: Vec<f32> = [1000.0, 1000.0, -1000.0]
+    softmax(mut scores.view_of_mut())
+    assert scores[0] == 0.5 && scores[1] == 0.5 && scores[2] == 0.0
+    assert std.f32.abs(gelu(1.0) - 0.84134475) < 0.000001
+    assert std.f32.abs(gelu(-1.0) + 0.15865525) < 0.000001
+}
+
+test "uniform attention averages each value lane independently" {
+    let zeros = Vec.filled<f32>(768, 0.0)
+    let values: Vec<f32> = [i.to_f32() for i in 0..768u64]
+    let out = attention(zeros, zeros, values)
+    for j in 0..384u64 {
+        assert out[j] == j.to_f32() + 192.0
+        assert out[384 + j] == out[j]
+    }
+}
+
+test "mean pooling excludes masked rows, rejects zero and normalizes" {
+    let x = Vec.filled<f32>(1152, 0.0)
+    assert (try pool(x, 2)) is .Err(.ZeroNorm)
+    x[0] = 3.0
+    x[385] = 4.0
+    x[768] = 123.0
+    let y = pool(x, 2)?
+    assert y.len() == 384
+    assert std.f32.abs(y[0] - 0.6) < 0.000001
+    assert std.f32.abs(y[1] - 0.8) < 0.000001
+}
+
+test "SIMD affine matches small exact integer dot products" (seed: u64, mut t: std.Tape) {
+    // Products and sums in these integer ranges are exactly representable.
+    let rows = 1 + t.pick(9)
+    let width = 1 + t.pick(3)
+    let cols = 8 * (1 + t.pick(3))
+    let x: Vec<f32> = [t.pick(9).to_f32() - 4.0 for _ in 0..rows * cols]
+    let w: Vec<f32> = [t.pick(9).to_f32() - 4.0 for _ in 0..width * cols]
+    let b: Vec<f32> = [t.pick(5).to_f32() - 2.0 for _ in 0..width]
+    let got = Vec.filled<f32>(rows * width, 0.0)
+    project(x, w, b, mut got.view_of_mut())
+    for i in 0..rows {
+        for j in 0..width {
+            let expected = b[j]
+            for k in 0..cols { expected += x[i * cols + k] * w[j * cols + k] }
+            assert got[i * width + j] == expected
+        }
+    }
+}
