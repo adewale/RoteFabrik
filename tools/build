@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+mode=${1:---release}
+case "$mode" in
+    --dev|--release) ;;
+    *) echo "usage: tools/build [--dev|--release]" >&2; exit 2 ;;
+esac
+mkdir -p build
+blood build "$mode" --frozen rotefabrik.density_plugin.main -o build/link_density_analyser
+blood build "$mode" --frozen rotefabrik.cli.main -o build/rf
