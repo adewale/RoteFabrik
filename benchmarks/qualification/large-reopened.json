@@ -1,0 +1,25 @@
+{
+  "profile": "large",
+  "manifest": "588bbcc0e3e70c26f563ce202e11d528d8ffd68074a8a9d0e705abb440f2bb90",
+  "oracle": "c709ba49ad55bd1fb703e7bc461bce545d99988412febad325aa862111361cfb",
+  "binary": "e4372d7cc7b1a8d59555e205add929731c447611171d599c81674064ca83063d",
+  "days": 32,
+  "passed": 64,
+  "compared": 64,
+  "comparisons": {
+    "dated_cohorts": {
+      "calls": 32,
+      "matched": 32,
+      "rows": 93,
+      "exact": 93
+    },
+    "observed_additions": {
+      "calls": 32,
+      "matched": 32,
+      "rows": 72,
+      "exact": 72
+    }
+  },
+  "failures": [],
+  "complete": true
+}
