@@ -1,0 +1,33 @@
+namespace rotefabrik.minilm
+
+// Keep the optional model smoke separate from tools/check. The ordinary
+// offline test suite uses a 12-byte synthetic payload instead.
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs }
+    fails { std.sys.IoError, std.NotFound } {
+    let args = std.os.args()
+    if args.len() != 1 {
+        std.sys.Stdio.eprintln("usage: tools/check-weights PATH/TO/model.safetensors")
+        return 2
+    }
+    let weights = try { load_weights(args[0])? } catch {
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln("Cannot read the model as a regular file of at most $MODEL_BYTES bytes")
+            return 1
+        },
+        e => {
+            std.sys.Stdio.eprintln("MiniLM weights rejected: $e")
+            return 1
+        }
+    }
+    let first = weights.tensor("embeddings.LayerNorm.bias")?
+    let last = weights.tensor("pooler.dense.weight")?
+    // Independent words from od -tx4 at the first and last payload bytes.
+    if weights.spans.len() != 103 || weights.values.len() != 22713216 ||
+        first.len() != 384 || last.len() != 147456 ||
+        first[0].to_bits() != 0x3e2d9c09 || last[147455].to_bits() != 0xbc686000 {
+        std.sys.Stdio.eprintln("MiniLM tensor counts or sentinel values differ")
+        return 1
+    }
+    std.sys.Stdio.write_out("MiniLM verified: ${weights.spans.len()} tensors, ${weights.values.len()} finite F32 values, SHA-256 $MODEL_SHA256\n")?
+    0
+}
