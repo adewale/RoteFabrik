@@ -17,11 +17,6 @@ priv fn component_root(mut parents: Vec<u64>, start: u64) -> u64 {
     i
 }
 
-// Round the binary ratio only once, including values near a decimal midpoint.
-priv fn rounded(value: f64, places: u64) -> f64 {
-    std.num.parse_f64(std.text.fmt_f64_fixed_ties_even(value,places)) ?? value
-}
-
 /// Aggregate across every indexed note, independent of suggestion eligibility.
 /// Outgoing totals include unresolved links. Incoming totals count every
 /// resolved occurrence, including embeds, repeated references and self-links.
@@ -62,8 +57,9 @@ pub fn graph_statistics(notes: Vec<rotefabrik.notes.Note>) -> GraphStats {
             summary.largest_component_size = std.num.max(summary.largest_component_size,sizes[i])
         }
     }
-    if n > 1 { summary.density = rounded(total.to_f64() / (n * (n-1)).to_f64(),4) }
-    summary.orphan_pct = rounded(summary.orphans.to_f64() / n.to_f64() * 100.0,1)
-    summary.largest_component_pct = rounded(summary.largest_component_size.to_f64() / n.to_f64() * 100.0,1)
+    if n > 1 { summary.density = rotefabrik.statistics.rounded(total.to_f64() / (n * (n-1)).to_f64(),4) }
+    summary.orphan_pct = rotefabrik.statistics.rounded(summary.orphans.to_f64() / n.to_f64() * 100.0,1)
+    summary.largest_component_pct = rotefabrik.statistics.rounded(
+        summary.largest_component_size.to_f64() / n.to_f64() * 100.0,1)
     summary
 }

@@ -87,12 +87,12 @@ fn session_stats(days: Vec<rotefabrik.history_import.StatsDay>, end: std.time.Da
         if s.total > 1 {
             let elapsed = std.time.days_from_civil(std.time.parse_date(last)?) -
                 std.time.days_from_civil(std.time.parse_date(first)?)
-            s.average_interval_days = std.f64.round_ties_even(elapsed.to_f64() * 10.0 / (s.total-1).to_f64()) / 10.0
+            s.average_interval_days = rotefabrik.statistics.rounded(elapsed.to_f64() / (s.total-1).to_f64(),1)
         }
     }
     if s.suggestion_sessions > 0 {
-        s.average_suggestions_per_session = std.f64.round_ties_even(
-            s.total_suggestions.to_f64() * 10.0 / s.suggestion_sessions.to_f64()) / 10.0
+        s.average_suggestions_per_session = rotefabrik.statistics.rounded(
+            s.total_suggestions.to_f64() / s.suggestion_sessions.to_f64(),1)
     }
     (move s,move c)
 }
