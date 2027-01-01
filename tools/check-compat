@@ -14,8 +14,7 @@ diff -u "$gold/ids" "$dir/ids"
 test "$(sort -u "$dir/ids" | wc -l)" -eq 45
 for sample in density kepano mara-01; do
     v="$dir/$sample"
-    cp -R "fixtures/$sample/input" "$v"
-    find "$v" -type f -exec touch -d 2024-01-31T12:00:00Z {} +
+    tools/stage-sample "$sample" "$v"
     "$rf" init "$v" --json > "$dir/stats"
     for mode in raw default warm; do
         set -- invoke "$v" --date 2024-01-31 --json
