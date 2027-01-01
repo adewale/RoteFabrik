@@ -19,11 +19,12 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-090 | done | storage | RF-040,RF-050 | Sync notes incrementally on scratch vaults. Match clean rebuilds after edits, deletes, rename, pauses and restart. |
 | RF-100 | done | coordinator | RF-002,RF-050 | Resolve ordered links and backlinks. Match orphans, hubs, exclusions and ambiguous paths. |
 | RF-105 | done | coordinator | RF-030 | Give compiled geists a bounded typed suggestion contract and reject malformed replies. |
-| RF-110 | active | coordinator | RF-060,RF-100,RF-105 | Match link_density_analyser candidates, text, evidence, groups and sampling on the fixed vault. |
+| RF-110 | review | coordinator | RF-060,RF-100,RF-105 | Match link_density_analyser candidates, text, evidence, groups and sampling on the fixed vault. |
 | RF-120 | active | inference | RF-080,RF-090 | Check temporal vectors, cache invalidation, exact search, canonical scores and stable ties on historical snapshots. |
 | RF-130 | done | plugins | RF-003,RF-030,RF-040 | Arbitrate reply and timeout, persist once per ID, check disabled admission, retries, late replies and real process traces. |
 | RF-140 | review | storage | RF-003,RF-040 | Verify journal recovery with two real writers, barriers, crash cuts, user edits and a restart trace. |
-| RF-150 | todo | - | RF-110,RF-090,RF-130 | Run the graph-only raw preview from a compiled plugin on a copied sample vault. Verify no source or journal writes. |
+| RF-145 | todo | - | RF-090,RF-105,RF-130 | Build vault CLI argument parsing, stats and invocation plumbing. Verify integrated plugin separately in RF-150. |
+| RF-150 | todo | - | RF-110,RF-090,RF-130,RF-145 | Run the graph-only raw preview from a compiled plugin on a copied sample vault. Verify no source or journal writes. |
 | RF-160 | active | storage | RF-090,RF-100 | Verify lexical privacy, pause, re-baselining and sparse populations across a policy change. |
 | RF-170 | todo | - | RF-160 | Match exact burst paths and episodes including ambiguous log bounds, cache resume and invalidation. |
 | RF-180 | todo | - | RF-120 | Match HDBSCAN partitions, semantic labelling, temporal drift and churn. |
