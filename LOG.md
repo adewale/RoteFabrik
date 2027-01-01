@@ -165,3 +165,5 @@ RF-204 in review at 143ae16. Reviewer checked history cutoff, first-five targets
 RF-205 in review at c1f6b6f. Examined eligible ordering and scoped lookup. Native 5, VM 3, generated 1000 and three real encoder comparisons passed.
 
 RF-208 in review at 3b1e897. Six ordered suggestions on a 52-note seasonal reference with 1000 winter cases and four native checks.
+
+RF-207 in review at 36b6368. After review fixed bridge clipping, inline code and heading boundaries. Reran 2 VM and 3 native, including eight ordered reference prompts.
