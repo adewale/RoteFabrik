@@ -1,0 +1,204 @@
+{
+  "day": "2026-01-31",
+  "mode": "Refreshed the copied index and reused prior RoteFabrik semantic vectors. No timings.",
+  "archiveEvidenceSha256": "fe5ce9e7e5476a60452790ce41064a52da6abbcf4c2e82ef205c5b64e9e2375f",
+  "inputDatabasesSha256": "fe75ae1a9573797d8063b518c70e71892245c46c0a1f1cc82ba5218c4dcf458c",
+  "binarySha256": "ec38748d4ff749dfa3673f3753d71fc3d7f393f00045fc6a685cc338f840ee7a",
+  "grammarSetSha256": "4e4d745caf91f022d715a53bf5f123b5528d7e4fc7dbbce7e7dcf2bbd8d618de",
+  "modelSha256": "1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac",
+  "tokenizerSha256": "4084ce5afffa730ba5697e3e81ec5707e14b13ad1bace0cc43bb0bdb411cfdcf",
+  "totals": {
+    "raw": 214,
+    "rawExact": 214,
+    "selected": 25,
+    "selectedExact": 25,
+    "semanticVectors": 5926,
+    "semanticWithinTolerance": 5926,
+    "calendarExact": 5926,
+    "labelGroups": 162,
+    "sameMembersAndLabel": 162
+  },
+  "results": [
+    {
+      "id": "128-1-gf-all",
+      "selected": {
+        "gf": 5,
+        "rf": 5,
+        "exact": 5,
+        "sha256": "c93c5d5936e8640c2b5296f29956aaecf18b8201b8fea6c89045828b44fc296e"
+      },
+      "raw": {
+        "gf": 38,
+        "rf": 38,
+        "exact": 38,
+        "sha256": "7e3530beb74785af515f3ef5454a38a08f9747a1a6bf24c659b4240e872b3af2"
+      },
+      "index": true,
+      "vectors": {
+        "gf": 128,
+        "rf": 128,
+        "shared": 128,
+        "semantic": 128,
+        "calendar": 128,
+        "minCosine": 0.9999999999988708,
+        "maxAbsError": 2.514570951461792e-7,
+        "equal": true
+      },
+      "groups": {
+        "gf": 11,
+        "rf": 11,
+        "gfAssigned": 103,
+        "rfAssigned": 103,
+        "sameMembers": 11,
+        "sameMembersAndLabel": 11,
+        "equal": true
+      },
+      "equal": true
+    },
+    {
+      "id": "512-1-rf-all",
+      "selected": {
+        "gf": 5,
+        "rf": 5,
+        "exact": 5,
+        "sha256": "c9f74a464a4defeffdf15aa497e3fd4bcc9a60b7f9998dce07d9350b76a1d3dc"
+      },
+      "raw": {
+        "gf": 44,
+        "rf": 44,
+        "exact": 44,
+        "sha256": "b62c95dfd5aa1eaedde166ab86fb238a12b4acfc32dce938e0d7e348e4fac945"
+      },
+      "index": true,
+      "vectors": {
+        "gf": 512,
+        "rf": 512,
+        "shared": 512,
+        "semantic": 512,
+        "calendar": 512,
+        "minCosine": 0.9999999999985312,
+        "maxAbsError": 2.918144067134282e-7,
+        "equal": true
+      },
+      "groups": {
+        "gf": 19,
+        "rf": 19,
+        "gfAssigned": 427,
+        "rfAssigned": 427,
+        "sameMembers": 19,
+        "sameMembersAndLabel": 19,
+        "equal": true
+      },
+      "equal": true
+    },
+    {
+      "id": "1024-1-gf-all",
+      "selected": {
+        "gf": 5,
+        "rf": 5,
+        "exact": 5,
+        "sha256": "46e6a6d1f7ae02b88b9a0e95fb0be0e4f60d4b899589f9740435062c17d886b1"
+      },
+      "raw": {
+        "gf": 46,
+        "rf": 46,
+        "exact": 46,
+        "sha256": "99542ad27894fac181623e9cfa1fdb85d78448674abedae99cf3d46cdb9531cd"
+      },
+      "index": true,
+      "vectors": {
+        "gf": 1024,
+        "rf": 1024,
+        "shared": 1024,
+        "semantic": 1024,
+        "calendar": 1024,
+        "minCosine": 0.9999999999975655,
+        "maxAbsError": 3.3941533830392223e-7,
+        "equal": true
+      },
+      "groups": {
+        "gf": 27,
+        "rf": 27,
+        "gfAssigned": 832,
+        "rfAssigned": 832,
+        "sameMembers": 27,
+        "sameMembersAndLabel": 27,
+        "equal": true
+      },
+      "equal": true
+    },
+    {
+      "id": "4096-3-gf-all",
+      "selected": {
+        "gf": 5,
+        "rf": 5,
+        "exact": 5,
+        "sha256": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6"
+      },
+      "raw": {
+        "gf": 50,
+        "rf": 50,
+        "exact": 50,
+        "sha256": "8bcaf415c2e3d532fabb56fe02083877d3e0f7cbbaee5d8c352ce609c5b5d40f"
+      },
+      "index": true,
+      "vectors": {
+        "gf": 4096,
+        "rf": 4096,
+        "shared": 4096,
+        "semantic": 4096,
+        "calendar": 4096,
+        "minCosine": 0.9999999999973106,
+        "maxAbsError": 3.766682412920108e-7,
+        "equal": true
+      },
+      "groups": {
+        "gf": 99,
+        "rf": 99,
+        "gfAssigned": 3190,
+        "rfAssigned": 3190,
+        "sameMembers": 99,
+        "sameMembersAndLabel": 99,
+        "equal": true
+      },
+      "equal": true
+    },
+    {
+      "id": "narrative-1-rf-all",
+      "selected": {
+        "gf": 5,
+        "rf": 5,
+        "exact": 5,
+        "sha256": "3a21670a7b3e784eb58889d129ce2b1dd78cf6d9eed58f5f02d511c125937879"
+      },
+      "raw": {
+        "gf": 36,
+        "rf": 36,
+        "exact": 36,
+        "sha256": "d098892fb24390bc2436cedc6610dd3a419405625ff4dd5396addef999874a3e"
+      },
+      "index": true,
+      "vectors": {
+        "gf": 166,
+        "rf": 166,
+        "shared": 166,
+        "semantic": 166,
+        "calendar": 166,
+        "minCosine": 0.9999999999991902,
+        "maxAbsError": 2.152389950230149e-7,
+        "equal": true
+      },
+      "groups": {
+        "gf": 6,
+        "rf": 6,
+        "gfAssigned": 88,
+        "rfAssigned": 88,
+        "sameMembers": 6,
+        "sameMembersAndLabel": 6,
+        "equal": true
+      },
+      "equal": true
+    }
+  ],
+  "equal": true
+}
