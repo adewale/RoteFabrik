@@ -4,7 +4,7 @@ RoteFabrik reads an Obsidian vault and suggests connections between notes. It ru
 
 **Start on a scratch copy.** RoteFabrik owns `_rotefabrik/`. It keeps a separate index, embeddings, receipts and session history. Both programs use the same journal filenames. Preview updates managed state. Only `--write` creates a journal entry. Do not use `--force` on a journal you want to keep.
 
-Read the [product specification](SPEC.md) for behaviour and limits, and the [implementation plan](PLAN.md) for the build sequence, swarm workflow and release checks.
+See the [benchmarks against GeistFabrik](#benchmarks-against-geistfabrik) for speed, memory use and output agreement. The [product specification](SPEC.md) covers behaviour and limits. The [implementation plan](PLAN.md) describes the build sequence, swarm workflow and release checks.
 
 ## Build
 
@@ -62,11 +62,30 @@ Use `--geists ID,ID` to pick a subset. `--no-filter` bypasses filtering and fina
 
 Compatibility covers the [recorded contracts](docs/testing.md) and [measured workloads](docs/comparison.md). The two CLIs have different flags and output formats. RoteFabrik has its own database schema, a smaller stats report and an in-memory search backend. Settings for upstream modules and sqlite-vec do not load external code. See the individual guides for numerical, Markdown, Unicode and filesystem limits.
 
-## Compatibility results
+## Benchmarks against GeistFabrik
 
-The [larger-vault study](docs/scale.md) found raw suggestion and history differences beyond the original samples. See the [port audit](benchmarks/scale/audit.md) and [platform and plugin checks](docs/portability.md) for remaining limits.
+RoteFabrik used **67–69% less peak memory** on the first invocation across all five vaults below. Its speed advantage shrank as the synthetic vault grew.
 
-[Read the full comparison](docs/comparison.md) for all eight recorded sessions, test totals, measured speedups, memory and storage deltas. The [benchmark guide](benchmarks/README.md) includes the exact commands and sample definitions.
+- At **1,024 notes**, the two CLIs effectively tied on the first invocation. RoteFabrik was **4.90× faster** on repeat.
+- At **4,096 notes**, RoteFabrik took **66.2% longer** on the first invocation and **14.8% longer** on repeat. This single pair produced different suggestions, so it cannot establish a precise crossover point.
+
+Read time and memory figures as **GeistFabrik / RoteFabrik**. Both default invocations include CLI startup and exclude `init`. The repeat starts a new process on the same database. Peak RSS measures resident memory during the first invocation. Rows with three pairs report medians.
+
+| Notes | Pairs | First (s) | Repeat (s) | Peak RSS (MiB) | Default matches | Raw matches |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 | 3 | 16.897 / 5.445 | 10.863 / 0.920 | 619.8 / 193.4 | 5/5 | 37/38 |
+| 512 | 3 | 25.580 / 18.907 | 13.426 / 1.733 | 644.3 / 201.3 | 5/5 | 41/44 |
+| 1,024 | 3 | 25.767 / 25.674 | 13.114 / 2.676 | 651.5 / 213.3 | 5/5 | 43/46 |
+| 4,096 | 1 | 61.680 / 102.490 | 16.677 / 19.153 | 882.3 / 288.8 | 4/5 | 46/50 |
+| 166 (narrative) | 1 | 17.629 / 13.847 | 10.601 / 1.215 | 645.4 / 198.5 | 5/5 | 34/36 |
+
+**Output agreement.** Across these five vaults, **24/25 default suggestions (96%)** and **201/214 unfiltered suggestions (93.9%)** matched in wording, position and ordered note references. Each vault counts once per mode. The [differences](benchmarks/scale/differences.json) came from `cluster_mirror` and `word_burst`.
+
+**Workloads.** The four synthetic vaults contained 25,588–845,516 bytes of Markdown. The human-written narrative vault contained 83,990 bytes. Both CLIs ran offline on the same Linux x86-64 host with a four-CPU quota and the same MiniLM weights. Some [installed GeistFabrik package versions](docs/comparison.md#measurement-conditions) differed from its [lockfile](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/uv.lock).
+
+The [original samples](docs/comparison.md) contained just 9–21 notes. RoteFabrik matched **112/112** ordered suggestions across eight sessions and ran 5.70–9.74× faster on first invocation. The separate [10,000-note test](docs/scale.md#indexing-and-fresh-density-previews) covered only indexing and link density. Both programs returned the same three suggestions, but GeistFabrik saved 10,000 session vectors and RoteFabrik saved none.
+
+[Full scale study](docs/scale.md) · [Raw timings](benchmarks/scale/samples.csv) · [Deltas](benchmarks/scale/deltas.csv) · [Reproduction steps](benchmarks/scale/README.md) · [Port audit](benchmarks/scale/audit.md) · [Platform and plugin checks](docs/portability.md)
 
 ## Verify locally
 
