@@ -14,3 +14,19 @@ pub fn Store.recent(mut store: Store, cutoff: str, day: str) -> Vec<str>
     for row in rows.rows { out.push(field(row.vals[0])?) }
     out
 }
+
+/// Evidence is retained beyond the recent-text window. Pin each key to the
+/// current generation and exclude current-day retries and future sessions.
+pub fn Store.prior_keys(mut store: Store, day: str) -> Vec<str>
+    needs { std.sys.Fs } fails { bsqlite.Error } {
+    let out: Vec<str> = []
+    let schema = store.db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='journal_evidence'")?
+    if schema.is_empty() { return out }
+    let rows = store.db.query_params("""
+        SELECT e.evidence_key FROM journal_evidence e
+        JOIN journals j ON j.day=e.day AND j.generation=e.generation
+        WHERE e.day<? ORDER BY e.day DESC,e.position
+    """, [bsqlite.OwnedVal.text(day)])?
+    for row in rows.rows { out.push(field(row.vals[0])?) }
+    out
+}
