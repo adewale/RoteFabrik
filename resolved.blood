@@ -1,0 +1,164 @@
+namespace rotefabrik.resolved
+
+// Dense indices refer to the parsed, path-sorted snapshot, including excluded
+// rows. Only the IDs in eligible may be passed to a geist.
+@derive(std.Json, Eq, Show)
+pub struct Graph {
+    eligible: Vec<u64>, outgoing: Vec<Vec<u64>>, incoming: Vec<Vec<u64>>,
+    written: Vec<u64>, orphans: Vec<u64>, hubs: Vec<u64>
+}
+
+struct Index {
+    paths: Map<str,u64>, forms: Map<str,Vec<u64>>,
+    visible: Vec<bool>, parents: Vec<str>
+}
+
+fn parent(path: str) -> str {
+    let dir: Option<str> = try std.path.parent(path)
+    dir ?? ""
+}
+
+fn visible(path: str, excluded: Vec<str>) -> bool {
+    if path.starts_with("/") || path.starts_with("../") || path == ".." ||
+        path.starts_with("Templates/") || path.starts_with("geist journal/") { return false }
+    for prefix in excluded {
+        if path.starts_with(prefix) { return false }
+    }
+    true
+}
+
+fn index(notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>) -> Index {
+    let idx = Index { paths: Map.new(), forms: Map.new(), visible: [], parents: [] }
+    for i in 0..notes.len() {
+        let n = notes[i]
+        let path = n.path.replace("\\", "/")
+        let source = n.source.replace("\\", "/")
+        idx.paths.insert(path.clone(), i)
+        idx.visible.push(visible(path, excluded) && visible(source, excluded))
+        idx.parents.push(parent(source))
+        let names: Set<str> = Set.new()
+        let _ = names.insert(path.clone())
+        let _ = names.insert(n.title.clone())
+        let _ = names.insert(n.title.trim().replace("\\", "/"))
+        let base: Option<str> = try std.path.file_name(source)
+        for filename in [source.clone(), base ?? source.clone()] {
+            for form in [filename.clone(), rotefabrik.notes.stem(filename)] {
+                if n.date == "" {
+                    let _ = names.insert(form.clone())
+                } else {
+                    let _ = names.insert("$form#${n.title}")
+                    let _ = names.insert("$form#${n.date}")
+                }
+            }
+        }
+        for name in names.items_view() { idx.forms.push_entry(name.clone(), i) }
+    }
+    idx
+}
+
+@derive(Copy, Eq, Show)
+enum Match { Missing, Ambiguous, Excluded, Id(u64) }
+
+fn forms(idx: Index, target: str, dir: str, prefer_local: bool) -> Match {
+    let .Some(ids) = idx.forms.get_view(target) else { return .Missing }
+    let local = Match.Missing
+    for i in ids {
+        if !idx.visible[i] { return .Excluded }
+        if prefer_local && idx.parents[i] == dir {
+            local = if local == .Missing { .Id(i) } else { .Ambiguous }
+        }
+    }
+    if local != .Missing { return local }
+    if ids.len() == 1 { .Id(ids[0]) } else { .Ambiguous }
+}
+
+fn resolve_name(idx: Index, target: str, dir: str) -> Match {
+    let global = forms(idx, target, dir, !target.contains("/"))
+    if global == .Excluded { return global }
+    for name in [target.clone(), "$target.md"] {
+        if idx.paths.lookup(name) is .Some(id) {
+            return if idx.visible[id] { .Id(id) } else { .Excluded }
+        }
+    }
+    let local = std.path.normalize(std.path.join(dir, target))
+    if local != target {
+        let near = forms(idx, local, dir, false)
+        if near != .Missing { return near }
+    }
+    global
+}
+
+fn resolve(idx: Index, source: rotefabrik.notes.Note, dir: str, raw: str) -> Match {
+    let s = raw.replace("\\", "/")
+    let target = if s.starts_with("#") { "${source.source}$s" } else { s.clone() }
+    if !s.contains("#") && source.date != "" {
+        let date = rotefabrik.notes.heading_date(s)
+        if date != "" {
+            let local = forms(idx, "${source.source}#$date", dir, false)
+            if local != .Missing { return local }
+        }
+    }
+    let direct = resolve_name(idx, target, dir)
+    let .Ok(pair) = try std.text.split_once(target, "#") else { return direct }
+    let file = resolve_name(idx, pair.before, dir)
+    if file == .Excluded { return file }
+    if direct != .Missing { return direct }
+    let date = rotefabrik.notes.heading_date(pair.after)
+    if date != "" {
+        let dated = resolve_name(idx, "${pair.before}#$date", dir)
+        if dated != .Missing { return dated }
+    }
+    file
+}
+
+pub fn build(notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>) -> Graph {
+    let idx = index(notes, excluded)
+    let g = Graph { eligible: [], outgoing: [], incoming: [], written: [], orphans: [], hubs: [] }
+    let linked: Vec<bool> = Vec.filled(notes.len(), false)
+    for i in 0..notes.len() {
+        g.outgoing.push([])
+        g.incoming.push([])
+        g.written.push(0)
+        if idx.visible[i] { g.eligible.push(i) }
+    }
+    for i in g.eligible {
+        let seen: Set<u64> = Set.new()
+        for link in notes[i].links {
+            let m = resolve(idx, notes[i], idx.parents[i], link.target)
+            if m == .Id(i) { continue }
+            if !link.embed { g.written[i] += 1 }
+            if m == .Excluded { continue }
+            linked[i] = true
+            if m is .Id(j) {
+                if seen.insert(j) {
+                    g.outgoing[i].push(j)
+                    g.incoming[j].push(i)
+                }
+            }
+        }
+    }
+    let hubs: Vec<u64> = []
+    for i in g.eligible {
+        if !g.incoming[i].is_empty() { hubs.push(i) }
+        else if !linked[i] { g.orphans.push(i) }
+    }
+    hubs.sort_by { a,b =>
+        let rank = g.incoming[b].len().cmp(g.incoming[a].len())
+        if rank == .Equal { notes[a].path.cmp(notes[b].path) } else { rank }
+    }
+    g.orphans.sort_by { a,b =>
+        let rank = notes[b].modified.cmp(notes[a].modified)
+        if rank == .Equal { notes[a].path.cmp(notes[b].path) } else { rank }
+    }
+    g.hubs = move hubs
+    g
+}
+
+pub fn main() fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() != 1 { fail std.Malformed { at: 0 } }
+        let notes = rotefabrik.notes.read(args[0])?
+        std.sys.Stdio.write_out(std.json.encode(build(notes, [])))?
+    }
+}
