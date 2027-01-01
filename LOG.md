@@ -283,3 +283,5 @@ RF-268 claimed by coordinator from 22cebf7 on main. Own CLI orchestration, journ
 RF-261 claimed by groups from b4a375f on rf/261-groups. Own cluster*.blood, clusters.blood, docs/clusters.md and cluster tests. Check in at first green example or 30 minutes.
 
 RF-264 claimed by speed from c65ba93 on rf/264-speed. Own encoder*.blood, minilm*.blood, semantic_math.blood, semantic.blood and inference tests. Check in at first green example or 30 minutes.
+
+RF-260 claimed by words from ed38a9a on rf/260-words. Own burst*.blood, lexical*.blood, related tests and docs/burst.md. Check in at first green example or 30 minutes.
