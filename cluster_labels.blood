@@ -96,8 +96,12 @@ priv fn candidates(docs: Vec<Vec<str>>, grams: u64, keep: u64) -> Vec<Vec<Term>>
     let vocab = total.keys_view().to_vec()
     vocab.sort()
     if vocab.len() > 100 {
-        vocab.sort_by { a, b => (total.lookup(b) ?? 0).cmp(total.lookup(a) ?? 0) }
-        vocab.truncate(100)
+        // CountVectorizer first orders alphabetically, then masks all but
+        // the first 100 indices in argsort(-frequency).
+        let neg: Vec<f64> = [-(total.lookup(key) ?? 0).to_f64() for key in vocab]
+        let order = ordered_indices(neg)
+        let kept: Vec<str> = [vocab[order[i]].clone() for i in 0..100u64]
+        vocab = move kept
         vocab.sort()
     }
     let result: Vec<Vec<Term>> = []
@@ -156,6 +160,10 @@ priv fn diverse(pool: Vec<Term>, count: u64) -> Vec<str> {
 priv fn label(mut group: Cluster, pool: Vec<Term>, count: u64) {
     let terms = diverse(pool, count)
     if terms.is_empty() { terms.push("Cluster ${group.id}") }
+    set_label(mut group, terms)
+}
+
+priv fn set_label(mut group: Cluster, terms: Vec<str>) {
     group.label = std.text.join(terms, ", ")
     let prefix = "Notes about "
     group.formatted = if terms.len() == 1 { "$prefix${terms[0]}" }
@@ -171,7 +179,10 @@ priv fn groups(notes: Vec<rotefabrik.notes.Note>, vectors: Vec<Vec<f32>>, minimu
     -> Vec<Cluster> fails { Invalid } {
     if notes.len() != vectors.len() { fail .Population }
     if count == 0 || count > 100 { fail .Label }
-    let labels = partition(vectors, minimum)?
+    collect_groups(vectors, partition(vectors, minimum)?)?
+}
+
+priv fn collect_groups(vectors: Vec<Vec<f32>>, labels: Vec<i64>) -> Vec<Cluster> fails { Invalid } {
     let result: Vec<Cluster> = []
     let indices: Map<i64, u64> = Map.new()
     for i in 0..labels.len() {

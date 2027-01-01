@@ -24,16 +24,54 @@ Each group has a label, formatted phrase, centroid and original note indices. Fo
 
 ## Numerical contract
 
-[GeistFabrik clustering](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/vault_context.py#L1278-L1433) uses HDBSCAN with three samples including the point itself. Fewer than two minimum groups yields only noise. We compute mutual reachability on the semantic prefix in binary64, construct a single-linkage hierarchy in Prim visitation order, condense small branches and select clusters by excess of mass. The root is excluded. The pair scans take quadratic time and linear working space in the row count. There is no dense all-pairs allocation.
+[GeistFabrik clustering](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/vault_context.py#L1278-L1433) uses HDBSCAN with three samples including the point itself. Fewer than two minimum groups yields only noise. We compute mutual reachability on the semantic prefix in binary64, construct a single-linkage hierarchy in Prim visitation order, condense small branches and select clusters by excess of mass. The root is excluded. The pair scans take quadratic time and linear working space in the row count. There is no dense all-pairs allocation. We compute bounded squared distances in four binary64 SIMD accumulators for the 384-component semantic case. A prefix can stop as soon as the squared distance rules the pair out. Above 5,000 rows we retain the closest source of each selected edge, as the reference switches to its tree-based search. RoteFabrik continues to scan the population directly.
 
-The [brute-force implementation](https://github.com/scikit-learn/scikit-learn/blob/1.10.0/sklearn/cluster/_hdbscan/_linkage.pyx) picks the earlier path on equal reachability during Prim traversal. It then [orders the resulting edges by distance](https://github.com/scikit-learn/scikit-learn/blob/1.10.0/sklearn/cluster/_hdbscan/hdbscan.py#L148-L168) with NumPy's `argsort`. This second sort can reorder ties. We use the same bitonic ordering for edges and feature scores. The recorded cases use scikit-learn 1.10.0 and NumPy 2.6.0. Larger arrays and other CPU or library configurations may use different tie orders.
+The [brute-force implementation](https://github.com/scikit-learn/scikit-learn/blob/1.10.0/sklearn/cluster/_hdbscan/_linkage.pyx) picks the earlier path on equal reachability during Prim traversal. It then [orders the resulting edges by distance](https://github.com/scikit-learn/scikit-learn/blob/1.10.0/sklearn/cluster/_hdbscan/hdbscan.py#L148-L168) with NumPy's `argsort`. This second sort can reorder ties. On our reference host, NumPy 2.6.0 uses the finite binary64 [x86-simd-sort algorithm](https://github.com/intel/x86-simd-sort/blob/main/src/xss-common-argsort.h). [The Blood version](../cluster_order.blood) emulates the ordering without requiring AVX-512 instructions. Through 256 items, a sorting network decides ties. Longer inputs first split around a sampled pivot, packing eight-lane batches to either side before reapplying the network to small partitions. RoteFabrik falls back to a stable comparison sort if the recursion budget runs out. Ties at that fallback or on another NumPy build may differ.
 
-The [Mara regression](../cluster_mara_tests.blood) uses [independently captured embeddings](../fixtures/embeddings/README.md). The reference command `gf invoke "$vault" --date 2024-01-31 --no-filter --geist cluster_mirror` produced no suggestion. The session contained 21 embeddings with no cluster labels. Of the 19 eligible notes, one sat at an equal-distance bridge between a four-note and a twelve-note component. Processing the bridge edges in visitation order promoted the smaller component to five and produced two spurious clusters. The corrected ordering leaves every note unassigned. The `clusters-v2` policy invalidates labels written under the prior tie rule.
+The [Mara regression](../cluster_mara_tests.blood) uses [independently captured embeddings](../fixtures/embeddings/README.md). The reference command `gf invoke "$vault" --date 2024-01-31 --no-filter --geist cluster_mirror` produced no suggestion. The session contained 21 embeddings with no cluster labels. Of the 19 eligible notes, one sat at an equal-distance bridge between a four-note and a twelve-note component. Processing the bridge edges in visitation order promoted the smaller component to five and produced two spurious clusters. The corrected ordering leaves every note unassigned. The `clusters-v3` policy invalidates labels written under the prior tie rule.
 
-[Label generation](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/cluster_labeling.py) uses titles and the first 200 prose characters, the [Glasgow English stop-word list](SCIKIT-LEARN-LICENSE), term frequency, smoothed inverse document frequency and a maximum of 100 features. TF-IDF considers up to eight unigram or bigram candidates across the cluster documents. KeyBERT fits each group separately through trigrams, embeds up to sixteen candidates and scores them against the semantic centroid. Both diversify by word-set overlap. A bitonic ordering reproduces the pinned short-list score ties on the recorded fixture. Other NumPy builds can break ties differently. At the 100-feature vocabulary limit we choose lexicographic order on equal frequencies.
+[Label generation](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/src/geistfabrik/cluster_labeling.py) uses titles and the first 200 prose characters, the [Glasgow English stop-word list](SCIKIT-LEARN-LICENSE), term frequency, smoothed inverse document frequency and a maximum of 100 features. TF-IDF considers up to eight unigram or bigram candidates across the cluster documents. KeyBERT fits each group separately through trigrams, embeds up to sixteen candidates and scores them against the semantic centroid. Both diversify by word-set overlap. The vocabulary starts in alphabetical order. At the 100-feature limit, we select by ascending index order of negated frequencies, then restore alphabetical order among survivors. We sort the normalized scores again, this time taking the highest candidates in reverse order. Both tie orders affect the final label. In the [128-note transit case](../cluster_tests.blood) the old cutoff lost the reference phrase “cooperative transit log” despite the same nine members.
 
 ## Persistence and history
+
+A single cached layout stores numeric cluster IDs alongside the ordered labels. Equal display labels do not merge distinct groups. The key includes the model identity and sorted eligible paths with the exact title and prose samples. A read checks the day, versioned settings, supplied and stored vector digests, layout checksum and current label assignments in one snapshot. Missing or stale entries are recomputed. A vector change between inference and publication aborts the write. Cluster assignment and layout replacement share a transaction. A cascading foreign key removes the layout when the referenced day is pruned.
 
 A label write binds the whole day to the exact vector population and a versioned settings key. The transaction checks the vector digest again, replaces prior labels and commits all assignments together. A policy mismatch, a changed noise row or a changed cluster member invalidates reads. Query these with `Store.cluster_labels(day, rotefabrik.clusters.policy(config))` using an ISO date string. Callers must supply the matching note projection and settings.
 
 `rotefabrik.clusters.history(directory, eligible_notes, day, since_days, k)` returns a path map with the comparison day, semantic drift, Jaccard churn, and sorted arrivals and departures. The default comparison is the latest snapshot at least 180 days earlier, falling back to the oldest snapshot at least 30 days earlier. The two populations are read in one transaction. Only shared paths get results. Each side independently computes its own nearest neighbours. Empty neighbour sets yield zero churn. Drift here means one minus cosine between those same two observations of the note. The three calendar fields never participate.
+
+## Sorting algorithm notice
+
+The partition order follows Intel’s x86-simd-sort distributed with NumPy 2.6.0.
+
+```text
+BSD 3-Clause License
+
+Copyright (c) 2022, Intel. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+```

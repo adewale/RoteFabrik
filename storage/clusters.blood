@@ -54,8 +54,53 @@ priv fn epoch_id(values: Map<str, Vec<u8>>) -> str fails { bsqlite.Error } {
     std.enc.hex_32(std.crypto.sha256(bytes))
 }
 
+// Retain only the last evaluated layout. The plan records numeric IDs
+// separately from the user-facing labels because label text need not be
+// unique. Hash both the layout and the materialized per-path projection.
+priv fn plan_digest(day: str, policy: str, digest: str, key: str,
+    layout: str, assignments: Map<str, str>) -> str fails { bsqlite.Error } {
+    let paths = assignments.keys_view().to_vec()
+    paths.sort()
+    let parts: Vec<str> = [day.clone(), policy.clone(), digest.clone(), key.clone(), layout.clone()]
+    for path in paths {
+        let .Some(label) = assignments.get_view(path) else { fail bsqlite.Error.Corrupt }
+        parts.push(path.clone())
+        parts.push(label.to_owned())
+    }
+    std.enc.hex_32(std.crypto.sha256(std.json.encode(parts)))
+}
+
+pub fn Store.cluster_plan(mut store: Store, day: str, policy: str, key: str,
+    expected: Map<str, Vec<u8>>) -> str needs { std.sys.Fs } fails { bsqlite.Error } {
+    store.db.transaction(|mut tx: bsqlite.Database| {
+        if tx.query("SELECT name FROM sqlite_master WHERE name='cluster_plan'")?.is_empty() {
+            return ""
+        }
+        let plans = tx.query_params("""
+            SELECT epoch,layout,checksum FROM cluster_plan
+            WHERE id=1 AND day=? AND policy=? AND source_key=?
+        """, [bsqlite.OwnedVal.text(day), bsqlite.OwnedVal.text(policy), bsqlite.OwnedVal.text(key)])?
+        if plans.is_empty() { return "" }
+        let row = plans.rows[0]
+        let digest = field(row.vals[0])?
+        if digest != epoch_id(expected)? { return "" }
+        if digest != epoch_id(epoch(mut tx, day)?)? { fail bsqlite.Error.Busy }
+        let layout = field(row.vals[1])?
+        let checksum = field(row.vals[2])?
+        let labels = tx.query_params("SELECT path,label,policy,epoch FROM cluster_labels WHERE day=?",
+            [bsqlite.OwnedVal.text(day)])?
+        let assignments: Map<str, str> = Map.new()
+        for entry in labels.rows {
+            if field(entry.vals[2])? != policy || field(entry.vals[3])? != digest { return "" }
+            let _ = assignments.insert(field(entry.vals[0])?, field(entry.vals[1])?)
+        }
+        if checksum != plan_digest(day, policy, digest, key, layout, assignments)? { return "" }
+        layout
+    })?
+}
+
 pub fn Store.publish_clusters(mut store: Store, day: str, policy: str,
-    expected: Map<str, Vec<u8>>, assignments: Map<str, str>)
+    expected: Map<str, Vec<u8>>, assignments: Map<str, str>, key: str = "", layout: str = "")
     needs { std.sys.Fs } fails { bsqlite.Error } {
     if day.is_empty() || policy.is_empty() { fail bsqlite.Error.Usage }
     let digest = epoch_id(expected)?
@@ -77,6 +122,23 @@ pub fn Store.publish_clusters(mut store: Store, day: str, policy: str,
             let _ = tx.exec_params("INSERT INTO cluster_labels VALUES (?,?,?,?,?)", [
                 bsqlite.OwnedVal.text(day), bsqlite.OwnedVal.text(path), bsqlite.OwnedVal.text(policy),
                 bsqlite.OwnedVal.text(digest), bsqlite.OwnedVal.text(label)
+            ])?
+        }
+        let _ = tx.exec("""
+            CREATE TABLE IF NOT EXISTS cluster_plan(
+                id INTEGER PRIMARY KEY, day TEXT NOT NULL, anchor TEXT NOT NULL,
+                policy TEXT NOT NULL, epoch TEXT NOT NULL, source_key TEXT NOT NULL,
+                layout TEXT NOT NULL, checksum TEXT NOT NULL,
+                FOREIGN KEY(day,anchor) REFERENCES session_vectors(day,path) ON DELETE CASCADE
+            )
+        """)?
+        let _ = tx.exec("DELETE FROM cluster_plan")?
+        if !key.is_empty() && !layout.is_empty() && !expected.is_empty() {
+            let checksum = plan_digest(day, policy, digest, key, layout, assignments)?
+            let _ = tx.exec_params("INSERT INTO cluster_plan VALUES (1,?,?,?,?,?,?,?)", [
+                bsqlite.OwnedVal.text(day), bsqlite.OwnedVal.text(expected.keys_view()[0]),
+                bsqlite.OwnedVal.text(policy), bsqlite.OwnedVal.text(digest),
+                bsqlite.OwnedVal.text(key), bsqlite.OwnedVal.text(layout), bsqlite.OwnedVal.text(checksum)
             ])?
         }
     })?

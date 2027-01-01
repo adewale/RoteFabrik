@@ -10,7 +10,7 @@ pub struct Settings {
 }
 
 pub fn policy(config: Settings) -> str {
-    "clusters-v2/${std.json.encode(config)}"
+    "clusters-v3/${std.json.encode(config)}"
 }
 
 pub struct Change {
@@ -92,6 +92,42 @@ pub fn history(directory: str, notes: Vec<rotefabrik.notes.Note>, date: std.time
     compare(paths, snapshots, k)?
 }
 
+// Use the ordered eligible paths and the exact text that contributes to
+// labelling. A changed title need not change a note's semantic vector.
+priv fn source_key(notes: Vec<rotefabrik.notes.Note>) -> str {
+    let parts: Vec<str> = [rotefabrik.minilm.MODEL_SHA256]
+    for note in notes {
+        parts.push(note.path.clone())
+        parts.push(sample(note))
+    }
+    std.enc.hex_32(std.crypto.sha256(std.json.encode(parts)))
+}
+
+@derive(std.Json)
+priv struct Layout { ids: Vec<i64>, labels: Vec<str> }
+
+priv fn encode_layout(groups: Vec<Cluster>, n: u64) -> str {
+    let ids = Vec.filled<i64>(n, -1)
+    let labels: Vec<str> = []
+    for group in groups {
+        labels.push(group.label.clone())
+        for i in group.members { ids[i] = group.id }
+    }
+    std.json.encode(Layout { ids: move ids, labels: move labels })
+}
+
+priv fn restore_layout(raw: str, rows: Vec<Vec<f32>>) -> Vec<Cluster>
+    fails { Invalid, std.json.Bad } {
+    let layout = std.json.decode<Layout>(raw)?
+    if rows.len() != layout.ids.len() { fail .Population }
+    let result = collect_groups(rows, layout.ids)?
+    if result.len() != layout.labels.len() { fail .Population }
+    for i in 0..result.len() {
+        set_label(mut result[i], layout.labels[i].split(", "))
+    }
+    result
+}
+
 /// Compute clusters on allowed notes only. Translate back into the full
 /// population before publishing labels against the exact stored snapshot.
 pub fn classify(directory: str, model: str, notes: Vec<rotefabrik.notes.Note>,
@@ -116,9 +152,23 @@ pub fn classify(directory: str, model: str, notes: Vec<rotefabrik.notes.Note>,
         selected.push(notes[i].clone())
         rows.push(vectors[i].clone())
     }
+    let day = std.time.format_date(date)
+    let version = policy(config)
+    let key = source_key(selected)
+    let store = storage.Store.open(directory)?
+    defer storage.Store.close(move store)
+    let plan = store.cluster_plan(day, version, key, expected)?
+    if !plan.is_empty() {
+        let cached = restore_layout(plan, rows)?
+        for group in mut cached {
+            for j in 0..group.members.len() { group.members[j] = ids[group.members[j]] }
+        }
+        return cached
+    }
     let result = if config.method is .KeyBERT {
         keybert(selected, rows, model, config.minimum, config.count)?
     } else { analyse(selected, rows, config.minimum, config.count)? }
+    let layout = encode_layout(result, rows.len())
     let assignments: Map<str, str> = Map.new()
     for group in mut result {
         for j in 0..group.members.len() {
@@ -127,8 +177,6 @@ pub fn classify(directory: str, model: str, notes: Vec<rotefabrik.notes.Note>,
             let _ = assignments.insert(notes[i].path.clone(), group.label.clone())
         }
     }
-    let store = storage.Store.open(directory)?
-    defer storage.Store.close(move store)
-    store.publish_clusters(std.time.format_date(date), policy(config), expected, assignments)?
+    store.publish_clusters(day, version, expected, assignments, key, layout)?
     result
 }

@@ -73,6 +73,10 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env }
         let guided = rotefabrik.clusters.Settings {}
         let x = rotefabrik.clusters.classify(dir, args[0], snapshot.notes, a.vectors, allowed, day, guided)?
         if !matches(x, rows, a.vectors, true)? { return 1 }
+        // A verified hit needs no second model load. A miss cannot obtain
+        // the two captured KeyBERT labels from this missing directory.
+        let warm = rotefabrik.clusters.classify(dir, "$root/missing", snapshot.notes, a.vectors, allowed, day, guided)?
+        if !matches(warm, rows, a.vectors, true)? { return 1 }
         let b = rotefabrik.semantic.refresh(dir, root, "", snapshot.notes, next)?
         let plain = rotefabrik.clusters.Settings { method: .TfIdf }
         let y = rotefabrik.clusters.classify(dir, "", snapshot.notes, b.vectors, allowed, next, plain)?

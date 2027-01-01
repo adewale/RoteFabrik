@@ -102,3 +102,89 @@ test "churn keeps each epoch separate, ignores calendar movement and orders depa
     assert got.get("B")?.drift == 1.0 && got.get("B")?.arrived[0] == "D"
     assert compare(paths, pair, 0)?.get("A")?.churn == 0.0
 }
+
+// GF ca5ffd26, benchmarks/scale/differences.json, first 128-note
+// cluster_mirror. These are the words left after the existing title,
+// 200-character body and stop-word filters on the nine transit members.
+// A label can only contain a phrase that survived both ranking steps.
+test "feature ties keep the leading phrase of the captured transit cluster" {
+    let doc = """
+        field field small transit log records testing routines group
+        field field winter transit log records listening space group
+        field field summer transit log records waiting traffic group field field
+        field field cooperative transit log records borrowing trust group team visited transit compare new plan earlier trial easier ask ab
+        field field summer transit log records listening attention group field
+        field field weekly transit log records changing practice group field
+        field field local transit log records sharing space group field
+        field field cooperative transit log records keeping consent group
+        field field cooperative transit log records changing consent group field
+    """
+    let terms = words(doc, stopwords())
+    assert phrases(terms, 3).len() == 151
+    let pools = candidates([terms], 3, 16)
+    let names: Vec<str> = [item.text.clone() for item in pools[0]]
+    for phrase in ["cooperative transit log", "group", "records", "transit"] {
+        assert names.contains(phrase)
+    }
+}
+
+// The reference SIMD sort uses a network through 256 entries. At 257,
+// one scalar swap puts index 0 at the end. Every complete eight-element
+// batch packs to the right. The batch 248..255 is the last one emitted.
+test "argsort ties cross the network boundary in eight-lane batches" {
+    for n in [255u64, 256u64] {
+        let order = ordered_indices(Vec.filled<f64>(n, 1.0))
+        for i in 0..n { assert order[i] == i }
+    }
+    let wide = ordered_indices(Vec.filled<f64>(257, 1.0))
+    for i in 0..8u64 { assert wide[i] == 248+i }
+    assert wide[256] == 0
+}
+
+test "large linked and vocabulary ranks are ordered permutations" {
+    for n in [257u64, 287u64, 288u64, 511u64, 1024u64] {
+        let keys: Vec<f64> = []
+        for i in 0..n { keys.push(-((17*i + i/41) % 23).to_f64()) }
+        let order = ordered_indices(keys)
+        let seen: Set<u64> = Set.new()
+        assert order.len() == n
+        for i in 0..n {
+            assert order[i] < n && seen.insert(order[i])
+            if i > 0 { assert keys[order[i-1]] <= keys[order[i]] }
+        }
+    }
+}
+
+test "squared semantic distances preserve each lane and only stop above a bound" {
+    let a = Vec.filled<f64>(384, 0.0)
+    let b = Vec.filled<f64>(384, 0.0)
+    let expected = 0.0f64
+    for i in 0..384u64 {
+        a[i] = (i%11).to_f64()
+        b[i] = (i%23).to_f64()
+        expected += (a[i] - b[i]) * (a[i] - b[i])
+    }
+    assert squared(a, b, expected+1.0) == expected
+    assert squared(a, b, expected) == expected
+    let early = squared(b, a, 1.0)
+    assert early >= 1.0 && early < expected
+}
+
+test "cluster layouts preserve distinct IDs with identical labels and omit noise" {
+    let a: Vec<Vec<f32>> = [[19.0], [0.0], [99.0], [21.0], [3.0]]
+    let groups = collect_groups(a, [1, 0, -1, 1, 0])?
+    for group in mut groups { set_label(mut group, ["same", "words"]) }
+    let restored = restore_layout(encode_layout(groups, a.len()), a)?
+    assert restored.len() == 2
+    assert restored[0].members == [0, 3] && restored[1].members == [1, 4]
+    assert restored[0].centroid == [20.0] && restored[1].centroid == [1.5]
+    assert restored[0].id == 1 && restored[1].id == 0
+    assert restored[0].label == restored[1].label && restored[0].formatted == "Notes about same and words"
+}
+
+test "cluster text identity covers title and eligible paths" {
+    let a = rotefabrik.notes.parse("A.md", "---\ntitle: Fruit\n---\nOrchard")?
+    let b = rotefabrik.notes.parse("A.md", "---\ntitle: Tree\n---\nOrchard")?
+    let c = rotefabrik.notes.parse("C.md", "---\ntitle: Fruit\n---\nOrchard")?
+    assert source_key(a) != source_key(b) && source_key(a) != source_key(c)
+}
