@@ -32,3 +32,13 @@ test "created accepts day and time properties before valid filename dates and fi
         assert notes[0].created_us == (if i == 1 { 30600000000 } else { 0 })
     }
 }
+
+test "cohort dates validate the full value but keep the original offset's calendar day" {
+    let value = "2024-03-01T00:30:00+01:00"
+    assert declared_day(value) == .Some(std.time.parse_date("2024-03-01")?)
+    assert declared(value) == .Some(std.time.parse_date("2024-02-29")?)
+    assert declared_day("2024-03-01invalid").is_none()
+    assert declared_day("0001-01-01").is_none()
+    assert dated_name("dir/2024-03-011.md").is_none()
+    assert dated_name("dir/2024-03-01 Field.md") == .Some(std.time.parse_date("2024-03-01")?)
+}

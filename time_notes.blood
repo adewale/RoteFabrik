@@ -24,7 +24,14 @@ pub fn declared(value: str) -> Option<std.time.Date> {
     .None
 }
 
-priv fn dated_name(path: str) -> Option<std.time.Date> {
+/// Cohorts use the date as written. Validate the full declared value
+/// before extracting the calendar prefix, without shifting the day to UTC.
+pub fn declared_day(value: str) -> Option<std.time.Date> {
+    if declared(value).is_none() { return .None }
+    iso(value.trim())
+}
+
+pub fn dated_name(path: str) -> Option<std.time.Date> {
     let name: Option<str> = try std.path.file_name(path)
     let .Some(s) = name else { return .None }
     if s.len() > 10 && std.text.is_ascii_digit(s.byte(10)) { return .None }
