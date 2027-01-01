@@ -14,13 +14,34 @@ test "empty settings and comments retain the reference defaults" {
     }
 }
 
-test "default geists preserve order, disabled IDs are removed and extras sort" {
+test "default geists preserve order, disabled IDs are removed and extras retain registry order" {
     let cfg = parse("default_geists: {what_if: true, missing: true, a: false, b: true}")?
     let registry: Vec<str> = ["z","b","a","c","what_if"]
-    let ordered: Vec<str> = ["what_if","b","c","z"]
+    let ordered: Vec<str> = ["what_if","b","z","c"]
     assert select(cfg,registry) == ordered
     assert select(Config {},registry) == registry
     assert cfg.geists.len() == 4 && cfg.disabled.len() == 1
+}
+
+test "a partial order preserves code discovery before unlisted Tracery grammars" {
+    let cfg = parse("default_geists: {what_if: true}")?
+    let registry: Vec<str> = ["link_density_analyser","contradictor","what_if"]
+    let expected: Vec<str> = ["what_if","link_density_analyser","contradictor"]
+    assert select(cfg,registry) == expected
+}
+
+test "lexical indexing requires both the index and word burst regardless of YAML order" {
+    for index in [false,true] {
+        for enabled in [false,true] {
+            let a = "lexical_analysis: {enabled: $index}"
+            let b = "default_geists: {word_burst: $enabled}"
+            for source in ["$a\n$b","$b\n$a"] {
+                let cfg = parse(source)?
+                assert cfg.lexical_enabled == (index && enabled)
+            }
+        }
+    }
+    assert parse("default_geists: {what_if: false}")?.lexical_enabled
 }
 
 @tag("native")

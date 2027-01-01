@@ -117,3 +117,50 @@ assert(!row.counts.some(c=>c.term.includes('periwinkle')))
 db.close()
 JS
 echo 'Verified observation clock and positive terms retained across a reverted edit.'
+
+# RF-287. A disabled word_burst pauses lexical indexing on every command.
+# Adapted from GeistFabrik 5466be6 test_word_burst_integration.py.
+v=$d/pause
+mkdir -p "$v/_geistfabrik"
+observe_lexical() {
+    echo "default_geists: {word_burst: $2}" >"$v/_geistfabrik/config.yaml"
+    echo "$3" >"$v/A.md"
+    RF_OBSERVED_DAY="$1" "$rf" "$4" "$v" >/dev/null
+    cp "$v/_rotefabrik/rote.db" "$d/$1.db"
+}
+observe_lexical 2024-01-01 false 'alpha' init
+observe_lexical 2024-01-08 true  'alpha meadow' stats
+observe_lexical 2024-01-15 true  'alpha meadow orchard' validate
+observe_lexical 2024-01-22 false 'alpha meadow orchard nebula' stats
+observe_lexical 2024-01-29 true  'alpha meadow orchard nebula' validate
+observe_lexical 2024-02-05 true  'alpha meadow orchard nebula aurora' stats
+node --no-warnings - "$d" <<'JS'
+const {DatabaseSync}=require('node:sqlite'),assert=require('node:assert/strict')
+function saved(day) {
+    const db=new DatabaseSync(process.argv[2]+'/'+day+'.db',{readOnly:true})
+    const row=db.prepare("SELECT payload FROM lexical_docs WHERE path='A.md'").get()
+    db.close()
+    return row && JSON.parse(row.payload)
+}
+assert.equal(saved('2024-01-01'),undefined)
+assert.deepEqual(saved('2024-01-08').logs,[])
+const active=saved('2024-01-15'), resumed=saved('2024-01-29')
+assert.deepEqual(active.logs.map(e=>e.terms),[['meadow orchard','orchard']])
+assert.deepEqual(saved('2024-01-22'),active)
+assert.deepEqual(resumed.logs,active.logs)
+assert(resumed.counts.some(c=>c.term==='nebula'))
+assert.deepEqual(saved('2024-02-05').logs.map(e=>e.terms),
+    [['meadow orchard','orchard'],['aurora','nebula aurora']])
+JS
+echo 'Verified disabled word_burst, preserved history and fresh observation after resume.'
+
+# Unlisted code geists precede unlisted grammars even with a partial config.
+v=$d/partial
+tools/stage-sample density "$v"
+mkdir "$v/_geistfabrik"
+echo 'default_geists: {what_if: true}' >"$v/_geistfabrik/config.yaml"
+cp "$v/_geistfabrik/config.yaml" "$d/original.yaml"
+RF_MODEL= "$rf" invoke "$v" --date 2024-01-31 --geists link_density_analyser,contradictor --no-filter --json |
+    jq -e 'map(.geist_id)==["link_density_analyser","link_density_analyser","link_density_analyser","contradictor"]' >/dev/null
+cmp "$d/original.yaml" "$v/_geistfabrik/config.yaml"
+echo 'Verified partial configuration order without changing settings.'
