@@ -56,3 +56,36 @@ test "labels require matching configuration and every vector including noise" {
         assert (try store.publish_clusters(date, "v1", rows, labels)) is .Err(.Busy)
     }
 }
+
+@tag("native")
+test "cluster plans require current source, policy, labels and noise and survive rollback" {
+    provide { std.sys.MemFs } {
+        let store = Store.open("/managed")?
+        defer Store.close(move store)
+        let _ = store.replace_source("x", "1", [Note { path: "a", body: "one" }, Note { path: "b", body: "two" }])?
+        let day = "2024-04-01"
+        save_epoch(mut store, day, 1)?
+        let rows = store.session_vectors(day)?
+        let labels: Map<str, str> = Map.new()
+        let _ = labels.insert("b", "garden")
+        assert store.cluster_plan(day, "v1", "x", rows)?.is_empty()
+        store.publish_clusters(day, "v1", rows, labels, "x", "layout")?
+        assert store.cluster_plan(day, "v1", "x", rows)? == "layout"
+        assert store.cluster_plan(day, "v2", "x", rows)?.is_empty()
+        assert store.cluster_plan(day, "v1", "new", rows)?.is_empty()
+        let bad: Map<str, str> = Map.new()
+        let _ = bad.insert("missing", "other")
+        assert (try store.publish_clusters(day, "v1", rows, bad, "y", "bad")) is .Err(.Usage)
+        assert store.cluster_plan(day, "v1", "x", rows)? == "layout"
+        let _ = store.db.exec("DELETE FROM cluster_labels")?
+        assert store.cluster_plan(day, "v1", "x", rows)?.is_empty()
+        store.publish_clusters(day, "v1", rows, labels, "x", "layout")?
+        let _ = store.db.exec("UPDATE cluster_plan SET layout='changed'")?
+        assert store.cluster_plan(day, "v1", "x", rows)?.is_empty()
+        store.publish_clusters(day, "v1", rows, labels, "x", "layout")?
+        save_epoch(mut store, day, 2)?
+        assert (try store.cluster_plan(day, "v1", "x", rows)) is .Err(.Busy)
+        let changed = store.session_vectors(day)?
+        assert store.cluster_plan(day, "v1", "x", changed)?.is_empty()
+    }
+}

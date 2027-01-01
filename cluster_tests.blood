@@ -169,3 +169,22 @@ test "squared semantic distances preserve each lane and only stop above a bound"
     let early = squared(b, a, 1.0)
     assert early >= 1.0 && early < expected
 }
+
+test "cluster layouts preserve distinct IDs with identical labels and omit noise" {
+    let a: Vec<Vec<f32>> = [[19.0], [0.0], [99.0], [21.0], [3.0]]
+    let groups = collect_groups(a, [1, 0, -1, 1, 0])?
+    for group in mut groups { set_label(mut group, ["same", "words"]) }
+    let restored = restore_layout(encode_layout(groups, a.len()), a)?
+    assert restored.len() == 2
+    assert restored[0].members == [0, 3] && restored[1].members == [1, 4]
+    assert restored[0].centroid == [20.0] && restored[1].centroid == [1.5]
+    assert restored[0].id == 1 && restored[1].id == 0
+    assert restored[0].label == restored[1].label && restored[0].formatted == "Notes about same and words"
+}
+
+test "cluster text identity covers title and eligible paths" {
+    let a = rotefabrik.notes.parse("A.md", "---\ntitle: Fruit\n---\nOrchard")?
+    let b = rotefabrik.notes.parse("A.md", "---\ntitle: Tree\n---\nOrchard")?
+    let c = rotefabrik.notes.parse("C.md", "---\ntitle: Fruit\n---\nOrchard")?
+    assert source_key(a) != source_key(b) && source_key(a) != source_key(c)
+}
