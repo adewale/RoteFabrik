@@ -50,7 +50,7 @@ test "exclusions do not perturb the RNG or supply any evidence" {
     let a = rotefabrik.rng.seeded(1)
     let b = rotefabrik.rng.seeded(1)
     for id in ids() { assert one(id,notes,graph,day,mut a).is_empty() }
-    assert rotefabrik.rng.random(mut a) == rotefabrik.rng.random(mut b)
+    assert a == b
 }
 
 test "masking inline code restores punctuation and Unicode without splitting the span" (seed: u64, mut t: std.Tape) {

@@ -1,6 +1,6 @@
 namespace rotefabrik.burst
 
-@derive(std.Json, Eq, Show)
+@derive(Copy, std.Json, Eq, Show)
 pub struct Options {
     pub s: f64 = 2.0, pub gamma: f64 = 1.0,
     pub maximum: u64 = 2, pub declining: bool = false

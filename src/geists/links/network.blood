@@ -75,8 +75,7 @@ fn bridges(ns: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, idx: ro
         for hit in neighbours(idx,g,a,10)? {
             let b = hit.index
             if hit.score <= 0.65 || linked(g,a,b) { continue }
-            let shared = false
-            for c in adjacent(g,b) { if around.contains(c) { shared = true; break } }
+            let shared = for c in adjacent(g,b) { if around.contains(c) { break true } } else { false }
             if shared || !seen.insert(if a < b { "$a/$b" } else { "$b/$a" }) { continue }
             let names = labels(ns, [a,b])
             let list: Vec<str> = []
@@ -108,7 +107,7 @@ fn orphan(ns: Vec<rotefabrik.notes.Note>, g: rotefabrik.resolved.Graph, idx: rot
     }
     let questions = ["Where does it fit in your thinking?", "What question does it answer?", "What would connect it to your other work?"]
     for pass in 0..2 {
-        let pool = if pass == 0 { chosen.clone() } else { sample(recent, 1, mut rng) }
+        let pool = if pass == 0 { std.mem.take(mut chosen) } else { sample(recent, 1, mut rng) }
         for i in pool {
             let names: Vec<str> = [ns[i].link_text.clone()]
             for hit in neighbours(idx,g,i,2)? { names.push(ns[hit.index].link_text.clone()) }

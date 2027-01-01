@@ -1,5 +1,6 @@
 namespace rotefabrik.burst
 
+@derive(Copy)
 struct Rate { mentions: u64, total: u64 }
 
 fn same_rate(a: Rate, b: Rate) -> bool {

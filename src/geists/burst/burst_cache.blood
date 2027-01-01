@@ -17,8 +17,8 @@ pub fn resume(root: str, pop: rotefabrik.lexical.Population, config: Search, lim
     defer storage.Store.close(move store)
     let raw = store.burst_work(signature)?
     let work = if raw.is_empty() { Work {} } else { std.json.decode<Work>(raw)? }
-    if work.reason != "in_progress" { return report(work, false, true) }
+    if work.reason != "in_progress" { return report(work, .Cached) }
     advance(mut work, pop, config, limit)?
     store.save_burst(signature, std.json.encode(work))?
-    report(work, !raw.is_empty(), false)
+    report(work, if raw.is_empty() { .Fresh } else { .Resumed })
 }

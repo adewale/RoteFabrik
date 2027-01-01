@@ -1,5 +1,6 @@
 namespace rotefabrik.lexical
 
+@derive(Copy)
 pub enum Error { Date, Policy, Window }
 
 @derive(std.Json, Eq, Show)
@@ -24,6 +25,7 @@ fn calendar(day: str) -> i64 fails { Error } {
 
 fn monday(day: i64) -> i64 { day - (((day + 3) % 7 + 7) % 7) }
 
+@derive(Copy)
 struct Point { column: u64, week: u64 }
 
 /// Inputs from observe are path ordered. Keep that discovery order for

@@ -1,5 +1,6 @@
 namespace rotefabrik.burst
 
+@derive(Copy)
 pub enum Error { Parameter, Count, Precision, Resume }
 
 struct Ratio { top: std.bigint.BigInt, bottom: std.bigint.BigInt }
