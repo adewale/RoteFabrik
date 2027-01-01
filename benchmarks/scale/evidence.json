@@ -1,0 +1,1716 @@
+[
+  {
+    "sample": "128",
+    "notes": 128,
+    "bytes": 25588,
+    "rep": 1,
+    "first": "gf",
+    "input": "f31fb6a9a5c034dcdb5b764a9022608c65503ae071b2ca585cad6bf2ff6491ca",
+    "discovery": "dfa4b7d6b58682beac677bee04cbea557f5765f08f87af731a1b70864e0da532",
+    "after": {
+      "gf": "dfa4b7d6b58682beac677bee04cbea557f5765f08f87af731a1b70864e0da532",
+      "rf": "dfa4b7d6b58682beac677bee04cbea557f5765f08f87af731a1b70864e0da532"
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 128,
+          "links": 213,
+          "tags": 128
+        },
+        "rf": {
+          "notes": 128,
+          "links": 213,
+          "tags": 128
+        },
+        "sharedPaths": 128,
+        "fields": 128,
+        "orderedLinks": 128,
+        "orderedTags": 128,
+        "equal": true
+      },
+      "vectors": {
+        "gf": 128,
+        "rf": 128,
+        "shared": 128,
+        "semantic": 128,
+        "calendar": 128,
+        "minCosine": 0.9999999999988708,
+        "maxAbsError": 2.514570951461792e-7,
+        "equal": true
+      },
+      "groups": {
+        "gf": 11,
+        "rf": 11,
+        "gfAssigned": 103,
+        "rfAssigned": 103,
+        "sameMembers": 11,
+        "sameMembersAndLabel": 9,
+        "equal": false
+      },
+      "equal": false
+    },
+    "phases": {
+      "init": {
+        "gf": {
+          "ms": 8207.912,
+          "rssKiB": 437560
+        },
+        "rf": {
+          "ms": 35.416,
+          "rssKiB": 9516
+        },
+        "speedup": 231.76,
+        "elapsedPct": -99.6,
+        "rssPct": -97.8
+      },
+      "cold": {
+        "gf": {
+          "ms": 9825.871,
+          "rssKiB": 640512
+        },
+        "rf": {
+          "ms": 4381.383,
+          "rssKiB": 198048
+        },
+        "speedup": 2.24,
+        "elapsedPct": -55.4,
+        "rssPct": -69.1,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "c93c5d5936e8640c2b5296f29956aaecf18b8201b8fea6c89045828b44fc296e",
+          "rfDigest": "c93c5d5936e8640c2b5296f29956aaecf18b8201b8fea6c89045828b44fc296e"
+        }
+      },
+      "repeat": {
+        "gf": {
+          "ms": 9061.323,
+          "rssKiB": 616284
+        },
+        "rf": {
+          "ms": 895.647,
+          "rssKiB": 189256
+        },
+        "speedup": 10.12,
+        "elapsedPct": -90.1,
+        "rssPct": -69.3,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "c93c5d5936e8640c2b5296f29956aaecf18b8201b8fea6c89045828b44fc296e",
+          "rfDigest": "c93c5d5936e8640c2b5296f29956aaecf18b8201b8fea6c89045828b44fc296e"
+        }
+      },
+      "raw": {
+        "gf": {
+          "ms": 8129.553,
+          "rssKiB": 525184
+        },
+        "rf": {
+          "ms": 1033.721,
+          "rssKiB": 189316
+        },
+        "speedup": 7.86,
+        "elapsedPct": -87.3,
+        "rssPct": -64,
+        "rows": {
+          "gf": 38,
+          "rf": 38,
+          "matched": 37,
+          "differingGeists": [
+            "cluster_mirror"
+          ],
+          "mismatches": [
+            {
+              "position": 6,
+              "gf": "cluster_mirror",
+              "rf": "cluster_mirror"
+            }
+          ],
+          "gfDigest": "7e3530beb74785af515f3ef5454a38a08f9747a1a6bf24c659b4240e872b3af2",
+          "rfDigest": "2342abd1ee40ffb14508dc18fe4e959e6df40698e85d634731bc2709a07d9ea3"
+        }
+      },
+      "graph": {
+        "gf": {
+          "ms": 6655.127,
+          "rssKiB": 440228
+        },
+        "rf": {
+          "ms": 38.254,
+          "rssKiB": 10716
+        },
+        "speedup": 173.97,
+        "elapsedPct": -99.4,
+        "rssPct": -97.6,
+        "rows": {
+          "gf": 3,
+          "rf": 3,
+          "matched": 3,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "7e3ebb30c9f1feaace29f15235589485775d52b620c33febe21a47b2c1ba2d5b",
+          "rfDigest": "7e3ebb30c9f1feaace29f15235589485775d52b620c33febe21a47b2c1ba2d5b"
+        }
+      }
+    },
+    "equal": false
+  },
+  {
+    "sample": "128",
+    "notes": 128,
+    "bytes": 25588,
+    "rep": 2,
+    "first": "rf",
+    "input": "f31fb6a9a5c034dcdb5b764a9022608c65503ae071b2ca585cad6bf2ff6491ca",
+    "discovery": "dfa4b7d6b58682beac677bee04cbea557f5765f08f87af731a1b70864e0da532",
+    "after": {
+      "gf": "dfa4b7d6b58682beac677bee04cbea557f5765f08f87af731a1b70864e0da532",
+      "rf": "dfa4b7d6b58682beac677bee04cbea557f5765f08f87af731a1b70864e0da532"
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 128,
+          "links": 213,
+          "tags": 128
+        },
+        "rf": {
+          "notes": 128,
+          "links": 213,
+          "tags": 128
+        },
+        "sharedPaths": 128,
+        "fields": 128,
+        "orderedLinks": 128,
+        "orderedTags": 128,
+        "equal": true
+      },
+      "vectors": {
+        "gf": 128,
+        "rf": 128,
+        "shared": 128,
+        "semantic": 128,
+        "calendar": 128,
+        "minCosine": 0.9999999999988708,
+        "maxAbsError": 2.514570951461792e-7,
+        "equal": true
+      },
+      "groups": {
+        "gf": 11,
+        "rf": 11,
+        "gfAssigned": 103,
+        "rfAssigned": 103,
+        "sameMembers": 11,
+        "sameMembersAndLabel": 9,
+        "equal": false
+      },
+      "equal": false
+    },
+    "phases": {
+      "init": {
+        "gf": {
+          "ms": 11100.249,
+          "rssKiB": 437264
+        },
+        "rf": {
+          "ms": 31.539,
+          "rssKiB": 9516
+        },
+        "speedup": 351.95,
+        "elapsedPct": -99.7,
+        "rssPct": -97.8
+      },
+      "cold": {
+        "gf": {
+          "ms": 16896.594,
+          "rssKiB": 631872
+        },
+        "rf": {
+          "ms": 5930.308,
+          "rssKiB": 197856
+        },
+        "speedup": 2.85,
+        "elapsedPct": -64.9,
+        "rssPct": -68.7,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "c93c5d5936e8640c2b5296f29956aaecf18b8201b8fea6c89045828b44fc296e",
+          "rfDigest": "c93c5d5936e8640c2b5296f29956aaecf18b8201b8fea6c89045828b44fc296e"
+        }
+      },
+      "repeat": {
+        "gf": {
+          "ms": 10863.209,
+          "rssKiB": 614596
+        },
+        "rf": {
+          "ms": 1658.764,
+          "rssKiB": 189256
+        },
+        "speedup": 6.55,
+        "elapsedPct": -84.7,
+        "rssPct": -69.2,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "c93c5d5936e8640c2b5296f29956aaecf18b8201b8fea6c89045828b44fc296e",
+          "rfDigest": "c93c5d5936e8640c2b5296f29956aaecf18b8201b8fea6c89045828b44fc296e"
+        }
+      }
+    },
+    "equal": false
+  },
+  {
+    "sample": "128",
+    "notes": 128,
+    "bytes": 25588,
+    "rep": 3,
+    "first": "gf",
+    "input": "f31fb6a9a5c034dcdb5b764a9022608c65503ae071b2ca585cad6bf2ff6491ca",
+    "discovery": "dfa4b7d6b58682beac677bee04cbea557f5765f08f87af731a1b70864e0da532",
+    "after": {
+      "gf": "dfa4b7d6b58682beac677bee04cbea557f5765f08f87af731a1b70864e0da532",
+      "rf": "dfa4b7d6b58682beac677bee04cbea557f5765f08f87af731a1b70864e0da532"
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 128,
+          "links": 213,
+          "tags": 128
+        },
+        "rf": {
+          "notes": 128,
+          "links": 213,
+          "tags": 128
+        },
+        "sharedPaths": 128,
+        "fields": 128,
+        "orderedLinks": 128,
+        "orderedTags": 128,
+        "equal": true
+      },
+      "vectors": {
+        "gf": 128,
+        "rf": 128,
+        "shared": 128,
+        "semantic": 128,
+        "calendar": 128,
+        "minCosine": 0.9999999999988708,
+        "maxAbsError": 2.514570951461792e-7,
+        "equal": true
+      },
+      "groups": {
+        "gf": 11,
+        "rf": 11,
+        "gfAssigned": 103,
+        "rfAssigned": 103,
+        "sameMembers": 11,
+        "sameMembersAndLabel": 9,
+        "equal": false
+      },
+      "equal": false
+    },
+    "phases": {
+      "init": {
+        "gf": {
+          "ms": 9544.492,
+          "rssKiB": 437584
+        },
+        "rf": {
+          "ms": 30.799,
+          "rssKiB": 9488
+        },
+        "speedup": 309.9,
+        "elapsedPct": -99.7,
+        "rssPct": -97.8
+      },
+      "cold": {
+        "gf": {
+          "ms": 17753.679,
+          "rssKiB": 634636
+        },
+        "rf": {
+          "ms": 5445.162,
+          "rssKiB": 198108
+        },
+        "speedup": 3.26,
+        "elapsedPct": -69.3,
+        "rssPct": -68.8,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "c93c5d5936e8640c2b5296f29956aaecf18b8201b8fea6c89045828b44fc296e",
+          "rfDigest": "c93c5d5936e8640c2b5296f29956aaecf18b8201b8fea6c89045828b44fc296e"
+        }
+      },
+      "repeat": {
+        "gf": {
+          "ms": 11105.823,
+          "rssKiB": 612252
+        },
+        "rf": {
+          "ms": 919.653,
+          "rssKiB": 189140
+        },
+        "speedup": 12.08,
+        "elapsedPct": -91.7,
+        "rssPct": -69.1,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "c93c5d5936e8640c2b5296f29956aaecf18b8201b8fea6c89045828b44fc296e",
+          "rfDigest": "c93c5d5936e8640c2b5296f29956aaecf18b8201b8fea6c89045828b44fc296e"
+        }
+      }
+    },
+    "equal": false
+  },
+  {
+    "sample": "512",
+    "notes": 512,
+    "bytes": 104883,
+    "rep": 1,
+    "first": "rf",
+    "input": "013d542013476bdb65f545804f60e2d4de955b5ed9c8abb838909e38f3ce5bfa",
+    "discovery": "0b0e824e7e2f3315bbc9bd62703a08272bf8c0484b5897a71dd39fc55868bfa9",
+    "after": {
+      "gf": "0b0e824e7e2f3315bbc9bd62703a08272bf8c0484b5897a71dd39fc55868bfa9",
+      "rf": "0b0e824e7e2f3315bbc9bd62703a08272bf8c0484b5897a71dd39fc55868bfa9"
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 512,
+          "links": 934,
+          "tags": 512
+        },
+        "rf": {
+          "notes": 512,
+          "links": 934,
+          "tags": 512
+        },
+        "sharedPaths": 512,
+        "fields": 512,
+        "orderedLinks": 512,
+        "orderedTags": 512,
+        "equal": true
+      },
+      "vectors": {
+        "gf": 512,
+        "rf": 512,
+        "shared": 512,
+        "semantic": 512,
+        "calendar": 512,
+        "minCosine": 0.9999999999985312,
+        "maxAbsError": 2.918144067134282e-7,
+        "equal": true
+      },
+      "groups": {
+        "gf": 19,
+        "rf": 19,
+        "gfAssigned": 427,
+        "rfAssigned": 428,
+        "sameMembers": 16,
+        "sameMembersAndLabel": 13,
+        "equal": false
+      },
+      "equal": false
+    },
+    "phases": {
+      "init": {
+        "gf": {
+          "ms": 7753.906,
+          "rssKiB": 439616
+        },
+        "rf": {
+          "ms": 70.343,
+          "rssKiB": 10876
+        },
+        "speedup": 110.23,
+        "elapsedPct": -99.1,
+        "rssPct": -97.5
+      },
+      "cold": {
+        "gf": {
+          "ms": 25580.251,
+          "rssKiB": 661856
+        },
+        "rf": {
+          "ms": 22142.846,
+          "rssKiB": 206096
+        },
+        "speedup": 1.16,
+        "elapsedPct": -13.4,
+        "rssPct": -68.9,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "c9f74a464a4defeffdf15aa497e3fd4bcc9a60b7f9998dce07d9350b76a1d3dc",
+          "rfDigest": "c9f74a464a4defeffdf15aa497e3fd4bcc9a60b7f9998dce07d9350b76a1d3dc"
+        }
+      },
+      "repeat": {
+        "gf": {
+          "ms": 12517.805,
+          "rssKiB": 625804
+        },
+        "rf": {
+          "ms": 1732.95,
+          "rssKiB": 196808
+        },
+        "speedup": 7.22,
+        "elapsedPct": -86.2,
+        "rssPct": -68.6,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "c9f74a464a4defeffdf15aa497e3fd4bcc9a60b7f9998dce07d9350b76a1d3dc",
+          "rfDigest": "c9f74a464a4defeffdf15aa497e3fd4bcc9a60b7f9998dce07d9350b76a1d3dc"
+        }
+      },
+      "raw": {
+        "gf": {
+          "ms": 11777.32,
+          "rssKiB": 537184
+        },
+        "rf": {
+          "ms": 1580.264,
+          "rssKiB": 196692
+        },
+        "speedup": 7.45,
+        "elapsedPct": -86.6,
+        "rssPct": -63.4,
+        "rows": {
+          "gf": 44,
+          "rf": 44,
+          "matched": 41,
+          "differingGeists": [
+            "word_burst"
+          ],
+          "mismatches": [
+            {
+              "position": 38,
+              "gf": "word_burst",
+              "rf": "word_burst"
+            },
+            {
+              "position": 39,
+              "gf": "word_burst",
+              "rf": "word_burst"
+            },
+            {
+              "position": 40,
+              "gf": "word_burst",
+              "rf": "word_burst"
+            }
+          ],
+          "gfDigest": "b62c95dfd5aa1eaedde166ab86fb238a12b4acfc32dce938e0d7e348e4fac945",
+          "rfDigest": "c4796bfb63068ecea6a9171eaccb417e5d599571daf6488b750024753238cdc0"
+        }
+      },
+      "graph": {
+        "gf": {
+          "ms": 7001.892,
+          "rssKiB": 445600
+        },
+        "rf": {
+          "ms": 56.074,
+          "rssKiB": 14876
+        },
+        "speedup": 124.87,
+        "elapsedPct": -99.2,
+        "rssPct": -96.7,
+        "rows": {
+          "gf": 3,
+          "rf": 3,
+          "matched": 3,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "7e26100128588ca1707f581f3f176c1179ea6e0fcf2e6e4fc9d563efbcc95776",
+          "rfDigest": "7e26100128588ca1707f581f3f176c1179ea6e0fcf2e6e4fc9d563efbcc95776"
+        }
+      }
+    },
+    "equal": false
+  },
+  {
+    "sample": "512",
+    "notes": 512,
+    "bytes": 104883,
+    "rep": 2,
+    "first": "gf",
+    "input": "013d542013476bdb65f545804f60e2d4de955b5ed9c8abb838909e38f3ce5bfa",
+    "discovery": "0b0e824e7e2f3315bbc9bd62703a08272bf8c0484b5897a71dd39fc55868bfa9",
+    "after": {
+      "gf": "0b0e824e7e2f3315bbc9bd62703a08272bf8c0484b5897a71dd39fc55868bfa9",
+      "rf": "0b0e824e7e2f3315bbc9bd62703a08272bf8c0484b5897a71dd39fc55868bfa9"
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 512,
+          "links": 934,
+          "tags": 512
+        },
+        "rf": {
+          "notes": 512,
+          "links": 934,
+          "tags": 512
+        },
+        "sharedPaths": 512,
+        "fields": 512,
+        "orderedLinks": 512,
+        "orderedTags": 512,
+        "equal": true
+      },
+      "vectors": {
+        "gf": 512,
+        "rf": 512,
+        "shared": 512,
+        "semantic": 512,
+        "calendar": 512,
+        "minCosine": 0.9999999999985312,
+        "maxAbsError": 2.918144067134282e-7,
+        "equal": true
+      },
+      "groups": {
+        "gf": 19,
+        "rf": 19,
+        "gfAssigned": 427,
+        "rfAssigned": 428,
+        "sameMembers": 16,
+        "sameMembersAndLabel": 13,
+        "equal": false
+      },
+      "equal": false
+    },
+    "phases": {
+      "init": {
+        "gf": {
+          "ms": 11086.325,
+          "rssKiB": 439504
+        },
+        "rf": {
+          "ms": 70.788,
+          "rssKiB": 11000
+        },
+        "speedup": 156.61,
+        "elapsedPct": -99.4,
+        "rssPct": -97.5
+      },
+      "cold": {
+        "gf": {
+          "ms": 24270.959,
+          "rssKiB": 659740
+        },
+        "rf": {
+          "ms": 18720.204,
+          "rssKiB": 206104
+        },
+        "speedup": 1.3,
+        "elapsedPct": -22.9,
+        "rssPct": -68.8,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "c9f74a464a4defeffdf15aa497e3fd4bcc9a60b7f9998dce07d9350b76a1d3dc",
+          "rfDigest": "c9f74a464a4defeffdf15aa497e3fd4bcc9a60b7f9998dce07d9350b76a1d3dc"
+        }
+      },
+      "repeat": {
+        "gf": {
+          "ms": 14893.14,
+          "rssKiB": 622452
+        },
+        "rf": {
+          "ms": 1652.635,
+          "rssKiB": 196740
+        },
+        "speedup": 9.01,
+        "elapsedPct": -88.9,
+        "rssPct": -68.4,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "c9f74a464a4defeffdf15aa497e3fd4bcc9a60b7f9998dce07d9350b76a1d3dc",
+          "rfDigest": "c9f74a464a4defeffdf15aa497e3fd4bcc9a60b7f9998dce07d9350b76a1d3dc"
+        }
+      }
+    },
+    "equal": false
+  },
+  {
+    "sample": "512",
+    "notes": 512,
+    "bytes": 104883,
+    "rep": 3,
+    "first": "rf",
+    "input": "013d542013476bdb65f545804f60e2d4de955b5ed9c8abb838909e38f3ce5bfa",
+    "discovery": "0b0e824e7e2f3315bbc9bd62703a08272bf8c0484b5897a71dd39fc55868bfa9",
+    "after": {
+      "gf": "0b0e824e7e2f3315bbc9bd62703a08272bf8c0484b5897a71dd39fc55868bfa9",
+      "rf": "0b0e824e7e2f3315bbc9bd62703a08272bf8c0484b5897a71dd39fc55868bfa9"
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 512,
+          "links": 934,
+          "tags": 512
+        },
+        "rf": {
+          "notes": 512,
+          "links": 934,
+          "tags": 512
+        },
+        "sharedPaths": 512,
+        "fields": 512,
+        "orderedLinks": 512,
+        "orderedTags": 512,
+        "equal": true
+      },
+      "vectors": {
+        "gf": 512,
+        "rf": 512,
+        "shared": 512,
+        "semantic": 512,
+        "calendar": 512,
+        "minCosine": 0.9999999999985312,
+        "maxAbsError": 2.918144067134282e-7,
+        "equal": true
+      },
+      "groups": {
+        "gf": 19,
+        "rf": 19,
+        "gfAssigned": 427,
+        "rfAssigned": 428,
+        "sameMembers": 16,
+        "sameMembersAndLabel": 13,
+        "equal": false
+      },
+      "equal": false
+    },
+    "phases": {
+      "init": {
+        "gf": {
+          "ms": 10515.032,
+          "rssKiB": 438792
+        },
+        "rf": {
+          "ms": 66.956,
+          "rssKiB": 11004
+        },
+        "speedup": 157.04,
+        "elapsedPct": -99.4,
+        "rssPct": -97.5
+      },
+      "cold": {
+        "gf": {
+          "ms": 28528.69,
+          "rssKiB": 654920
+        },
+        "rf": {
+          "ms": 18906.738,
+          "rssKiB": 206268
+        },
+        "speedup": 1.51,
+        "elapsedPct": -33.7,
+        "rssPct": -68.5,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "c9f74a464a4defeffdf15aa497e3fd4bcc9a60b7f9998dce07d9350b76a1d3dc",
+          "rfDigest": "c9f74a464a4defeffdf15aa497e3fd4bcc9a60b7f9998dce07d9350b76a1d3dc"
+        }
+      },
+      "repeat": {
+        "gf": {
+          "ms": 13426.214,
+          "rssKiB": 623924
+        },
+        "rf": {
+          "ms": 2350.106,
+          "rssKiB": 196808
+        },
+        "speedup": 5.71,
+        "elapsedPct": -82.5,
+        "rssPct": -68.5,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "c9f74a464a4defeffdf15aa497e3fd4bcc9a60b7f9998dce07d9350b76a1d3dc",
+          "rfDigest": "c9f74a464a4defeffdf15aa497e3fd4bcc9a60b7f9998dce07d9350b76a1d3dc"
+        }
+      }
+    },
+    "equal": false
+  },
+  {
+    "sample": "1024",
+    "notes": 1024,
+    "bytes": 210262,
+    "rep": 1,
+    "first": "gf",
+    "input": "6fb497fcf3e71aa0902ef29974bb72763e8147f32897e16f60513099b86addd0",
+    "discovery": "004dd19ceed395da58f2e911c69a955ed06e44cfd8b437bd99dab16c736f79a8",
+    "after": {
+      "gf": "004dd19ceed395da58f2e911c69a955ed06e44cfd8b437bd99dab16c736f79a8",
+      "rf": "004dd19ceed395da58f2e911c69a955ed06e44cfd8b437bd99dab16c736f79a8"
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 1024,
+          "links": 1889,
+          "tags": 1024
+        },
+        "rf": {
+          "notes": 1024,
+          "links": 1889,
+          "tags": 1024
+        },
+        "sharedPaths": 1024,
+        "fields": 1024,
+        "orderedLinks": 1024,
+        "orderedTags": 1024,
+        "equal": true
+      },
+      "vectors": {
+        "gf": 1024,
+        "rf": 1024,
+        "shared": 1024,
+        "semantic": 1024,
+        "calendar": 1024,
+        "minCosine": 0.9999999999975655,
+        "maxAbsError": 3.3941533830392223e-7,
+        "equal": true
+      },
+      "groups": {
+        "gf": 27,
+        "rf": 27,
+        "gfAssigned": 832,
+        "rfAssigned": 832,
+        "sameMembers": 23,
+        "sameMembersAndLabel": 18,
+        "equal": false
+      },
+      "equal": false
+    },
+    "phases": {
+      "init": {
+        "gf": {
+          "ms": 8180.132,
+          "rssKiB": 441408
+        },
+        "rf": {
+          "ms": 130.953,
+          "rssKiB": 13180
+        },
+        "speedup": 62.47,
+        "elapsedPct": -98.4,
+        "rssPct": -97
+      },
+      "cold": {
+        "gf": {
+          "ms": 20929.688,
+          "rssKiB": 667124
+        },
+        "rf": {
+          "ms": 30325.321,
+          "rssKiB": 218012
+        },
+        "speedup": 0.69,
+        "elapsedPct": 44.9,
+        "rssPct": -67.3,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "46e6a6d1f7ae02b88b9a0e95fb0be0e4f60d4b899589f9740435062c17d886b1",
+          "rfDigest": "46e6a6d1f7ae02b88b9a0e95fb0be0e4f60d4b899589f9740435062c17d886b1"
+        }
+      },
+      "repeat": {
+        "gf": {
+          "ms": 10074.532,
+          "rssKiB": 646084
+        },
+        "rf": {
+          "ms": 3528.048,
+          "rssKiB": 206980
+        },
+        "speedup": 2.86,
+        "elapsedPct": -65,
+        "rssPct": -68,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "46e6a6d1f7ae02b88b9a0e95fb0be0e4f60d4b899589f9740435062c17d886b1",
+          "rfDigest": "46e6a6d1f7ae02b88b9a0e95fb0be0e4f60d4b899589f9740435062c17d886b1"
+        }
+      },
+      "raw": {
+        "gf": {
+          "ms": 9490.048,
+          "rssKiB": 549972
+        },
+        "rf": {
+          "ms": 3159.441,
+          "rssKiB": 206760
+        },
+        "speedup": 3,
+        "elapsedPct": -66.7,
+        "rssPct": -62.4,
+        "rows": {
+          "gf": 46,
+          "rf": 46,
+          "matched": 43,
+          "differingGeists": [
+            "cluster_mirror",
+            "word_burst"
+          ],
+          "mismatches": [
+            {
+              "position": 6,
+              "gf": "cluster_mirror",
+              "rf": "cluster_mirror"
+            },
+            {
+              "position": 41,
+              "gf": "word_burst",
+              "rf": "word_burst"
+            },
+            {
+              "position": 42,
+              "gf": "word_burst",
+              "rf": "word_burst"
+            }
+          ],
+          "gfDigest": "99542ad27894fac181623e9cfa1fdb85d78448674abedae99cf3d46cdb9531cd",
+          "rfDigest": "8af100607521ceb225d56cc4005a25263f0e855aa5704fe06313bea74390a741"
+        }
+      },
+      "graph": {
+        "gf": {
+          "ms": 9204.248,
+          "rssKiB": 452292
+        },
+        "rf": {
+          "ms": 93.188,
+          "rssKiB": 20824
+        },
+        "speedup": 98.77,
+        "elapsedPct": -99,
+        "rssPct": -95.4,
+        "rows": {
+          "gf": 3,
+          "rf": 3,
+          "matched": 3,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "7cf859d45167690fd6bec7b60f9b030a5b384f61cb9e52ac732bffe1e953ea92",
+          "rfDigest": "7cf859d45167690fd6bec7b60f9b030a5b384f61cb9e52ac732bffe1e953ea92"
+        }
+      }
+    },
+    "equal": false
+  },
+  {
+    "sample": "1024",
+    "notes": 1024,
+    "bytes": 210262,
+    "rep": 2,
+    "first": "rf",
+    "input": "6fb497fcf3e71aa0902ef29974bb72763e8147f32897e16f60513099b86addd0",
+    "discovery": "004dd19ceed395da58f2e911c69a955ed06e44cfd8b437bd99dab16c736f79a8",
+    "after": {
+      "gf": "004dd19ceed395da58f2e911c69a955ed06e44cfd8b437bd99dab16c736f79a8",
+      "rf": "004dd19ceed395da58f2e911c69a955ed06e44cfd8b437bd99dab16c736f79a8"
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 1024,
+          "links": 1889,
+          "tags": 1024
+        },
+        "rf": {
+          "notes": 1024,
+          "links": 1889,
+          "tags": 1024
+        },
+        "sharedPaths": 1024,
+        "fields": 1024,
+        "orderedLinks": 1024,
+        "orderedTags": 1024,
+        "equal": true
+      },
+      "vectors": {
+        "gf": 1024,
+        "rf": 1024,
+        "shared": 1024,
+        "semantic": 1024,
+        "calendar": 1024,
+        "minCosine": 0.9999999999975655,
+        "maxAbsError": 3.3941533830392223e-7,
+        "equal": true
+      },
+      "groups": {
+        "gf": 27,
+        "rf": 27,
+        "gfAssigned": 832,
+        "rfAssigned": 832,
+        "sameMembers": 23,
+        "sameMembersAndLabel": 18,
+        "equal": false
+      },
+      "equal": false
+    },
+    "phases": {
+      "init": {
+        "gf": {
+          "ms": 9543.614,
+          "rssKiB": 441764
+        },
+        "rf": {
+          "ms": 157.986,
+          "rssKiB": 13232
+        },
+        "speedup": 60.41,
+        "elapsedPct": -98.3,
+        "rssPct": -97
+      },
+      "cold": {
+        "gf": {
+          "ms": 25767.372,
+          "rssKiB": 671376
+        },
+        "rf": {
+          "ms": 25673.737,
+          "rssKiB": 218388
+        },
+        "speedup": 1,
+        "elapsedPct": -0.4,
+        "rssPct": -67.5,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "46e6a6d1f7ae02b88b9a0e95fb0be0e4f60d4b899589f9740435062c17d886b1",
+          "rfDigest": "46e6a6d1f7ae02b88b9a0e95fb0be0e4f60d4b899589f9740435062c17d886b1"
+        }
+      },
+      "repeat": {
+        "gf": {
+          "ms": 13594.041,
+          "rssKiB": 646164
+        },
+        "rf": {
+          "ms": 2660.8,
+          "rssKiB": 207044
+        },
+        "speedup": 5.11,
+        "elapsedPct": -80.4,
+        "rssPct": -68,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "46e6a6d1f7ae02b88b9a0e95fb0be0e4f60d4b899589f9740435062c17d886b1",
+          "rfDigest": "46e6a6d1f7ae02b88b9a0e95fb0be0e4f60d4b899589f9740435062c17d886b1"
+        }
+      }
+    },
+    "equal": false
+  },
+  {
+    "sample": "1024",
+    "notes": 1024,
+    "bytes": 210262,
+    "rep": 3,
+    "first": "gf",
+    "input": "6fb497fcf3e71aa0902ef29974bb72763e8147f32897e16f60513099b86addd0",
+    "discovery": "004dd19ceed395da58f2e911c69a955ed06e44cfd8b437bd99dab16c736f79a8",
+    "after": {
+      "gf": "004dd19ceed395da58f2e911c69a955ed06e44cfd8b437bd99dab16c736f79a8",
+      "rf": "004dd19ceed395da58f2e911c69a955ed06e44cfd8b437bd99dab16c736f79a8"
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 1024,
+          "links": 1889,
+          "tags": 1024
+        },
+        "rf": {
+          "notes": 1024,
+          "links": 1889,
+          "tags": 1024
+        },
+        "sharedPaths": 1024,
+        "fields": 1024,
+        "orderedLinks": 1024,
+        "orderedTags": 1024,
+        "equal": true
+      },
+      "vectors": {
+        "gf": 1024,
+        "rf": 1024,
+        "shared": 1024,
+        "semantic": 1024,
+        "calendar": 1024,
+        "minCosine": 0.9999999999975655,
+        "maxAbsError": 3.3941533830392223e-7,
+        "equal": true
+      },
+      "groups": {
+        "gf": 27,
+        "rf": 27,
+        "gfAssigned": 832,
+        "rfAssigned": 832,
+        "sameMembers": 23,
+        "sameMembersAndLabel": 18,
+        "equal": false
+      },
+      "equal": false
+    },
+    "phases": {
+      "init": {
+        "gf": {
+          "ms": 10935.558,
+          "rssKiB": 441240
+        },
+        "rf": {
+          "ms": 105.483,
+          "rssKiB": 13184
+        },
+        "speedup": 103.67,
+        "elapsedPct": -99,
+        "rssPct": -97
+      },
+      "cold": {
+        "gf": {
+          "ms": 32521.019,
+          "rssKiB": 665152
+        },
+        "rf": {
+          "ms": 25228.032,
+          "rssKiB": 218372
+        },
+        "speedup": 1.29,
+        "elapsedPct": -22.4,
+        "rssPct": -67.2,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "46e6a6d1f7ae02b88b9a0e95fb0be0e4f60d4b899589f9740435062c17d886b1",
+          "rfDigest": "46e6a6d1f7ae02b88b9a0e95fb0be0e4f60d4b899589f9740435062c17d886b1"
+        }
+      },
+      "repeat": {
+        "gf": {
+          "ms": 13114.045,
+          "rssKiB": 645156
+        },
+        "rf": {
+          "ms": 2676.455,
+          "rssKiB": 206840
+        },
+        "speedup": 4.9,
+        "elapsedPct": -79.6,
+        "rssPct": -67.9,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "46e6a6d1f7ae02b88b9a0e95fb0be0e4f60d4b899589f9740435062c17d886b1",
+          "rfDigest": "46e6a6d1f7ae02b88b9a0e95fb0be0e4f60d4b899589f9740435062c17d886b1"
+        }
+      }
+    },
+    "equal": false
+  },
+  {
+    "sample": "4096",
+    "notes": 4096,
+    "bytes": 845516,
+    "rep": 2,
+    "first": "rf",
+    "input": "a94093619b42af96a1f82e6cb6e25077447ed136a7ba91c3e0ef8df789334d95",
+    "discovery": "405027f80c56e19f73402a5bd933a0a6d702455d0a97286a7ec4e8919cff8ce8",
+    "after": {
+      "gf": "405027f80c56e19f73402a5bd933a0a6d702455d0a97286a7ec4e8919cff8ce8",
+      "rf": "405027f80c56e19f73402a5bd933a0a6d702455d0a97286a7ec4e8919cff8ce8"
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 4096,
+          "links": 7625,
+          "tags": 4096
+        },
+        "rf": {
+          "notes": 4096,
+          "links": 7625,
+          "tags": 4096
+        },
+        "sharedPaths": 4096,
+        "fields": 4096,
+        "orderedLinks": 4096,
+        "orderedTags": 4096,
+        "equal": true
+      },
+      "vectorRows": {
+        "gf": 4096,
+        "rf": 0
+      },
+      "equal": false
+    },
+    "phases": {
+      "init": {
+        "gf": {
+          "ms": 13856.73,
+          "rssKiB": 450120
+        },
+        "rf": {
+          "ms": 345.998,
+          "rssKiB": 23512
+        },
+        "speedup": 40.05,
+        "elapsedPct": -97.5,
+        "rssPct": -94.8
+      },
+      "graph": {
+        "gf": {
+          "ms": 55223.736,
+          "rssKiB": 631012
+        },
+        "rf": {
+          "ms": 273.141,
+          "rssKiB": 20196
+        },
+        "speedup": 202.18,
+        "elapsedPct": -99.5,
+        "rssPct": -96.8,
+        "rows": {
+          "gf": 3,
+          "rf": 3,
+          "matched": 3,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "7f5f983b5291105c13659fe564cf6885f2a15348f8b28a3d202c4916f511e746",
+          "rfDigest": "7f5f983b5291105c13659fe564cf6885f2a15348f8b28a3d202c4916f511e746"
+        }
+      }
+    },
+    "equal": false
+  },
+  {
+    "sample": "4096",
+    "notes": 4096,
+    "bytes": 845516,
+    "rep": 3,
+    "first": "gf",
+    "input": "a94093619b42af96a1f82e6cb6e25077447ed136a7ba91c3e0ef8df789334d95",
+    "discovery": "405027f80c56e19f73402a5bd933a0a6d702455d0a97286a7ec4e8919cff8ce8",
+    "after": {
+      "gf": "405027f80c56e19f73402a5bd933a0a6d702455d0a97286a7ec4e8919cff8ce8",
+      "rf": "405027f80c56e19f73402a5bd933a0a6d702455d0a97286a7ec4e8919cff8ce8"
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 4096,
+          "links": 7625,
+          "tags": 4096
+        },
+        "rf": {
+          "notes": 4096,
+          "links": 7625,
+          "tags": 4096
+        },
+        "sharedPaths": 4096,
+        "fields": 4096,
+        "orderedLinks": 4096,
+        "orderedTags": 4096,
+        "equal": true
+      },
+      "vectors": {
+        "gf": 4096,
+        "rf": 4096,
+        "shared": 4096,
+        "semantic": 4096,
+        "calendar": 4096,
+        "minCosine": 0.9999999999973106,
+        "maxAbsError": 3.766682412920108e-7,
+        "equal": true
+      },
+      "groups": {
+        "gf": 99,
+        "rf": 98,
+        "gfAssigned": 3190,
+        "rfAssigned": 3192,
+        "sameMembers": 85,
+        "sameMembersAndLabel": 71,
+        "equal": false
+      },
+      "equal": false
+    },
+    "phases": {
+      "init": {
+        "gf": {
+          "ms": 14711.565,
+          "rssKiB": 449840
+        },
+        "rf": {
+          "ms": 353.035,
+          "rssKiB": 23572
+        },
+        "speedup": 41.67,
+        "elapsedPct": -97.6,
+        "rssPct": -94.8
+      },
+      "cold": {
+        "gf": {
+          "ms": 61680.2,
+          "rssKiB": 903492
+        },
+        "rf": {
+          "ms": 102489.777,
+          "rssKiB": 295704
+        },
+        "speedup": 0.6,
+        "elapsedPct": 66.2,
+        "rssPct": -67.3,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 4,
+          "differingGeists": [
+            "word_burst"
+          ],
+          "mismatches": [
+            {
+              "position": 1,
+              "gf": "word_burst",
+              "rf": "word_burst"
+            }
+          ],
+          "gfDigest": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6",
+          "rfDigest": "9ecf16152a2de40faaeb15c252b9b5dd82d8aff24cc2e4c3c878408151224283"
+        }
+      },
+      "repeat": {
+        "gf": {
+          "ms": 16677.451,
+          "rssKiB": 771108
+        },
+        "rf": {
+          "ms": 19152.89,
+          "rssKiB": 267640
+        },
+        "speedup": 0.87,
+        "elapsedPct": 14.8,
+        "rssPct": -65.3,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 4,
+          "differingGeists": [
+            "word_burst"
+          ],
+          "mismatches": [
+            {
+              "position": 1,
+              "gf": "word_burst",
+              "rf": "word_burst"
+            }
+          ],
+          "gfDigest": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6",
+          "rfDigest": "9ecf16152a2de40faaeb15c252b9b5dd82d8aff24cc2e4c3c878408151224283"
+        }
+      },
+      "raw": {
+        "gf": {
+          "ms": 15458.96,
+          "rssKiB": 770840
+        },
+        "rf": {
+          "ms": 19461.281,
+          "rssKiB": 267656
+        },
+        "speedup": 0.79,
+        "elapsedPct": 25.9,
+        "rssPct": -65.3,
+        "rows": {
+          "gf": 50,
+          "rf": 50,
+          "matched": 46,
+          "differingGeists": [
+            "cluster_mirror",
+            "word_burst"
+          ],
+          "mismatches": [
+            {
+              "position": 6,
+              "gf": "cluster_mirror",
+              "rf": "cluster_mirror"
+            },
+            {
+              "position": 44,
+              "gf": "word_burst",
+              "rf": "word_burst"
+            },
+            {
+              "position": 45,
+              "gf": "word_burst",
+              "rf": "word_burst"
+            },
+            {
+              "position": 46,
+              "gf": "word_burst",
+              "rf": "word_burst"
+            }
+          ],
+          "gfDigest": "8bcaf415c2e3d532fabb56fe02083877d3e0f7cbbaee5d8c352ce609c5b5d40f",
+          "rfDigest": "0610f2550659e3b6b1f3d7861853ddf888e1a3262f4e4964d096474cf6a8950f"
+        }
+      },
+      "graph": {
+        "gf": {
+          "ms": 9935.127,
+          "rssKiB": 498472
+        },
+        "rf": {
+          "ms": 324.483,
+          "rssKiB": 56268
+        },
+        "speedup": 30.62,
+        "elapsedPct": -96.7,
+        "rssPct": -88.7,
+        "rows": {
+          "gf": 3,
+          "rf": 3,
+          "matched": 3,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "7f5f983b5291105c13659fe564cf6885f2a15348f8b28a3d202c4916f511e746",
+          "rfDigest": "7f5f983b5291105c13659fe564cf6885f2a15348f8b28a3d202c4916f511e746"
+        }
+      }
+    },
+    "equal": false
+  },
+  {
+    "sample": "10000",
+    "notes": 10000,
+    "bytes": 2066823,
+    "rep": 1,
+    "first": "gf",
+    "input": "fd6dc1b31c60b5eef3e1aff4a546d57ff21d19a75c9b4bc35111615a0c63cc7e",
+    "discovery": "6a7f529e8b108b20f229569ac370d364c71dd7a2786efcd283f0c5621a38de37",
+    "after": {
+      "gf": "a95ff57348d89691f9654bef535fbdee60415c44b2a3681a55ee31ad8b6de2da",
+      "rf": "f0366afe15ca4da40446014bd88afa35301b98b2b004fc3b58b0dafa8c0d7d3d"
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 10000,
+          "links": 18654,
+          "tags": 10000
+        },
+        "rf": {
+          "notes": 10000,
+          "links": 18654,
+          "tags": 10000
+        },
+        "sharedPaths": 10000,
+        "fields": 10000,
+        "orderedLinks": 10000,
+        "orderedTags": 10000,
+        "equal": true
+      },
+      "vectorRows": {
+        "gf": 10000,
+        "rf": 0
+      },
+      "equal": false
+    },
+    "phases": {
+      "init": {
+        "gf": {
+          "ms": 29270.586,
+          "rssKiB": 466296
+        },
+        "rf": {
+          "ms": 1098.017,
+          "rssKiB": 43836
+        },
+        "speedup": 26.66,
+        "elapsedPct": -96.2,
+        "rssPct": -90.6
+      },
+      "graph": {
+        "gf": {
+          "ms": 217753.289,
+          "rssKiB": 694972
+        },
+        "rf": {
+          "ms": 607.782,
+          "rssKiB": 36060
+        },
+        "speedup": 358.28,
+        "elapsedPct": -99.7,
+        "rssPct": -94.8,
+        "rows": {
+          "gf": 3,
+          "rf": 3,
+          "matched": 3,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "db116e7a83239f1f5da9e9605a44515181bd2b1181e7e4bffdb127a26c5aa584",
+          "rfDigest": "db116e7a83239f1f5da9e9605a44515181bd2b1181e7e4bffdb127a26c5aa584"
+        }
+      }
+    },
+    "equal": false
+  },
+  {
+    "sample": "narrative",
+    "notes": 166,
+    "bytes": 83990,
+    "rep": 1,
+    "first": "rf",
+    "input": "b10ea189d8f23c325507f8fac7f53d2b6c357933cf1de9a930fb70bdf2f87dbe",
+    "discovery": "b622c0b9af5c902388f08c29527d8b96bb129f29da68d344eba4b91f90fc9736",
+    "after": {
+      "gf": "b622c0b9af5c902388f08c29527d8b96bb129f29da68d344eba4b91f90fc9736",
+      "rf": "b622c0b9af5c902388f08c29527d8b96bb129f29da68d344eba4b91f90fc9736"
+    },
+    "database": {
+      "day": "2026-01-31",
+      "index": {
+        "gf": {
+          "notes": 166,
+          "links": 167,
+          "tags": 165
+        },
+        "rf": {
+          "notes": 166,
+          "links": 167,
+          "tags": 165
+        },
+        "sharedPaths": 166,
+        "fields": 166,
+        "orderedLinks": 166,
+        "orderedTags": 166,
+        "equal": true
+      },
+      "vectors": {
+        "gf": 166,
+        "rf": 166,
+        "shared": 166,
+        "semantic": 166,
+        "calendar": 166,
+        "minCosine": 0.9999999999991902,
+        "maxAbsError": 2.152389950230149e-7,
+        "equal": true
+      },
+      "groups": {
+        "gf": 6,
+        "rf": 6,
+        "gfAssigned": 88,
+        "rfAssigned": 88,
+        "sameMembers": 6,
+        "sameMembersAndLabel": 3,
+        "equal": false
+      },
+      "equal": false
+    },
+    "phases": {
+      "init": {
+        "gf": {
+          "ms": 11559.242,
+          "rssKiB": 440416
+        },
+        "rf": {
+          "ms": 58.02,
+          "rssKiB": 10276
+        },
+        "speedup": 199.23,
+        "elapsedPct": -99.5,
+        "rssPct": -97.7
+      },
+      "cold": {
+        "gf": {
+          "ms": 17629.062,
+          "rssKiB": 660912
+        },
+        "rf": {
+          "ms": 13846.912,
+          "rssKiB": 203264
+        },
+        "speedup": 1.27,
+        "elapsedPct": -21.5,
+        "rssPct": -69.2,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "3a21670a7b3e784eb58889d129ce2b1dd78cf6d9eed58f5f02d511c125937879",
+          "rfDigest": "3a21670a7b3e784eb58889d129ce2b1dd78cf6d9eed58f5f02d511c125937879"
+        }
+      },
+      "repeat": {
+        "gf": {
+          "ms": 10601.206,
+          "rssKiB": 621476
+        },
+        "rf": {
+          "ms": 1215.144,
+          "rssKiB": 190724
+        },
+        "speedup": 8.72,
+        "elapsedPct": -88.5,
+        "rssPct": -69.3,
+        "rows": {
+          "gf": 5,
+          "rf": 5,
+          "matched": 5,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "3a21670a7b3e784eb58889d129ce2b1dd78cf6d9eed58f5f02d511c125937879",
+          "rfDigest": "3a21670a7b3e784eb58889d129ce2b1dd78cf6d9eed58f5f02d511c125937879"
+        }
+      },
+      "raw": {
+        "gf": {
+          "ms": 9389.025,
+          "rssKiB": 529544
+        },
+        "rf": {
+          "ms": 1372.517,
+          "rssKiB": 190664
+        },
+        "speedup": 6.84,
+        "elapsedPct": -85.4,
+        "rssPct": -64,
+        "rows": {
+          "gf": 36,
+          "rf": 36,
+          "matched": 34,
+          "differingGeists": [
+            "cluster_mirror",
+            "word_burst"
+          ],
+          "mismatches": [
+            {
+              "position": 3,
+              "gf": "cluster_mirror",
+              "rf": "cluster_mirror"
+            },
+            {
+              "position": 30,
+              "gf": "word_burst",
+              "rf": "word_burst"
+            }
+          ],
+          "gfDigest": "d098892fb24390bc2436cedc6610dd3a419405625ff4dd5396addef999874a3e",
+          "rfDigest": "004e57af416711fbbdfa09102e8ce9eda348062764f4eff60cab5aed69ef521a"
+        }
+      },
+      "graph": {
+        "gf": {
+          "ms": 7735.396,
+          "rssKiB": 441624
+        },
+        "rf": {
+          "ms": 54.152,
+          "rssKiB": 11484
+        },
+        "speedup": 142.85,
+        "elapsedPct": -99.3,
+        "rssPct": -97.4,
+        "rows": {
+          "gf": 0,
+          "rf": 0,
+          "matched": 0,
+          "differingGeists": [],
+          "mismatches": [],
+          "gfDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "rfDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      }
+    },
+    "equal": false
+  }
+]
