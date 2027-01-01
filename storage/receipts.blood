@@ -1,0 +1,10 @@
+namespace storage
+
+/// Host-side preflight. Hold the admission lease from this check through the
+/// final record. The unique constraint remains the last line of defence.
+pub fn Store.settled(mut store: Store, geist: str, attempt: str)
+    -> bool needs { std.sys.Fs } fails { bsqlite.Error } {
+    let seen = store.db.query_params("SELECT 1 FROM attempts WHERE geist=? AND attempt=?",
+        [bsqlite.OwnedVal.text(geist), bsqlite.OwnedVal.text(attempt)])?
+    !seen.is_empty()
+}
