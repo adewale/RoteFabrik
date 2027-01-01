@@ -121,3 +121,18 @@ test "recent saved dates are limited to five independently of the requested wind
     assert s.recent_sessions.len() == 5 && s.recent_sessions[4].date == "2025-01-03"
     assert c.sessions_in_window == 1 && s.total == 7 && s.total_suggestions == 14
 }
+
+test "session averages round the binary ratio before scaling" {
+    // Twenty saved days carrying 23 suggestions, plus an empty day 23 days
+    // before the latest one. Both ratios are 23/20, just below 1.15 in f64.
+    let days: Vec<rotefabrik.history_import.StatsDay> = []
+    let end = std.time.parse_date("2025-01-24")?
+    for i in 0..20 {
+        let day = std.time.format_date(std.time.civil_from_days(std.time.days_from_civil(end)-i.to_i64()))
+        days.push(rotefabrik.history_import.StatsDay { day, native:true, suggestions:if i < 3 { 2 } else { 1 } })
+    }
+    days.push(rotefabrik.history_import.StatsDay { day:"2025-01-01", native:true })
+    let (s,c) = session_stats(days,end,30)?
+    assert s.total == 21 && s.suggestion_sessions == 20 && c.suggestions_in_window == 23
+    assert s.average_interval_days == 1.1 && s.average_suggestions_per_session == 1.1
+}

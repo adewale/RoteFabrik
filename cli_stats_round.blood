@@ -1,0 +1,7 @@
+namespace rotefabrik.statistics
+
+// Match GeistFabrik's round(value, places). Scaling before the division can
+// move a binary result onto a decimal tie and change the rounded value.
+fn rounded(value: f64, places: u64) -> f64 {
+    std.num.parse_f64(std.text.fmt_f64_fixed_ties_even(value,places)) ?? value
+}
