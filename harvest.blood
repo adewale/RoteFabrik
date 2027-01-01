@@ -1,0 +1,77 @@
+namespace rotefabrik.harvest
+
+pub fn ids() -> Vec<str> {
+    ["claim_harvester", "definition_harvester", "hypothesis_harvester", "question_harvester",
+     "quote_harvester", "sentence_variance", "todo_harvester", "uncertainty_mapper"]
+}
+
+fn row(id: str, name: str, text: str) -> rotefabrik.sdk.Suggestion {
+    rotefabrik.sdk.Suggestion { geist_id: id.clone(), text: text.clone(), notes: [name.clone()] }
+}
+
+fn harvest(id: str, name: str, items: Vec<str>, dense: bool, mut stream: rotefabrik.rng.Rng)
+    -> Vec<rotefabrik.sdk.Suggestion> {
+    if id == "question_harvester" && dense {
+        let short: Vec<str> = []
+        for q in items {
+            if std.text.char_count(join_words(q)) <= 120 { short.push(q.clone()) }
+        }
+        if short.len() >= 3 {
+            let parts: Vec<str> = []
+            for i in rotefabrik.rng.sample(mut stream,short.len(),3) { parts.push(display(short[i])) }
+            let joined = std.text.join(parts," ")
+            return [row(id,name,"[[$name]] is full of questions: $joined Which one keeps you up at night?")]
+        }
+    }
+    let n = if id == "claim_harvester" || id == "hypothesis_harvester" { 2u64 } else { 3u64 }
+    let result: Vec<rotefabrik.sdk.Suggestion> = []
+    for i in rotefabrik.rng.sample(mut stream,items.len(),n) {
+        let q = display(items[i])
+        let text = if id == "claim_harvester" {
+            "In [[$name]] you claimed: $q Is that still true - and what would change your mind?"
+        } else if id == "definition_harvester" {
+            "From [[$name]]: $q What if you explored this definition further?"
+        } else if id == "hypothesis_harvester" {
+            "[[$name]] speculates: $q What is the smallest experiment that would tell you if it holds?"
+        } else if id == "quote_harvester" {
+            "From [[$name]]: $q What if you reflected on this again?"
+        } else if id == "todo_harvester" {
+            "From [[$name]]: $q What if you tackled this now?"
+        } else {
+            "From [[$name]]: $q What if you revisited this question now?"
+        }
+        result.push(row(id,name,text))
+    }
+    result
+}
+
+/// Take the shared session stream in invocation order. No evidence or
+/// qualifying note yields no suggestions. All paths use eligible notes only.
+pub fn one(id: str, notes: Vec<rotefabrik.notes.Note>, graph: rotefabrik.resolved.Graph,
+    day: std.time.Date, mut stream: rotefabrik.rng.Rng) -> Vec<rotefabrik.sdk.Suggestion> {
+    let _ = day
+    if graph.eligible.is_empty() || !ids().contains(id) { return [] }
+    if id == "sentence_variance" { return variance(notes,graph.eligible,mut stream) }
+    if id == "uncertainty_mapper" { return uncertainty(notes,graph.eligible,mut stream) }
+    if id == "question_harvester" {
+        let candidates: Vec<u64> = []
+        for i in graph.eligible { if dense_questions(notes[i].body) { candidates.push(i) } }
+        for j in rotefabrik.rng.sample(mut stream,candidates.len(),10) {
+            let note = notes[candidates[j]]
+            let items = questions(clean(note.body))
+            if !items.is_empty() { return harvest(id,note.link_text,items,true,mut stream) }
+        }
+    }
+    let single = id == "question_harvester" || id == "todo_harvester" || id == "quote_harvester"
+    let count = if single { 1u64 } else { 10u64 }
+    for j in rotefabrik.rng.sample(mut stream,graph.eligible.len(),count) {
+        let note = notes[graph.eligible[j]]
+        let body = clean(note.body)
+        let items = if id == "question_harvester" { questions(body) }
+            else if id == "todo_harvester" { todos(body) }
+            else if id == "quote_harvester" { quotes(body) }
+            else { extract_prose(id,body) }
+        if !items.is_empty() { return harvest(id,note.link_text,items,false,mut stream) }
+    }
+    []
+}
