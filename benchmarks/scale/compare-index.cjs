@@ -229,8 +229,7 @@ function selfTest() {
   console.log('Index, label, vector and missing-session controls passed.')
 }
 
-function open(root, manager, file) {
-  const path = join(root, manager, file)
+function open(path) {
   for (const ext of ['-wal','-shm','-journal']) assert(!existsSync(path+ext), 'Supply a closed standalone database')
   const db = new DatabaseSync(path, { readOnly: true })
   db.exec('PRAGMA query_only=ON; BEGIN')
@@ -238,15 +237,19 @@ function open(root, manager, file) {
 }
 
 function compareFiles(left, right, day, graphOnly=false) {
-  const gf = open(left, '_geistfabrik', 'vault.db')
+  return compareDbPaths(join(left,'_geistfabrik','vault.db'),join(right,'_rotefabrik','rote.db'),day,graphOnly)
+}
+
+function compareDbPaths(left, right, day, graphOnly=false) {
+  const gf = open(left)
   try {
-    const rf = open(right, '_rotefabrik', 'rote.db')
+    const rf = open(right)
     try { return compare(gf,rf,day,graphOnly) }
     finally { rf.close() }
   } finally { gf.close() }
 }
 
-module.exports = {compareFiles}
+module.exports = {compareFiles,compareDbPaths}
 
 if (require.main === module) try {
   const args = process.argv.slice(2)

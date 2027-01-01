@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Postprocess complete paired blocks. Exit 1 for differences, 2 for invalid data.
 const {read,load} = require('../benchmarks/scale/rows.cjs')
-const {compareFiles}=require('../benchmarks/scale/compare-index.cjs')
+const {compareFiles,compareDbPaths}=require('../benchmarks/scale/compare-index.cjs')
 const {readFileSync}=require('node:fs')
 const {join,resolve} = require('node:path')
 const {createHash}=require('node:crypto')
@@ -18,19 +18,23 @@ function compare(dir) {
   const [sample,size,rep,first]=records[0].split(',')
   const count=Number(size)
   assert(Number.isInteger(count) && count>0)
+  assert((sample==='narrative' || sample===size) && /^[1-9][0-9]*$/.test(rep) && ['gf','rf'].includes(first))
   const order=get('gf.order')
   assert.equal(order.split('\n').length-1,count)
   assert(get('rf.order')===order,'Different initial enumeration or times')
   const after={gf:get('gf.after'),rf:get('rf.after')}
   const sorted=str=>str.trimEnd().split('\n').sort().join('\n')
   for(const a of Object.values(after)) assert(sorted(a)===sorted(order),'Source membership or times changed')
+  const paths=order.trimEnd().split('\n').map(row=>row.split('\t')[0])
+  assert.equal(new Set(paths).size,count)
   let bytes=0
   for (const engine of ['gf','rf']) {
     const lines=get('input.sha256').trimEnd().split('\n')
     assert.equal(lines.length,count)
+    const found=new Set(paths)
     for(const line of lines) {
       const [,digest,name]=line.match(/^([0-9a-f]{64})  \.\/(.+\.md)$/)
-      assert(!name.split('/').includes('..'))
+      assert(!name.split('/').includes('..') && found.delete(name),'Duplicate or unexpected input')
       const file=readFileSync(join(dir,engine,name))
       if(engine==='gf')bytes+=file.length
       assert.equal(hash(file),digest)
@@ -43,20 +47,55 @@ function compare(dir) {
     const [name,n,r,f,engine,phase,ms,rss,user,sys,status]=record.split(',')
     assert.deepEqual([name,n,r,f,status],[sample,size,rep,first,'0'])
     assert(['gf','rf'].includes(engine) && !Object.hasOwn(runs[engine],phase))
-    assert(Number(ms)>0 && Number(rss)>0 && Number(user)>=0 && Number(sys)>=0)
+    assert.equal(record.split(',').length,11)
+    assert(['init','cold','repeat','raw','full','graph'].includes(phase))
+    assert([ms,rss,user,sys].every(x=>/^\d+(?:\.\d+)?$/.test(x) && Number.isFinite(+x)))
+    assert(Number(ms)>0 && Number(rss)>0)
+    const key=engine+'-'+phase
+    assert.equal(get(key+'.ms'),ms)
+    assert.equal(get(key+'.info').trimEnd(),[rss,user,sys].join(','))
     runs[engine][phase]={ms:Number(ms),rssKiB:Number(rss)}
   }
   const phases=Object.keys(runs.gf)
-  assert(['init,cold,repeat,raw,graph','init,graph','init,cold,repeat'].includes(phases.join(',')))
+  const audited=phases.includes('full')
+  assert(['init,cold,repeat,raw,full,graph','init,cold,repeat,raw,graph','init,graph','init,cold,repeat'].includes(phases.join(',')))
+  if (audited) {
+    const init=get('gf-init.txt').split('\n')
+    for (const line of ['Synced '+count+' notes to database','   Notes found: '+count,
+        'GeistFabrik initialised successfully!','45 default geists are bundled and ready to use:']) {
+      assert.equal(init.filter(x=>x===line).length,1,'Missing or duplicated reference initialization detail')
+    }
+    const initial=get('rf-init.txt').split('\n')
+    assert.deepEqual(initial.slice(0,2),[count+' files, '+count+' notes, '+count+' eligible',
+      count+' changed, 0 removed, 0 unchanged'])
+    assert.equal(initial.length,4)
+    assert.equal(initial[3],'')
+    assert.match(initial[2],/^\d+ links, \d+ resolved edges, \d+ orphans, \d+ hubs$/)
+    for (const engine of ['gf','rf']) for(const phase of [...phases,'audit']) {
+      assert.equal(get(engine+'-'+phase+'.order'),order,'Discovery order changed before '+phase)
+    }
+  }
+  for (const phase of audited ? ['init'] : phases) {
+    assert.equal(get('rf-'+phase+'.err'),'','Unexpected RoteFabrik diagnostic')
+  }
   assert.deepEqual(Object.keys(runs.rf),phases)
   if(phases.includes('cold')) assert(after.gf===order && after.rf===order,'Changed full-session directory order')
   const engines=first==='gf'?['gf','rf']:['rf','gf']
   assert.deepEqual(records.map(x=>x.split(',')[4]),engines.flatMap(e=>phases.map(()=>e)))
   const day='2026-01-31'
-  const database=compareFiles(path('gf'),path('rf'),day,!phases.includes('cold'))
+  const database=audited
+    ? compareDbPaths(path('gf-post-timing.db'),path('rf-post-timing.db'),day)
+    : compareFiles(path('gf'),path('rf'),day,!phases.includes('cold'))
   assert(database.index.gf.notes===count && database.index.rf.notes===count)
   const output={sample,notes:count,bytes,rep:Number(rep),first,input:hash(get('input.sha256')),
     discovery:hash(order),after:{gf:hash(after.gf),rf:hash(after.rf)},database,phases:{}}
+  if (audited) {
+    assert.equal(Number.parseInt(get('rf-init.txt').split('\n')[2]),database.index.rf.links,'Initialization link count changed')
+    output.registry=require('../benchmarks/scale/registry.cjs').checkRegistry(dir)
+    assert.equal(output.registry.equal,true,'Incomplete generator coverage')
+    const afterAudit=compareFiles(path('gf'),path('rf'),day)
+    assert.deepEqual(afterAudit,database,'Diagnostic repeat changed the state comparison')
+  }
   let equal=database.equal
   for (const phase of phases) {
     const gf=runs.gf[phase], rf=runs.rf[phase]

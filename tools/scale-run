@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Run each block in its own output directory. Never use an existing vault.
 set -euo pipefail
-if [[ $# != 6 || ! $4 =~ ^[1-9][0-9]*$ || ! $5 =~ ^(gf|rf)$ || ! $6 =~ ^(all|graph|selected)$ ]]; then
-    echo 'usage: tools/scale-run /path/to/gf /path/to/rf N_OR_PINNED_NARRATIVE_NOTES REP gf|rf all|graph|selected' >&2
+if [[ $# != 6 || ! $4 =~ ^[1-9][0-9]*$ || ! $5 =~ ^(gf|rf)$ || ! $6 =~ ^(all|graph|selected|audited)$ ]]; then
+    echo 'usage: tools/scale-run /path/to/gf /path/to/rf N_OR_PINNED_NARRATIVE_NOTES REP gf|rf all|graph|selected|audited' >&2
     exit 2
 fi
 : "${RF_MODEL:?set RF_MODEL}" "${OUT:?set OUT to a new results directory}"
 export TZ=UTC LC_ALL=C.UTF-8 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4
+unset RF_AUDIT_GEISTS RF_OBSERVED_DAY
 export GEISTFABRIK_OFFLINE=1 HF_HUB_OFFLINE=1 PYTHONHASHSEED=0
 gf=$1 rf=$2 sample=$3 rep=$4 first=$5 mode=$6
 timer=${TIME_BIN:-/usr/bin/time}
@@ -14,6 +15,11 @@ test -x "$gf" && test -x "$rf" && test -x "$timer" || exit 2
 mkdir -- "$OUT"
 out=$(realpath "$OUT")
 src="$out/source"
+if [[ $mode == audited ]]; then
+    "$rf" list >"$out/rf-ids.txt" 2>"$out/rf-ids.err"
+    test ! -s "$out/rf-ids.err"
+    cmp "$(dirname "$0")/../fixtures/invocations/ids" "$out/rf-ids.txt"
+fi
 if [[ $sample =~ ^[0-9]+$ ]]; then
     "$(dirname "$0")/scale-vault" "$sample" "$src"
 else
@@ -41,6 +47,10 @@ printf 'sample,notes,rep,first,engine,phase,elapsed_ms,maxrss_kib,user_s,sys_s,s
 measure() {
     local phase=$1 file="$out/$engine-$1" status=0
     shift
+    if [[ $mode == audited ]]; then
+        manifest "$v" >"$file.order"
+        cmp "$out/$engine.order" "$file.order"
+    fi
     # CLOCK_MONOTONIC includes process launch and wait. GNU time supplies CPU and RSS.
     perl -MTime::HiRes=clock_gettime,CLOCK_MONOTONIC -e '
         my $path = shift;
@@ -52,13 +62,25 @@ measure() {
         printf $out "%.3f", $elapsed;
         exit(($status == -1 || ($status & 127)) ? 125 : ($status >> 8));
     ' "$file.ms" "$timer" -q -f '%M,%U,%S' -o "$file.info" "${!engine}" "$@" >"$file.txt" 2>"$file.err" || status=$?
-    echo "$sample,$notes,$rep,$first,$engine,$phase,$(cat "$file.ms"),$(cat "$file.info"),$status" | tee -a "$out/run.csv"
-    return "$status"
+    if (( status != 0 )); then
+        echo "$engine $phase failed with status $status" >&2
+        return "$status"
+    fi
+    local ms info
+    ms=$(cat "$file.ms")
+    info=$(cat "$file.info")
+    echo "$sample,$notes,$rep,$first,$engine,$phase,$ms,$info,$status" | tee -a "$out/run.csv"
 }
 order=(gf rf)
 if [[ $first == rf ]]; then order=(rf gf); fi
 for engine in "${order[@]}"; do
     cp -a "$src" "$v"
+    if [[ $mode == audited ]]; then
+        # An empty Obsidian directory stabilizes directory order BEFORE the
+        # first scan on large, flat vaults. Neither engine has prior state.
+        mkdir "$v/.obsidian"
+        if [[ $engine == rf ]]; then export RF_AUDIT_GEISTS=1; else unset RF_AUDIT_GEISTS; fi
+    fi
     manifest "$v" > "$out/$engine.order"
     if [[ $engine != "$first" ]]; then cmp "$out/gf.order" "$out/rf.order"; fi
     measure init init "$v"
@@ -66,10 +88,26 @@ for engine in "${order[@]}"; do
     if [[ $mode != graph ]]; then
         measure cold "${args[@]}"
         measure repeat "${args[@]}"
-        if [[ $mode == all ]]; then measure raw "${args[@]}" --no-filter; fi
+        if [[ $mode == all || $mode == audited ]]; then measure raw "${args[@]}" --no-filter; fi
+        if [[ $mode == audited ]]; then measure full "${args[@]}" --full; fi
     fi
     if [[ $mode != selected ]]; then measure graph "${args[@]}" --geist link_density_analyser --no-filter; fi
-    diff -r -x _geistfabrik -x _rotefabrik -x 'geist journal' "$src" "$v"
+    if [[ $mode == audited ]]; then
+        # Keep the timed database separate from the diagnostic invocation.
+        db="$v/_geistfabrik/vault.db"
+        if [[ $engine == rf ]]; then db="$v/_rotefabrik/rote.db"; fi
+        [[ -f $db && ! -e $db-wal && ! -e $db-shm && ! -e $db-journal ]]
+        cp -- "$db" "$out/$engine-post-timing.db"
+        manifest "$v" >"$out/$engine-audit.order"
+        cmp "$out/$engine.order" "$out/$engine-audit.order"
+        "${!engine}" "${args[@]}" --full --explain >"$out/$engine-audit.txt" 2>"$out/$engine-audit.err"
+        [[ -d "$v/.obsidian" && ! -L "$v/.obsidian" ]]
+        contents=$(find "$v/.obsidian" -mindepth 1 -print -quit)
+        [[ -z $contents ]]
+        diff -r -x _geistfabrik -x _rotefabrik -x 'geist journal' -x .obsidian "$src" "$v"
+    else
+        diff -r -x _geistfabrik -x _rotefabrik -x 'geist journal' "$src" "$v"
+    fi
     test -z "$(find "$v/geist journal" -type f -print -quit 2>/dev/null || true)"
     manifest "$v" > "$out/$engine.after"
     # Large directories may rebalance when the managed directory is added.

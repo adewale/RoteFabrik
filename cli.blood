@@ -82,7 +82,7 @@ fn generate(opts: Options, directory: str, snapshot: rotefabrik.sync.Snapshot,
     graph: rotefabrik.resolved.Graph, day: std.time.Date, index: rotefabrik.semantic.Index,
     vectors: Vec<Vec<f32>>, model: str, docs: Vec<rotefabrik.lexical.Document>, excluded: Vec<str>,
     cfg: rotefabrik.config.Config, history_keys: Vec<str>, mut evidence: Map<str,str>)
-    -> Vec<rotefabrik.sdk.Suggestion> needs { std.tasks.Tasks, std.os.Libc, std.sys.Process, std.sys.Clock, std.sys.Fs, std.sys.Stdio }
+    -> Vec<rotefabrik.sdk.Suggestion> needs { std.tasks.Tasks, std.os.Libc, std.sys.Process, std.sys.Clock, std.sys.Fs, std.sys.Stdio, std.sys.Env }
     fails { std.sys.IoError, Invalid, std.json.Bad, bsqlite.Error, rotefabrik.semantic.InvalidVector, rotefabrik.history_import.Error, rotefabrik.config.Error, rotefabrik.burst.Error, std.DivByZero, rotefabrik.lexical.Error, rotefabrik.clusters.Invalid, rotefabrik.tracery.Error, std.Malformed, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding } {
     let ns = snapshot.notes
     let binary = std.sys.Process.self_path()?
@@ -97,6 +97,7 @@ fn generate(opts: Options, directory: str, snapshot: rotefabrik.sync.Snapshot,
     let prior = rotefabrik.temporal.load(directory,ns,graph,day)?
     let pools = rotefabrik.extensions.external_pools(directory, opts.metadata, opts.query, attempt, ns, graph, cfg.timeout_ns, cfg.max_failures)?
     let total = 0u64
+    let audit = std.sys.Env.var_non_empty("RF_AUDIT_GEISTS") == .Some("1")
     for id in opts.ids {
         let rows = if id == rotefabrik.density.ID {
             if opts.ids.len() == 1 { density(directory,bin,opts.plugin,attempt,ns,graph,seed,cfg)? }
@@ -170,6 +171,8 @@ fn generate(opts: Options, directory: str, snapshot: rotefabrik.sync.Snapshot,
         }
         total += rows.len()
         if total > 1000 { fail Invalid.Reply }
+        // Record validated completions, including deliberate abstentions.
+        if audit { std.sys.Stdio.eprintln("RF_GEIST $id ${rows.len()}") }
         groups.insert(id.clone(),move rows)
     }
     let all: Vec<rotefabrik.sdk.Suggestion> = []
