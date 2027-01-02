@@ -113,10 +113,12 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-312 | done | coordinator | RF-311 | Qualify macOS ARM with the full semantic, peer and recovery cases, including APFS case, Unicode, enumeration and symlink behaviour. |
 | RF-313 | done | coordinator | RF-305 | Name the real path when a vault is refused for going through a symlink, and make the README setup work on a clean Mac. |
 | RF-314 | done | coordinator | RF-311 | Check that a vault gives the same results in any listing order, without requiring the order one filesystem produced. |
-| RF-315 | blocked | coordinator | RF-312 | Keep saved sessions and templates out of the notes when a case-insensitive filesystem holds their folder under different capitals. Match the outcome of [GeistFabrik issue 102](https://github.com/adewale/geist_fabrik/issues/102). |
+| RF-315 | active | folders | RF-312 | Keep saved sessions and templates out of the notes when a case-insensitive filesystem holds their folder under different capitals. Match the outcome of [GeistFabrik issue 102](https://github.com/adewale/geist_fabrik/issues/102). |
 | RF-316 | done | coordinator | RF-312,RF-314 | Build a macOS ARM archive and pass the candidate checks on the extracted files, including a clean virtual machine on the oldest supported macOS. |
 | RF-317 | done | coordinator | RF-307,RF-312 | Capture the Mara v15 database on a Mac with the published helper. |
-| RF-318 | blocked | coordinator | RF-316 | Build and check a Linux archive from a released commit. Needs an x86-64 machine with AVX-512. |
+| RF-318 | active | coordinator | RF-316 | Build and check a Linux archive from a released commit. Needs an x86-64 machine with AVX-512. |
+| RF-319 | active | metal | RF-316 | Opt in to Apple GPU projection with a portable CPU fallback and numerical checks. |
+| RF-320 | active | macbench | RF-316 | Extend native Mac paired measurements to 4,096 and 10,000 notes with correctness checks. |
 
 ## Release evidence
 
