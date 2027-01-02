@@ -157,9 +157,9 @@
     "primarySuggestionArraysCompared": 18,
     "primarySuggestionsCompared": 243,
     "rawCountsPerEnvironment": {
-      "mara-01": 21,
-      "density": 20,
-      "kepano": 25
+      "mara-01": 25,
+      "density": 21,
+      "kepano": 20
     },
     "defaultCountsPerEnvironment": {
       "mara-01": 5,

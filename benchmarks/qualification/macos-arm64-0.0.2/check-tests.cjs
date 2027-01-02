@@ -30,6 +30,7 @@ function controls() {
         ['wrong corpus executable',()=>json('corpora/smoke/summary.json',data=>{data.binary='0'.repeat(64)})],
         ['wrong live command count',()=>json('commands.json',data=>{data.commandPairs--})],
         ['wrong scale output count',()=>json('scale/4096.json',data=>{data.matched.cold++})],
+        ['transposed raw-profile count labels',()=>json('clean-macos.json',data=>{data.comparisons.rawCountsPerEnvironment={'mara-01':21,density:20,kepano:25}})],
         ['host OS substituted for minimum guest OS',()=>json('clean-macos.json',data=>{data.environments[1].os='macOS 27.0.1'})],
         ['string instead of actual vector-parity verdict',()=>json('clean-macos.json',data=>{data.readonlyVectorFollowUp.allOrderedSemanticBytesEqualCpuGpuEachVM='false'})],
         ['invented unavailable-device coverage',()=>json('clean-macos.json',data=>{data.gpu.unavailableOrNilDeviceCaseExercised=true})],
