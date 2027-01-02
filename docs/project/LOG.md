@@ -565,3 +565,5 @@ RoteFabrik integration a1c7ad0 passed `tools/check` with 193 VM tests, 255 nativ
 The review also noted two separate cases outside RF-315. The scanner still recognizes managed directories by exact spelling. The alias helpers stop at a wildcard character even in a literal prefix. Neither case is covered by the journal and template tests.
 
 RF-318 in review at 637d47fca523bce2da3676515c430be0c744471e. The archive built from 377d849 passed all 1,180 corpus comparisons, 29 live pairs and 451 positions across the five scale replays. An earlier candidate’s result failed the new verification, as did missing files. The complete report and the README examples passed. Tag-level qualification and independent review precede publication.
+
+RF-318 updated candidate 9ef56839a29734ba5a232050fd0df46936609b28 now describes the verified package independently of download availability. The upload endpoint rejected both the CLI and API requests. Tag qualification, import, lexical, sync, frozen lint and the integrated checks have all passed.
