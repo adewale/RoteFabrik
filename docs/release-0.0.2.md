@@ -1,6 +1,6 @@
 # RoteFabrik 0.0.2 release checklist
 
-**Preparation only: no 0.0.2 archive has been built, qualified, tagged or published by this task.** Every gate below is pending for the final archive. The coordinator fills the identities and receipt locations after building and independently checking the immutable candidate. Do not replace the [0.0.1 release records](release-0.0.1.md), tag or assets.
+This file at the frozen build source is a **pre-build checklist snapshot**, not a qualification claim. Archive identities and checked gates are recorded after construction on the main branch; see the [current qualification and publication record](https://github.com/adewale/RoteFabrik/blob/main/docs/release-0.0.2.md). This avoids making an archive contain its own digest or source commit. The packaged installation guide states requirements and links to that current record. Do not replace the [0.0.1 release records](release-0.0.1.md), tag or assets.
 
 ## Scope and identity
 
