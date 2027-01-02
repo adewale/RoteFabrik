@@ -50,12 +50,13 @@ The outputs matched in order except for `cluster_mirror`. GeistFabrik [clusters 
 
 ## Measure the two missing sizes on a Mac
 
-The 4,096- and 10,000-note replays above checked output only. **Neither size has a Mac timing yet.** Run the following from a clean RoteFabrik checkout on a quiet Apple silicon Mac. Use native Node 24, Git LFS, uv and GNU time (`brew install gnu-time`). Allow several GB of scratch space. Download and [verify the 0.0.1 archive](../../../docs/distribution-macos.md) first.
+The 4,096- and 10,000-note replays above checked output only. **Neither size has a Mac timing yet.** Run the following from a clean RoteFabrik checkout on a quiet Apple silicon Mac. Use native Node 24, Git LFS, uv, GNU coreutils and GNU time (`brew install coreutils gnu-time`). Allow several GB of scratch space. Download and [verify the 0.0.1 archive](../../../docs/distribution-macos.md) first.
 
 Set up an isolated reference installation. Keep the reference commit and its frozen lockfile fixed, including PyTorch and scikit-learn. The runner checks `uv sync --check --frozen --offline` before collection and after each pair, and uses the two [pinned MiniLM files](../../../docs/weights.md) in that checkout for both programs.
 
 ```sh
-work=$(mktemp -d)
+export PATH="$(brew --prefix coreutils)/libexec/gnubin:$PATH"
+work=$(realpath "$(mktemp -d)")
 gf="$work/geist_fabrik"
 git clone https://github.com/adewale/geist_fabrik.git "$gf"
 git -C "$gf" checkout --detach 5466be6e710a17036e8c592317b383c2b4fb9643
@@ -74,6 +75,7 @@ For a candidate with Metal support, compare the **same build** with GPU work dis
 
 ```sh
 export RF_MODEL="$gf/models/all-MiniLM-L6-v2"
+tools/check-metal build/rf
 shasum -a 256 build/rf > "$work/candidate.sha256"
 node "$bench/run.cjs" "$gf" build/rf "$work/cpu" missing cpu
 node "$bench/run.cjs" --check "$work/cpu"
