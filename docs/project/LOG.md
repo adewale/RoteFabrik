@@ -463,3 +463,9 @@ RF-308 claimed by coordinator on `rf/308-symlink-message`, stacked on `rf/306-ma
 RF-306 and RF-308 entered review together at b9d9fe5 on `rf/308-symlink-message`. tools/qualify exited 0 on macOS ARM and on Debian 13 ARM in a virtual machine, with 250 native tests and no skips. On macOS the six corpus profiles, five scale replays, the feature pair and the burst pair also passed.
 
 RF-306 and RF-308 rejected at b9d9fe5. The portability notes missed scripts outside tools/check, and temporal-snapshot refused a symlinked vault without naming the real path. The repair at 51761fb covers every command and ports seven more scripts. The rest are listed with what they need. Both tasks stay in review for a check of the repair.
+
+RF-306 and RF-308 accepted at 51761fb and integrated at 23141be. tools/check passed on the merged tree with 190 VM tests, 249 native tests and one skip, because that run had no Mara v15 database. Both qualify runs on the candidate had it and skipped nothing.
+
+RF-309 entered review at a5cb2cb on `rf/309-listing-order`. The owner asked for tests of behaviour instead of implementation details. tools/check-scale-replay had required the listing order of one Linux filesystem. It now checks names, contents, timestamps and every ordered row. It passed in the ARM container at all five sizes and on tmpfs at 128 notes. It still rejects a wrong timestamp, a missing note, a changed note and a changed row. A build without path sorting fails tools/check-compat and tools/check-notes. It passes tools/check-nested, so that script is not evidence for this.
+
+RF-307 entered review on the evidence in [the ARM results](../portability.md#native-arm-on-macos-and-linux). The same review covers whether RF-266 can close.
