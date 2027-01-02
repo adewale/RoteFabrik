@@ -108,7 +108,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-307 | done | coordinator | RF-306 | Qualify macOS ARM with the full semantic, peer and recovery cases, including APFS case, Unicode, enumeration and symlink behaviour. |
 | RF-308 | done | coordinator | RF-305 | Name the real path when a vault is refused for going through a symlink, and make the README setup work on a clean Mac. |
 | RF-309 | done | coordinator | RF-306 | Check that a vault gives the same results in any listing order, without requiring the order one filesystem produced. |
-| RF-310 | todo | - | RF-307 | Keep saved sessions and templates out of the notes when a case-insensitive filesystem holds their folder under different capitals. Decide first whether to differ from GeistFabrik here. |
+| RF-310 | blocked | coordinator | RF-307 | Keep saved sessions and templates out of the notes when a case-insensitive filesystem holds their folder under different capitals. Match the outcome of [GeistFabrik issue 102](https://github.com/adewale/geist_fabrik/issues/102). |
 
 ## Release evidence
 
@@ -122,6 +122,6 @@ The [feature review](../../benchmarks/qualification/features/README.md) covers t
 
 The [10,000-note full-registry runs](../../benchmarks/qualification/large/README.md) and [six upstream replays](../../benchmarks/qualification/minilm-v3/README.md) passed at dbde446 on Linux x86-64 with Blood 0.0.29 and Clang 19. All three pairs matched all measured outputs and saved assignments. The [earlier 4,096 and 5,001 runs](../../benchmarks/qualification/guarded/README.md) used 5344ba5. See the [failed 10,000-note run](../../benchmarks/qualification/large-v2/README.md), [test commands](../testing.md) and [task log](LOG.md) for the differences between checks.
 
-RF-270 remains blocked on the owner, who decides which platforms the release covers and approves the exact archive. Its prerequisites are done. [Native ARM results](../portability.md#native-arm-on-macos-and-linux) cover macOS and glibc Linux, and list the targets that are untested. Third-party executables can be assessed against the three defined contracts individually.
+RF-270 remains blocked. The owner decided on 2 January 2027 not to release 0.0.1 until Mac support is verified, so a Linux-only preview is off the table. The source qualifies on macOS ARM, but no macOS archive has been built or checked. The owner still approves the exact archives. [Native ARM results](../portability.md#native-arm-on-macos-and-linux) cover macOS and glibc Linux, and list the targets that are untested. Third-party executables can be assessed against the three defined contracts individually.
 
 The [earlier scale study](../scale.md) and [audit](../../benchmarks/scale/audit.md) retain the original failures for comparison. File new compatibility issues as separate rows with a reproducer and explicit dependencies.

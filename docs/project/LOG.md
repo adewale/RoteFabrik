@@ -473,3 +473,5 @@ RF-307 entered review on the evidence in [the ARM results](../portability.md#nat
 RF-309 accepted at a5cb2cb and integrated at 11f1ae6. The reviewer damaged saved replays in twelve ways and every one that matters was rejected. RF-307 is done. Its review found that APFS can hold the journal folder under different capitals, which lets saved sessions back in as notes. GeistFabrik does the same. It is recorded in the portability notes and tracked as RF-310.
 
 RF-266 is done. macOS ARM and glibc Linux ARM passed the semantic, peer and recovery cases, and the untested targets are now listed. The coordinator took one additional operating system as enough, because Windows support in the pinned toolchain is experimental. RF-270 waits for the owner to choose the release scope and approve an archive.
+
+Owner decisions on 2 January 2027. 0.0.1 will not be released until Mac support is verified. The journal folder problem goes to GeistFabrik first, filed as [issue 102](https://github.com/adewale/geist_fabrik/issues/102) after reproducing it at 5466be6. RF-310 is blocked until that is settled.

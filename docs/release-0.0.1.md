@@ -1,10 +1,10 @@
 # RoteFabrik 0.0.1 release checklist
 
-**Linux candidate, unpublished.** [Source 8ea8f85](https://github.com/adewale/RoteFabrik/tree/8ea8f8593222dad0a2ef4364834bda303e5d02a7) reports `RoteFabrik 0.0.1`. The [qualification report](../benchmarks/qualification/matrix-0bc1fe3/README.md) identifies the tested archive, toolchain, six corpus replays, live checks and timings.
+**Linux candidate, unpublished. The release waits for verified Mac support.** [Source 8ea8f85](https://github.com/adewale/RoteFabrik/tree/8ea8f8593222dad0a2ef4364834bda303e5d02a7) reports `RoteFabrik 0.0.1`. The [qualification report](../benchmarks/qualification/matrix-0bc1fe3/README.md) identifies the tested archive, toolchain, six corpus replays, live checks and timings.
 
 Use the [licensed archive checksum](../benchmarks/qualification/matrix-0bc1fe3/licensed/RoteFabrik-0.0.1-linux-x86_64-v3.tar.gz.sha256) for `RoteFabrik-0.0.1-linux-x86_64-v3.tar.gz`. The SHA-256 is `c401071981c8aced90ed9496a218a635756ad513f9312789d617c19311915f3c`. The earlier timing archive has the same filename and a different digest.
 
-**Decision remaining.** The Linux candidate passed the recorded checks and [distribution review](#distribution-review). Approve the Linux-only preview and this exact archive to proceed. A broader release still needs native ARM and additional operating system runs. Replacing or extracting [dependencies](dependencies.md) is future work.
+**Decision remaining.** The Linux candidate passed the recorded checks and [distribution review](#distribution-review). The owner decided on 2 January 2027 not to publish until Mac support is verified. This archive also predates the later macOS and symlink fixes. Replacing or extracting [dependencies](dependencies.md) is future work.
 
 ## Release notes for review
 
@@ -81,6 +81,6 @@ node tools/check-feature-controls.cjs "$out/pair" >"$out/controls.json"
 ## Before publication
 
 - [x] Verify [distribution contents and notices](#distribution-review) against the licensed archive.
-- [ ] Approve a Linux-only preview or finish [RF-266 and RF-270](project/ROADMAP.md). Later source passed [qualification on macOS and Linux ARM](portability.md#native-arm-on-macos-and-linux). No ARM archive exists.
+- [ ] Verify Mac support and finish [RF-270](project/ROADMAP.md). A Linux-only preview was ruled out. Later source passed [qualification on macOS and Linux ARM](portability.md#native-arm-on-macos-and-linux). No ARM archive exists.
 - [ ] Approve the exact archive and release notes. Keep the tested source revision distinct from later documentation commits. Rebuild and recheck the package if it changes.
 - [ ] Once approved, tag `8ea8f85` as `v0.0.1` for this archive. Attach the archive and checksums, download them again, verify the hashes and smoke test before linking the release.
