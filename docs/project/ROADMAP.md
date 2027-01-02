@@ -123,7 +123,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-322 | done | coordinator | RF-315 | Verify journal and template folder exclusions on native case-insensitive and case-sensitive APFS, with a failing pre-fix control. |
 | RF-323 | todo | - | RF-319,RF-320,RF-321,RF-322,RF-325 | Prepare 0.0.2 from the integrated changes, qualify extracted archives and independently review release evidence. |
 | RF-324 | todo | - | RF-323 | Tag and publish 0.0.2, download and verify its assets, and record the supported platform scope. |
-| RF-325 | active | metal-lint | RF-319 | Remove conditional-assert warnings from native Metal tests without silent platform passes, preserve real GPU assertions and pass frozen lint. |
+| RF-325 | review | metal-lint | RF-319 | Remove conditional-assert warnings from native Metal tests without silent platform passes, preserve real GPU assertions and pass frozen lint. |
 
 ## Release evidence
 
