@@ -41,7 +41,7 @@ v="$out/vault"
 manifest() {
     (cd "$1"; find . -name '*.md' -type f -exec node "$tools/note-times.cjs" {} +)
 }
-notes=$(manifest "$src" | wc -l)
+notes=$(manifest "$src" | wc -l | tr -d " ")
 (cd "$src"; find . -type f -print0 | sort -z | xargs -0 sha256sum) >"$out/input.sha256"
 if [[ $sample == narrative ]]; then
     echo "b10ea189d8f23c325507f8fac7f53d2b6c357933cf1de9a930fb70bdf2f87dbe  $out/input.sha256" | sha256sum -c --quiet -
