@@ -6,6 +6,23 @@ const table = require('./table.cjs')
 const read = name=>readFileSync(join(__dirname,name),'utf8')
 const samples = read('samples.csv'), conditions = read('conditions.csv')
 assert(read('README.md').includes(table()))
+// Keep the earlier archive receipt distinct from the asset published at v0.0.1.
+const historicalArchive=read('RoteFabrik-0.0.1-macos-arm64.tar.gz.sha256').split(' ')[0]
+const publishedArchive=read('published-0.0.1-macos-arm64.tar.gz.sha256').split(' ')[0]
+assert.notEqual(historicalArchive,publishedArchive)
+for(const digest of [historicalArchive,publishedArchive]) {
+    assert.match(digest,/^[a-f0-9]{64}$/)
+    assert(read('README.md').includes('`'+digest+'`'),'Missing named archive identity')
+}
+assert(read('BUILD.txt').includes('source 4a9c3f72d4a28b63ba8246ecf092f646590c4019\n'))
+assert(read('published-0.0.1.BUILD.txt').includes('source 377d849a5526834d5f937c8e880539b748486fff\n'))
+const manifest=name=>new Map(read(name).trimEnd().split('\n').map(line=>line.split('  ').reverse()))
+const historicalFiles=manifest('SHA256SUMS'), publishedFiles=manifest('published-0.0.1.SHA256SUMS')
+assert.deepEqual([...publishedFiles.keys()],[...historicalFiles.keys()])
+assert.deepEqual([...publishedFiles].filter(([file,digest])=>historicalFiles.get(file)!==digest).map(([file])=>file),
+    ['./BUILD.txt','./README.md'])
+const {sha}=require('./check.cjs')
+assert.equal(sha(read('published-0.0.1.BUILD.txt')),publishedFiles.get('./BUILD.txt'))
 assert.throws(()=>table(samples.replace('128,128,2,rf,rf,cold','128,128,1,gf,rf,cold'),conditions),
     /pair|expected|order/i, 'Duplicate repetition passed as an independent measurement')
 const {trace,device,checkLive}=require('./check.cjs')

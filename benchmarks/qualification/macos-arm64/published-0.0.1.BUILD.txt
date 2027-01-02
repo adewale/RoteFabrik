@@ -1,0 +1,5 @@
+RoteFabrik 0.0.1
+source 377d849a5526834d5f937c8e880539b748486fff
+blood 0.0.30 (#76630ce8, store vintage #0a10e4f8)
+Apple clang version 21.0.0 (clang-2100.5.3.3)
+macOS 15.0 or newer on Apple silicon, ad hoc signature
