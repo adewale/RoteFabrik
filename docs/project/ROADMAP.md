@@ -128,7 +128,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-327 | done | receipt-repair | RF-323 | Correct mislabeled clean-Mac raw-count receipt fields using frozen independent fixtures; preserve archive and runtime evidence, and add corruption sensitivity. |
 
 | RF-328 | done | coordinator | RF-324 | Remove fully integrated task branches and redundant clean worktrees after preserving ignored evidence; keep releases, tags, qualified archives and raw reports. |
-| RF-329 | review | metrics | RF-328 | Reconcile published benchmark metrics with retained samples, clarify historical Linux versus Mac candidate scope and add source-derived summary guards without new timing collection. |
+| RF-329 | done | metrics | RF-328 | Reconcile published benchmark metrics with retained samples, clarify historical Linux versus Mac candidate scope and add source-derived summary guards without new timing collection. |
 
 ## Release evidence
 
