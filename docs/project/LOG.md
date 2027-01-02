@@ -549,3 +549,7 @@ RF-320 returned to macbench. Review of 3b167a2 found three corrupted GeistFabrik
 RF-319 in review at 32ff64a6cc401eeca85c7ea3c77169b4119af964. The Linux test caught the previously ignored switch. Three layout and batching tests passed. The Darwin ARM build emitted LLVM IR. No on-device measurements or GPU execution have been reported.
 
 RF-320 back in review at c2a78a7c753de6e5528b2908ebbcc64e5a886eb8. Reproduced seven previously accepted corruptions on an adapted local pair. All were rejected after the fix, while the unchanged control still passed.
+
+RF-315 in review at 382ae7a925d054f8f302b59d2f93adb9e2b2ef7a alongside GeistFabrik 9e042ad0ed07e45ef896f5fff45c7285479cd1ce. Directory identity simulations reproduced the issue before both fixes. Separate case-sensitive directories stayed distinct on Linux.
+
+RF-319 and RF-320 passed independent review at 32ff64a and c2a78a7 and were integrated at 29847a7. The Mac checker rejected Linux and the corrupted results. Metal host code assembled for ARM64 Darwin. Native validation remains outstanding.
