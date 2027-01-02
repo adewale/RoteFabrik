@@ -64,7 +64,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-263 | done | coordinator | RF-250 | Resolve graph-only history semantics without silently requiring a model. Compare the next temporal session after a fresh density preview. |
 | RF-264 | done | speed | RF-250 | Profile model loading, batching and pair searches. Demonstrate lower first and repeat median latency with equal outputs at 4,096 notes on a controlled host. |
 | RF-265 | done | coordinator | RF-251 | Make the metadata size refusal actionable. Retain the 4 MiB limit tests and specify capability and admission checks for additional external roles. |
-| RF-266 | blocked | coordinator | RF-251 | Exercise native ARM and additional operating systems with full semantic, peer and recovery cases. Record unsupported targets and exact toolchains. RF-306 and RF-307 cover macOS on ARM. |
+| RF-266 | done | coordinator | RF-251 | Exercise native ARM and additional operating systems with full semantic, peer and recovery cases. Record unsupported targets and exact toolchains. RF-306 and RF-307 cover macOS on ARM. |
 | RF-268 | done | coordinator | RF-250 | Guard failed queries and saved days, isolate generator failures, validate settings and close adversarial regressions. |
 | RF-274 | done | coordinator | RF-268 | Reopen the 10,000-file lexical store after init and verify word_burst twice on a closed, reloaded index. |
 | RF-269 | done | coordinator | RF-250,RF-274 | Verify the original 10,000-file corpus, temporal matrix and full Mara histories with independent state and output checks. |
@@ -105,9 +105,10 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-304 | done | coordinator | RF-303 | Turn dependency, upgrade and release evidence into reusable guidance for agent-assisted ports. |
 | RF-305 | done | coordinator | RF-304 | Recover the omitted parallel encoder check and verify that all integration branches are included. |
 | RF-306 | done | coordinator | RF-305 | Build natively on macOS ARM with the pinned toolchain, make the basic checks portable and record every remaining failure. |
-| RF-307 | review | coordinator | RF-306 | Qualify macOS ARM with the full semantic, peer and recovery cases, including APFS case, Unicode, enumeration and symlink behaviour. |
+| RF-307 | done | coordinator | RF-306 | Qualify macOS ARM with the full semantic, peer and recovery cases, including APFS case, Unicode, enumeration and symlink behaviour. |
 | RF-308 | done | coordinator | RF-305 | Name the real path when a vault is refused for going through a symlink, and make the README setup work on a clean Mac. |
-| RF-309 | review | coordinator | RF-306 | Check that a vault gives the same results in any listing order, without requiring the order one filesystem produced. |
+| RF-309 | done | coordinator | RF-306 | Check that a vault gives the same results in any listing order, without requiring the order one filesystem produced. |
+| RF-310 | todo | - | RF-307 | Keep saved sessions and templates out of the notes when a case-insensitive filesystem holds their folder under different capitals. Decide first whether to differ from GeistFabrik here. |
 
 ## Release evidence
 
@@ -121,6 +122,6 @@ The [feature review](../../benchmarks/qualification/features/README.md) covers t
 
 The [10,000-note full-registry runs](../../benchmarks/qualification/large/README.md) and [six upstream replays](../../benchmarks/qualification/minilm-v3/README.md) passed at dbde446 on Linux x86-64 with Blood 0.0.29 and Clang 19. All three pairs matched all measured outputs and saved assignments. The [earlier 4,096 and 5,001 runs](../../benchmarks/qualification/guarded/README.md) used 5344ba5. See the [failed 10,000-note run](../../benchmarks/qualification/large-v2/README.md), [test commands](../testing.md) and [task log](LOG.md) for the differences between checks.
 
-RF-266 and therefore RF-270 remain blocked. The available environment runs Linux on x86-64. The [additional ABI checks](../portability.md) used native x86-64 musl and emulated AArch64 on the same kernel. Native ARM, additional operating systems and recovery on those targets need their own machines. Third-party executables can be assessed against the three defined contracts individually.
+RF-270 remains blocked on the owner, who decides which platforms the release covers and approves the exact archive. Its prerequisites are done. [Native ARM results](../portability.md#native-arm-on-macos-and-linux) cover macOS and glibc Linux, and list the targets that are untested. Third-party executables can be assessed against the three defined contracts individually.
 
 The [earlier scale study](../scale.md) and [audit](../../benchmarks/scale/audit.md) retain the original failures for comparison. File new compatibility issues as separate rows with a reproducer and explicit dependencies.

@@ -18,7 +18,20 @@ No timing comparison was made on either system.
 
 - **Symlinked vault paths.** RoteFabrik refuses a vault reached through a symlink, including a symlinked parent, and prints the real path to use. This applies on every system. The default macOS temporary directory is below `/var`, a symlink to `/private/var`. Use `realpath "$(mktemp -d)"` for a scratch vault. Apple's `mktemp -d` ignores `TMPDIR`.
 - **Names that differ only in case or Unicode form.** A link resolves only if its characters match the file name exactly. `[[alpha]]` does not find `Alpha.md`, and a composed `é` does not find a decomposed one. GeistFabrik 5466be6 gave the same graph on the same files. A case-only rename is picked up on the next refresh.
+- **A journal folder with different capitals.** If a vault already has `Geist Journal`, APFS treats it as the `geist journal` folder RoteFabrik writes to. The exclusion matches the exact name, so saved sessions are then read as notes and can appear in suggestions. GeistFabrik 5466be6 does the same. The `Templates/` exclusion also matches the exact name. RF-310 in the [roadmap](project/ROADMAP.md) tracks this. Until then, name the folder `geist journal`.
 - **Checksums.** Apple's `sha256sum --check` accepts an empty list. An emptied `SHA256SUMS` would pass on macOS and fail on Linux.
+
+### Targets not fully tested
+
+| Target | Status |
+| --- | --- |
+| Windows | Not built or run. Blood 0.0.30 calls its Windows support experimental. |
+| macOS on Intel | Not built or run. Blood can only cross-compile for it. |
+| Linux x86-64 with musl | Platform and small semantic checks only |
+| Linux ARM with musl | Not built or run |
+| Linux ARM with glibc | Qualified in a virtual machine on Apple hardware. The corpus profiles and live GeistFabrik comparisons were not run. |
+
+The recovery checks stop processes at chosen points. They do not simulate power loss on any system.
 
 ### GeistFabrik on a Mac is not the recorded reference
 

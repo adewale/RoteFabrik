@@ -10,8 +10,9 @@ export TZ=UTC LC_ALL=C.UTF-8
 scratch=$(realpath "$(mktemp -d)")
 trap 'rm -rf "$scratch"' EXIT
 
-# The complete path is the sort key. Basenames, directory traversal,
-# and the two different file creation orders all give different answers.
+# The prompt cites notes by complete path, not by title. Creating the files in
+# the opposite order must not change it. This geist sorts its own citations, so
+# tools/check-compat is the check that note order is stable everywhere else.
 links='[[Zulu]], [[AChild]], [[AGrand]], [[Alpha]], [[BChild]], [[BGrand]]'
 cat > "$scratch/expected" <<END
 ## creation_burst

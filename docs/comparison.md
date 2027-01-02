@@ -64,7 +64,7 @@ The inputs are small, redistributable samples. An empty result from an individua
 
 ### Two differences found and fixed
 
-- Same-day creation prompts followed the sorted listing returned by the high-level Blood filesystem. GeistFabrik uses directory discovery order. The CLI now reads the native order through Blood's directory cursor. The test records that order as an input and fails when it cannot reproduce the listing. A separate shared tmpfs vault produced the same alternate order in both programs.
+- Same-day creation prompts followed the sorted listing returned by the high-level Blood filesystem. Older GeistFabrik releases used directory discovery order, and RoteFabrik matched it for a time. Both now sort by full note path, so the order in which a filesystem lists notes does not change the result.
 - Two equal linkage distances caused an extra cluster on Mara. Matching the short-array comparator order removed the extra prompt and restored the shared random stream for later prompts. All 19 eligible Mara notes are noise in the clustering regression. The positive 12-note fixture still produces two clusters, 24 matching label terms across two methods and 12 matching representatives.
 
 ## Behaviour outside the comparison

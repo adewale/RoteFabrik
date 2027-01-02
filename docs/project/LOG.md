@@ -469,3 +469,7 @@ RF-306 and RF-308 accepted at 51761fb and integrated at 23141be. tools/check pas
 RF-309 entered review at a5cb2cb on `rf/309-listing-order`. The owner asked for tests of behaviour instead of implementation details. tools/check-scale-replay had required the listing order of one Linux filesystem. It now checks names, contents, timestamps and every ordered row. It passed in the ARM container at all five sizes and on tmpfs at 128 notes. It still rejects a wrong timestamp, a missing note, a changed note and a changed row. A build without path sorting fails tools/check-compat and tools/check-notes. It passes tools/check-nested, so that script is not evidence for this.
 
 RF-307 entered review on the evidence in [the ARM results](../portability.md#native-arm-on-macos-and-linux). The same review covers whether RF-266 can close.
+
+RF-309 accepted at a5cb2cb and integrated at 11f1ae6. The reviewer damaged saved replays in twelve ways and every one that matters was rejected. RF-307 is done. Its review found that APFS can hold the journal folder under different capitals, which lets saved sessions back in as notes. GeistFabrik does the same. It is recorded in the portability notes and tracked as RF-310.
+
+RF-266 is done. macOS ARM and glibc Linux ARM passed the semantic, peer and recovery cases, and the untested targets are now listed. The coordinator took one additional operating system as enough, because Windows support in the pinned toolchain is experimental. RF-270 waits for the owner to choose the release scope and approve an archive.

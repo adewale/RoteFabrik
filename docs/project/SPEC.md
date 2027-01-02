@@ -32,7 +32,7 @@ See [the command comparison](../compatibility.md) for the supported options and 
 
 1. Use the first existing [settings](../config.md) file from `_rotefabrik/config.yaml` or `_geistfabrik/config.yaml`, in that order. An empty file selects defaults. Files are never merged. Reject invalid settings before synchronizing the vault.
 2. [Synchronize](../sync.md) physical Markdown files and virtual dated entries. Fingerprints account for source and parser settings. Preserve ordered wikilinks, backlinks and tags. Exclude templates, journal entries, configured prefixes and backing sources of virtual entries from eligible candidates. Exclusions do not remove sensitive text from managed storage.
-3. Pin the date with `--date YYYY-MM-DD` for replay. Match note bytes, paths, file times, directory discovery order, clock inputs, settings, model and prior history. The same seed alone cannot reproduce a session if those inputs differ.
+3. Pin the date with `--date YYYY-MM-DD` for replay. Match note bytes, paths, file times, clock inputs, settings, model and prior history. Results do not depend on the order in which a filesystem lists the notes. The same seed alone cannot reproduce a session if those inputs differ.
 4. Run the selected geists in request order against a shared random stream seeded from the date as `YYYYMMDD`. Group output in configured or registry order, retaining the last group for a repeated ID. Use a separately date-seeded stream for final sampling.
 
 ### Default filters
