@@ -83,6 +83,8 @@ node tools/check-feature-controls.cjs "$out/pair" >"$out/controls.json"
 ## Before publication
 
 - [x] Verify [distribution contents and notices](#distribution-review) against the licensed archive.
-- [ ] Verify Mac support and finish [RF-270](project/ROADMAP.md). A Linux-only preview was ruled out. Later source passed [qualification on macOS and Linux ARM](portability.md#native-arm-on-macos-and-linux). No ARM archive exists.
+- [x] Verify Mac support. The [macOS ARM archive](../benchmarks/qualification/macos-arm64/README.md) passed the candidate checks and a clean macOS 15.6.1 virtual machine.
+- [ ] Rebuild the Linux archive from the release commit on x86-64 and repeat [its checks](#recheck-a-final-archive). The archive above predates the symlink message and the later packaging change.
+- [ ] Choose whether to sign and notarize the macOS programs. Without that, browser downloads need a [manual step](distribution-macos.md).
 - [ ] Approve the exact archive and release notes. Keep the tested source revision distinct from later documentation commits. Rebuild and recheck the package if it changes.
-- [ ] Once approved, tag `8ea8f85` as `v0.0.1` for this archive. Attach the archive and checksums, download them again, verify the hashes and smoke test before linking the release.
+- [ ] Once approved, tag the source commit shared by both archives as `v0.0.1`. Attach the archives and checksums, download them again, verify the hashes and smoke test before linking the release.
