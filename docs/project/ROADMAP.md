@@ -64,13 +64,13 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-263 | done | coordinator | RF-250 | Resolve graph-only history semantics without silently requiring a model. Compare the next temporal session after a fresh density preview. |
 | RF-264 | done | speed | RF-250 | Profile model loading, batching and pair searches. Demonstrate lower first and repeat median latency with equal outputs at 4,096 notes on a controlled host. |
 | RF-265 | done | coordinator | RF-251 | Make the metadata size refusal actionable. Retain the 4 MiB limit tests and specify capability and admission checks for additional external roles. |
-| RF-266 | done | coordinator | RF-251 | Exercise native ARM and additional operating systems with full semantic, peer and recovery cases. Record unsupported targets and exact toolchains. RF-306 and RF-307 cover macOS on ARM. |
+| RF-266 | done | coordinator | RF-251 | Exercise native ARM and additional operating systems with full semantic, peer and recovery cases. Record unsupported targets and exact toolchains. RF-311 and RF-312 cover macOS on ARM. |
 | RF-268 | done | coordinator | RF-250 | Guard failed queries and saved days, isolate generator failures, validate settings and close adversarial regressions. |
 | RF-274 | done | coordinator | RF-268 | Reopen the 10,000-file lexical store after init and verify word_burst twice on a closed, reloaded index. |
 | RF-269 | done | coordinator | RF-250,RF-274 | Verify the original 10,000-file corpus, temporal matrix and full Mara histories with independent state and output checks. |
 | RF-271 | done | groups | RF-250 | Preserve the earliest estimated physical creation time through edits and reset it after a committed deletion. Check declaration precedence. |
 | RF-272 | done | words | RF-260 | Validate declared and filename cohort dates and distinguish newly observed paths from previously empty documents. |
-| RF-270 | blocked | coordinator | RF-267,RF-265,RF-266,RF-268,RF-269,RF-271,RF-272,RF-307 | Qualify release on matched workloads with independent review. |
+| RF-270 | blocked | coordinator | RF-267,RF-265,RF-266,RF-268,RF-269,RF-271,RF-272,RF-312 | Qualify release on matched workloads with independent review. |
 | RF-273 | done | groups | RF-261 | Isolate the first reversed comparison at 5,001 notes. Require all 98 groups without changing sorting rules or tolerances. |
 | RF-267 | done | coordinator | RF-260,RF-261,RF-262,RF-263,RF-264,RF-273 | Repeat scale qualification with matched outputs, histories, multiple runs at 4,096 and a full registry above the 5,000-note clustering threshold. |
 | RF-275 | done | wrapper | RF-267 | Reproduce the spurious exit, preserve failures and record a verifiable terminal result. |
@@ -104,11 +104,16 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-303 | done | coordinator | RF-302 | Document replaceable dependencies, migration tests and 0.0.1 distribution evidence. |
 | RF-304 | done | coordinator | RF-303 | Turn dependency, upgrade and release evidence into reusable guidance for agent-assisted ports. |
 | RF-305 | done | coordinator | RF-304 | Recover the omitted parallel encoder check and verify that all integration branches are included. |
-| RF-306 | done | coordinator | RF-305 | Build natively on macOS ARM with the pinned toolchain, make the basic checks portable and record every remaining failure. |
-| RF-307 | done | coordinator | RF-306 | Qualify macOS ARM with the full semantic, peer and recovery cases, including APFS case, Unicode, enumeration and symlink behaviour. |
-| RF-308 | done | coordinator | RF-305 | Name the real path when a vault is refused for going through a symlink, and make the README setup work on a clean Mac. |
-| RF-309 | done | coordinator | RF-306 | Check that a vault gives the same results in any listing order, without requiring the order one filesystem produced. |
-| RF-310 | blocked | coordinator | RF-307 | Keep saved sessions and templates out of the notes when a case-insensitive filesystem holds their folder under different capitals. Match the outcome of [GeistFabrik issue 102](https://github.com/adewale/geist_fabrik/issues/102). |
+| RF-306 | done | coordinator | RF-305 | Explain programmable muses, sampling and reader choice in the README using the original talk. |
+| RF-307 | done | mara | RF-306 | Document and reproduce a detached Mara v15 test database from tracked notes, including the independent comparison. |
+| RF-308 | done | inventory | RF-306 | Publish a RoteFabrik feature guide covering the CLI, audiences and all 45 generators. |
+| RF-309 | done | inventory | RF-308 | Ship the searchable standalone HTML inventory and check it against the guide. |
+| RF-310 | done | coordinator | RF-308 | Publish the film, embed the full sequence in the README and link the inventory and slides. |
+| RF-311 | done | coordinator | RF-305 | Build natively on macOS ARM with the pinned toolchain, make the basic checks portable and record every remaining failure. |
+| RF-312 | done | coordinator | RF-311 | Qualify macOS ARM with the full semantic, peer and recovery cases, including APFS case, Unicode, enumeration and symlink behaviour. |
+| RF-313 | done | coordinator | RF-305 | Name the real path when a vault is refused for going through a symlink, and make the README setup work on a clean Mac. |
+| RF-314 | done | coordinator | RF-311 | Check that a vault gives the same results in any listing order, without requiring the order one filesystem produced. |
+| RF-315 | blocked | coordinator | RF-312 | Keep saved sessions and templates out of the notes when a case-insensitive filesystem holds their folder under different capitals. Match the outcome of [GeistFabrik issue 102](https://github.com/adewale/geist_fabrik/issues/102). |
 
 ## Release evidence
 

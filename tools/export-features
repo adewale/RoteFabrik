@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Rebuild the offline guide from the working copy, including unstaged edits.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+page=$(pandoc --from=gfm --to=html5 --no-highlight --wrap=none docs/features.md |
+    node tools/features/render.cjs)
+printf '%s\n' "$page" > docs/features.html

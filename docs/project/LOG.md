@@ -452,26 +452,68 @@ RF-305 completed at 61fa33b after independent review of eede4d1 and 0802533. All
 
 The merged tree passed frozen check and lint (zero warnings), tools/check (190 VM tests, 250 native tests and 22 properties with 1,000 seeds each) and the README checks. The release rebuild preserved the CLI checksum. The 21 reference embeddings had zero absolute error and all 82,944 component comparisons across 24 parallel batches passed. The release CLI matched 96 ordered fixture suggestions and 31 across two full sessions. The adversarial checks passed.
 
-RF-306 claimed by coordinator from cd7da47 on `rf/306-macos-arm`. Own `tools/`, `benchmarks/portability/` and `docs/portability.md`. The host is an Apple M2 Ultra on macOS 27.0.1 with Apple Clang 21, Blood 0.0.30 and EveryState 0.4.14. Next check-in after the first native build and `tools/check`. RF-307 holds the full macOS qualification.
+RF-306 claimed by coordinator from cd7da47 on `rf/306-readme`. Own `README.md`. Next check-in after checking both examples against the recorded and installed CLI output.
 
-RF-306 entered review at aef7a7e. On native macOS ARM tools/check passed (190 VM tests, 249 native tests with one skip for the missing Mara v15 database, and 22 properties with 1,000 seeds each). The platform checks, semantic smoke test and five MiniLM checks also passed, with zero absolute error on the 21 reference embeddings. Only check scripts and the portability notes changed. The edited scripts have not been rerun on Linux. Next is an independent review.
+RF-306 entered review at ed2c828. Ran the README examples against the licensed preview from 8ea8f85. The targeted question, default five suggestions, user preview and journal write all matched.
 
-RF-306 rejected at aef7a7e. The reviewer reproduced every recorded pass but found six failing checks that the portability notes omitted. The task is active again. The repair ports the scripts instead of listing them as failures. Next check-in after a native Linux run of the edited scripts.
+RF-306 completed at 6954c51 after independent review of ed2c828. The README links to the talk and shows how sampling and reader choice work. The combined tree passed the frozen check, tools/check (190 VM tests, 250 native tests and 22 properties with 1,000 seeds each) and a release rebuild. The licensed 0.0.1 preview reproduced the question, five ordered suggestions, personal vault preview and journal write in tools/check-readme.
 
-RF-308 claimed by coordinator on `rf/308-symlink-message`, stacked on `rf/306-macos-arm`. Own `src/config/config.blood`, its tests and `src/cli/cli.blood`. The refusal itself stays. Next check-in after the focused tests.
+The README demo builds a fresh index from 21 tracked files. Full qualification also needs a detached [GeistFabrik v15 history snapshot](../../tests/fixtures/import/README.md). Separately verified that all six tools/check-import tests passed with the original documented snapshot and that its checksum stayed unchanged. The CLI and statistics checks in tools/check used a later capture with the same five ordered suggestions.
 
-RF-306 and RF-308 entered review together at b9d9fe5 on `rf/308-symlink-message`. tools/qualify exited 0 on macOS ARM and on Debian 13 ARM in a virtual machine, with 250 native tests and no skips. On macOS the six corpus profiles, five scale replays, the feature pair and the burst pair also passed.
+RF-307 claimed by mara from 9226a80 on `rf/307-mara`. Own `tests/fixtures/import/README.md`, `docs/import.md`, `docs/testing.md`, `docs/release-0.0.1.md` and optional `tools/stage-mara-history`. Next check-in after a fresh, detached capture from the synthetic sample.
 
-RF-306 and RF-308 rejected at b9d9fe5. The portability notes missed scripts outside tools/check, and temporal-snapshot refused a symlinked vault without naming the real path. The repair at 51761fb covers every command and ports seven more scripts. The rest are listed with what they need. Both tasks stay in review for a check of the repair.
+RF-308 claimed by inventory from 9226a80 on `rf/308-features`. Own `docs/features.md`, `docs/README.md` and `README.md`. Next check-in after reconciling the list with the registry and CLI.
 
-RF-306 and RF-308 accepted at 51761fb and integrated at 23141be. tools/check passed on the merged tree with 190 VM tests, 249 native tests and one skip, because that run had no Mara v15 database. Both qualify runs on the candidate had it and skipped nothing.
+RF-308 entered review at 8b9c348. The feature guide covers 45 unique registry IDs in seven groups. Local links and README metadata passed on the worker branch.
 
-RF-309 entered review at a5cb2cb on `rf/309-listing-order`. The owner asked for tests of behaviour instead of implementation details. tools/check-scale-replay had required the listing order of one Linux filesystem. It now checks names, contents, timestamps and every ordered row. It passed in the ARM container at all five sizes and on tmpfs at 128 notes. It still rejects a wrong timestamp, a missing note, a changed note and a changed row. A build without path sorting fails tools/check-compat and tools/check-notes. It passes tools/check-nested, so that script is not evidence for this.
+RF-307 entered review at 0e978aa. A new capture from the original revision passed SQLite integrity checks with 21 notes and all five ordered texts. No database or sidecars are staged.
 
-RF-307 entered review on the evidence in [the ARM results](../portability.md#native-arm-on-macos-and-linux). The same review covers whether RF-266 can close.
+RF-308 review follow-up at a37527e. Clarified disabled IDs and the semantic snapshots retained for a note.
 
-RF-309 accepted at a5cb2cb and integrated at 11f1ae6. The reviewer damaged saved replays in twelve ways and every one that matters was rejected. RF-307 is done. Its review found that APFS can hold the journal folder under different capitals, which lets saved sessions back in as notes. GeistFabrik does the same. It is recorded in the portability notes and tracked as RF-310.
+RF-307 review follow-up at c46c4e3. Stage the input with a current checkout before switching revisions. Added the explicit model checksums used to verify the pinned model directory.
+
+RF-307 and RF-308 completed together at 5a0d97e after independent review of c46c4e3 and a37527e. The RoteFabrik guide matches all 45 IDs, covers intended readers and use cases, and links to the command, configuration and extension guides.
+
+Generated two fresh Mara v15 snapshots from the tracked notebook, including a clean source export and a destination containing a space. Both used the pinned ca5ffd26 source with the existing external dependencies. The lockfile and both model hashes checked out. A new multi-GB dependency download was not exercised. The helper rejected existing and in-tree destinations, sidecars and a changed block order. Each good snapshot had one session and five ordered suggestions from three geists. All six import tests passed with a fresh snapshot. The packaged CLI imported the other one, inserted nothing on retry and left its bytes unchanged.
+
+The integrated tree passed the frozen check, tools/check (190 VM, 250 native and 22 properties with 1,000 seeds each), the release rebuild and README checks against the licensed archive. All 942 local documentation links and the five benchmark rows passed. No database, personal vault, model or generated journal is tracked.
+
+RF-309 claimed by inventory from 8e54970 on `rf/309-inventory`. Own `docs/features.html`, the optional offline exporter in `tools/`, `docs/README.md` and `tests/docs.cjs`. Next check-in after comparing the offline guide with the 45 generator descriptions.
+
+RF-310 claimed by coordinator from 8e54970 on `rf/310-film`. Own `README.md` and `docs/media/`. Next check-in after verifying the inline film and testing the rendered Markdown. Integrate with RF-309 before publication.
+
+RF-309 in review at 1b46f6f75cba3f309b17d685782386f69c29d899. Two exports matched. The offline inventory check covered the seven groups, 45 IDs and 180 table cells. Seven altered inputs were rejected.
+
+RF-309 passed independent review of content, offline use, registry IDs and link targets. Integrated at 7ad8a6a. The README check now has the previously missing HTML target.
+
+RF-310 in review at 18221fe3a055b133a5cfe7a92b71cfa8605418b5 on 7ad8a6a. The original 30-second Bloodshot MP4 matches the supplied file byte for byte. GitHub's Markdown renderer kept the linked animation and reduced-motion source, the inventory and the full Speaker Deck link. The animation has 360 frames covering 30,000 ms. All 946 local links passed with RF-309 present.
+
+RF-309 and RF-310 done on f242458 after independent review of the film, motion preference, inventory and links. The committed 1080p MP4 decoded in full. GitHub strips the video element from Markdown, so the README embeds the whole sequence as an animated WebP with a link to the original MP4 for sound. The HTML is a standalone download. Search, clear, no results and local links passed at 390 and 1,380 pixels wide. Regeneration left the file unchanged.
+
+The integrated tree passed the frozen check, six import tests with the Mara v15 database unchanged, tools/check (190 VM, 250 native and 22 properties with 1,000 seeds each), the release rebuild and the README examples against the licensed archive. All 946 local links, seven groups, 45 geists and five benchmark rows passed. No GitHub Actions or hosting changes.
+
+The macOS and ARM work below was done locally as RF-306 to RF-310 while the tasks above were published under the same numbers. It is renumbered here as RF-311 to RF-315, in the same order. Its commit messages and branch names, from 77d1c94 to fa30bba, keep the old numbers.
+
+RF-311 claimed by coordinator from cd7da47 on `rf/306-macos-arm`. Own `tools/`, `benchmarks/portability/` and `docs/portability.md`. The host is an Apple M2 Ultra on macOS 27.0.1 with Apple Clang 21, Blood 0.0.30 and EveryState 0.4.14. Next check-in after the first native build and `tools/check`. RF-312 holds the full macOS qualification.
+
+RF-311 entered review at aef7a7e. On native macOS ARM tools/check passed (190 VM tests, 249 native tests with one skip for the missing Mara v15 database, and 22 properties with 1,000 seeds each). The platform checks, semantic smoke test and five MiniLM checks also passed, with zero absolute error on the 21 reference embeddings. Only check scripts and the portability notes changed. The edited scripts have not been rerun on Linux. Next is an independent review.
+
+RF-311 rejected at aef7a7e. The reviewer reproduced every recorded pass but found six failing checks that the portability notes omitted. The task is active again. The repair ports the scripts instead of listing them as failures. Next check-in after a native Linux run of the edited scripts.
+
+RF-313 claimed by coordinator on `rf/308-symlink-message`, stacked on `rf/306-macos-arm`. Own `src/config/config.blood`, its tests and `src/cli/cli.blood`. The refusal itself stays. Next check-in after the focused tests.
+
+RF-311 and RF-313 entered review together at b9d9fe5 on `rf/308-symlink-message`. tools/qualify exited 0 on macOS ARM and on Debian 13 ARM in a virtual machine, with 250 native tests and no skips. On macOS the six corpus profiles, five scale replays, the feature pair and the burst pair also passed.
+
+RF-311 and RF-313 rejected at b9d9fe5. The portability notes missed scripts outside tools/check, and temporal-snapshot refused a symlinked vault without naming the real path. The repair at 51761fb covers every command and ports seven more scripts. The rest are listed with what they need. Both tasks stay in review for a check of the repair.
+
+RF-311 and RF-313 accepted at 51761fb and integrated at 23141be. tools/check passed on the merged tree with 190 VM tests, 249 native tests and one skip, because that run had no Mara v15 database. Both qualify runs on the candidate had it and skipped nothing.
+
+RF-314 entered review at a5cb2cb on `rf/309-listing-order`. The owner asked for tests of behaviour instead of implementation details. tools/check-scale-replay had required the listing order of one Linux filesystem. It now checks names, contents, timestamps and every ordered row. It passed in the ARM container at all five sizes and on tmpfs at 128 notes. It still rejects a wrong timestamp, a missing note, a changed note and a changed row. A build without path sorting fails tools/check-compat and tools/check-notes. It passes tools/check-nested, so that script is not evidence for this.
+
+RF-312 entered review on the evidence in [the ARM results](../portability.md#native-arm-on-macos-and-linux). The same review covers whether RF-266 can close.
+
+RF-314 accepted at a5cb2cb and integrated at 11f1ae6. The reviewer damaged saved replays in twelve ways and every one that matters was rejected. RF-312 is done. Its review found that APFS can hold the journal folder under different capitals, which lets saved sessions back in as notes. GeistFabrik does the same. It is recorded in the portability notes and tracked as RF-315.
 
 RF-266 is done. macOS ARM and glibc Linux ARM passed the semantic, peer and recovery cases, and the untested targets are now listed. The coordinator took one additional operating system as enough, because Windows support in the pinned toolchain is experimental. RF-270 waits for the owner to choose the release scope and approve an archive.
 
-Owner decisions on 2 January 2027. 0.0.1 will not be released until Mac support is verified. The journal folder problem goes to GeistFabrik first, filed as [issue 102](https://github.com/adewale/geist_fabrik/issues/102) after reproducing it at 5466be6. RF-310 is blocked until that is settled.
+Owner decisions on 2 January 2027. 0.0.1 will not be released until Mac support is verified. The journal folder problem goes to GeistFabrik first, filed as [issue 102](https://github.com/adewale/geist_fabrik/issues/102) after reproducing it at 5466be6. RF-315 is blocked until that is settled.

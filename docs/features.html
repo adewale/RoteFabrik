@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="source-sha256" content="464ea02547f8cdfa2625357fb89c720e9a3ae563ae341317a74f8e6f1526286e">
+<title>RoteFabrik · Feature guide</title><style>
+:root{--paper:#fcf7e9;--text:#092d32;--night:#092a30;--red:#a43618;--teal:#0b625d;--rule:#d6d2bd;scroll-behavior:smooth}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--text);font:17px/1.56 system-ui, sans-serif}a{color:var(--teal);text-underline-offset:3px;text-decoration-thickness:1px}a:hover{color:var(--red)}:focus-visible{outline:3px solid #d5743d;outline-offset:4px}header{background:var(--night);color:var(--paper)}
+.wrap{max-width:1360px;width:94%;margin:auto}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:45px 20px 46px}
+header svg{width:31%;max-width:380px;flex-shrink:0}
+h1,h2,h3,.tag{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.026em;line-height:1.09}
+h1{margin:15px 0 9px;font-size:clamp(37px,5vw,76px)}
+h1 em{color:#f6ae56}.tag{color:#f9bf79;font-size:clamp(18px,2.15vw,33px);font-style:italic}
+.eyebrow,.num,th,nav b,.colophon,output,.mini{font:600 12px/1.4 ui-monospace,'Liberation Mono',monospace;letter-spacing:.075em;text-transform:uppercase}
+.eyebrow{color:#91d4c1}header p{font-size:17px;max-width:62ch;color:#d7ded2;margin:18px 0 0}
+.layout{display:grid;grid-template-columns:223px minmax(0,1fr);gap:46px;padding:35px 20px 56px}aside{min-width:0}nav{position:sticky;top:22px;max-height:calc(100vh - 40px);overflow-y:auto;padding:4px 6px 10px}
+nav b{display:block;color:var(--red);margin:2px 0 14px}nav a{display:block;font-size:15px;color:var(--text);text-decoration:none;padding:6px 0}nav a.sub{padding:4px 0 4px 13px;font-size:13.5px;color:var(--teal);border-left:1px solid var(--rule)}
+.num{color:var(--red);margin-right:10px}nav label{display:block;margin-top:23px;color:var(--red);font-weight:650;font-size:14px}
+input{display:block;margin-top:7px;width:100%;background:#fffdf7;border:1px solid #81918a;color:var(--text);padding:10px;border-radius:5px;font:inherit;font-size:15px}
+output{display:block;margin-top:9px;letter-spacing:.01em;text-transform:none;color:var(--teal)}
+article{border-top:1px solid var(--rule);margin-top:46px;padding:34px 0 0}article:first-child{border-top:0;margin:0;padding:0}
+h2,h3{scroll-margin-top:28px}h2{font-size:clamp(32px,3.3vw,49px);margin:0 0 18px}h3{font-size:30px;margin:36px 0 16px}
+p{margin:0 0 17px;max-width:84ch}strong{color:var(--red);font-weight:650}
+ul{padding-left:21px}li{margin-bottom:14px}li::marker{color:var(--red)}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.48;margin:22px 0;table-layout:fixed}
+th,td{text-align:left;padding:14px 13px;vertical-align:top;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+th{letter-spacing:.04em;background:var(--night);color:#fff8e3;padding:12px 13px}
+td:first-child,td:first-child code{font-weight:640;color:#8d351c}
+tbody tr:nth-child(even){background:#f4eeda}tbody tr:hover{background:#f9e7c2}
+.t3 th:nth-child(1){width:22%}.t3 th:nth-child(2){width:33%}
+.t4 th:nth-child(1){width:23%}.t4 th:nth-child(2){width:33%}.t4 th:nth-child(3){width:23%}
+.t3 th:nth-child(2){width:28%} pre {white-space:pre-wrap;background:#eae6d9;padding:16px 22px;overflow-wrap:anywhere;line-height:1.6;border-left:3px solid #118075}pre code{color:var(--night)}
+code{font:500 .91em/1.5 ui-monospace,'DejaVu Sans Mono',monospace;color:#114e4e;overflow-wrap:anywhere}
+table code{font-size:.9em}td:first-child code{font-size:.91em}
+#two-examples+p,#two-examples+p+p{border-left:2px solid #d9974e;padding:6px 0 6px 20px;font-size:18px}
+.colophon{border-top:1px solid var(--rule);margin-top:30px;padding-top:18px;letter-spacing:.055em;color:var(--teal)}
+[hidden]{display:none!important}
+@media(max-width:1050px){.layout{grid-template-columns:180px minmax(0,1fr);gap:22px;padding-inline:5px}td,th{padding:12px 9px}table{font-size:14.5px}}
+@media(max-width:860px){.layout{display:block;padding:22px 4px}nav{position:static;max-height:none;overflow:visible;margin-bottom:26px}nav a{display:inline-block;margin-right:14px;font-size:14px}nav a.sub{display:none}nav label{margin-top:12px}header .wrap{padding:29px 8px}header svg{max-width:25%}h3{font-size:27px}input{font-size:16px}}
+@media(max-width:680px){header svg{display:none}body{font-size:16px}header p{font-size:15px}h1{font-size:39px}article{margin-top:29px;padding-top:24px}table,tbody,tr,td{display:block}thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}tr{margin-bottom:13px;border:1px solid var(--rule)}td{border:0;padding:7px 13px;font-size:15px}td:first-child{padding-top:13px;font-weight:650;font-size:17px}td:last-child{padding-bottom:14px}td:not(:first-child)::before{display:block;content:attr(data-label);font:600 11px/1.4 ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin-bottom:3px}}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}}
+@media print{.layout{display:block}.wrap{width:auto}aside,header svg{display:none}header,th,header p,.tag,.eyebrow,h1 em{color:black;background:white}header .wrap{padding:0 20px}h1{font-size:33px}body{background:white;font-size:10.5pt}h2{font-size:24pt}h3{font-size:17pt}h2,h3{break-after:avoid}table{font-size:9.5pt}td,th{padding:7px}tr{break-inside:avoid}a{color:inherit}}
+</style></head><body id="top"><header><div class="wrap"><div>
+<div class="eyebrow">Feature guide &nbsp; / &nbsp; 42 Blood geists + 3 grammars</div>
+<h1>RoteFabrik</h1>
+<div class="tag">What each feature does, why it exists and who it helps</div>
+<p>A geist is a small program or grammar that suggests a way back into your Markdown notes. Read its prompts in the terminal or save a session and follow the links in Obsidian.</p></div>
+<svg viewBox="0 0 380 250" aria-hidden="true"><ellipse cx="190" cy="127" rx="163" ry="54" transform="rotate(-29 190 127)" fill="none" stroke="#79c8bc" stroke-width="0.8"/><ellipse cx="190" cy="127" rx="163" ry="54" transform="rotate(-17 190 127)" fill="none" stroke="#79c8bc" stroke-width="0.8"/><ellipse cx="190" cy="127" rx="163" ry="54" transform="rotate(-5 190 127)" fill="none" stroke="#79c8bc" stroke-width="0.8"/><ellipse cx="190" cy="127" rx="163" ry="54" transform="rotate(7 190 127)" fill="none" stroke="#79c8bc" stroke-width="0.8"/><ellipse cx="190" cy="127" rx="163" ry="54" transform="rotate(19 190 127)" fill="none" stroke="#79c8bc" stroke-width="0.8"/><ellipse cx="190" cy="127" rx="163" ry="54" transform="rotate(31 190 127)" fill="none" stroke="#79c8bc" stroke-width="0.8"/>
+<g stroke="#ffe0a0" fill="#092a30"><g transform="translate(62,148)rotate(-17)"><rect width="47" height="62" rx="2"/><path d="M8 12H36M8 22H30M8 32H35M8 42H22"/></g><g transform="translate(281,35)rotate(19)"><rect width="47" height="62" rx="2"/><path d="M8 12H36M8 22H30M8 32H35M8 42H22"/></g></g>
+<g fill="none" stroke="#ff8054" stroke-width="3" transform="translate(190,127)"><path d="M-45 0H45M0 -45V45M-21 -21L21 21M-21 21L21 -21"/><circle r="19" stroke-width=".75"/></g></svg></div></header>
+<div class="wrap layout"><aside><nav aria-label="Contents"><b>Contents</b>
+<a href="#two-examples"><span class="num">01</span>Two examples</a><a href="#try-a-session"><span class="num">02</span>Try a session</a><a href="#search-and-history"><span class="num">03</span>Search and history</a><a href="#vault-settings"><span class="num">04</span>Vault settings</a><a href="#author-tools"><span class="num">05</span>Author tools</a><a href="#choose-a-geist"><span class="num">06</span>All 45 geists</a>
+<a class="sub" href="#reconsider-something-you-wrote">Revisit a claim</a><a class="sub" href="#notice-habits-in-your-writing">Writing habits</a><a class="sub" href="#make-a-connection">Make a connection</a><a class="sub" href="#decide-which-links-deserve-attention">Links</a><a class="sub" href="#return-to-a-moment-in-time">Time</a><a class="sub" href="#follow-an-idea-through-revisions">Revisions</a><a class="sub" href="#try-a-different-prompt">YAML grammars</a>
+<label for="q">Search this guide</label><input type="search" id="q" placeholder="Try “researcher”" autocomplete="off">
+<output id="status" for="q" aria-live="polite"></output>
+</nav></aside><main><article><h2 id="two-examples">Two examples</h2>
+<p><strong>A title becomes a question.</strong> Given a note of more than 50 words titled <em>Innovation debt</em>, <code>question_generator</code> can ask “Who benefits from ‘Innovation debt’?” A team reviewing its backlog might ask who gains time today and who inherits the work.</p>
+<p><strong>Two notes become a writing prompt.</strong> <code>creative_collision</code> can bring <em>Responsibility Laundering</em> and <em>On regulation for big tech</em> together. The reader might write “If an algorithm denies me a loan, who owes me an explanation?” RoteFabrik suggests the pairing. The reader supplies the question.</p>
+<p>These illustrate possible prompts. For a reproducible example, <a href="https://github.com/adewale/RoteFabrik/blob/main/README.md#try-it">try Mara’s 21 notes</a>. One geist asks her to reconsider what she learned from a cracked bowl. In the full session another pairs <em>Waiting time</em> with <em>A map can hide the route</em>.</p>
+</article><article><h2 id="try-a-session">Try a session</h2>
+<p>From the project root after <a href="https://github.com/adewale/RoteFabrik/blob/main/README.md#build">building RoteFabrik</a>, try one geist on a copy of your notes. This first run needs no model.</p>
+<pre class="sh"><code>VAULT=&quot;$HOME/Notes copy&quot;
+build/rf init &quot;$VAULT&quot;
+build/rf invoke &quot;$VAULT&quot; --geist claim_harvester --no-filter</code></pre>
+<p>For a full preview, <a href="https://github.com/adewale/RoteFabrik/blob/main/docs/weights.md#set-up-the-model">install MiniLM</a>, set <code>RF_MODEL</code> and run <code>build/rf invoke "$VAULT"</code>. You can also pass <code>--model DIR</code>. MiniLM compares meaning. The geists compose the prompts. Semantic geists still need the model in raw mode.</p>
+<p>The rest of this guide shortens <code>build/rf</code> to <code>rf</code>. Run <code>rf --help</code> or <code>rf -h</code> for usage, <code>rf --version</code> for the installed version and <code>rf list</code> for the bundled IDs. In the command tables, replace <code>VAULT</code> with a folder path and <code>DATE</code> with a date such as <code>2024-01-31</code>. Inside an Obsidian vault, <code>invoke</code>, <code>stats</code> and <code>validate</code> can find the nearest parent containing <code>.obsidian/</code>.</p>
+<table class="t3">
+<thead>
+<tr class="header">
+<th>For</th>
+<th>Command</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-label="For">Vault owners</td>
+<td data-label="Command"><code>rf init VAULT</code></td>
+<td data-label="Purpose">Build the <a href="https://github.com/adewale/RoteFabrik/blob/main/docs/sync.md">local index</a>. Repeat to pick up additions, edits and deletions. Use <code>--force</code> to reparse everything while keeping settings, or <code>--json</code> for counts.</td>
+</tr>
+<tr class="even">
+<td data-label="For">Readers</td>
+<td data-label="Command"><code>rf invoke VAULT</code></td>
+<td data-label="Purpose">Preview up to five suggestions by default. The filters check references and quality, compare against recent suggestions and reduce repetition. If more survive, RoteFabrik samples using the date as a seed.</td>
+</tr>
+<tr class="odd">
+<td data-label="For">Writers</td>
+<td data-label="Command"><code>rf invoke VAULT --write</code></td>
+<td data-label="Purpose">Save a Markdown session with block IDs in <code>geist journal/YYYY-MM-DD.md</code>. Follow the links and add your own response. <strong>Adding <code>--force</code> can overwrite your annotations.</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Use these options with <a href="https://github.com/adewale/RoteFabrik/blob/main/docs/preview.md"><code>invoke</code></a>.</p>
+<ul>
+<li><strong>Focus.</strong> Choose one <code>--geist ID</code> or set the run order with <code>--geists ID,ID</code>. Order can affect the draws. Repeat <code>--exclude PREFIX</code> to leave paths out of the candidate pool.</li>
+<li><strong>Amount.</strong> Pick <code>--count N</code> (1–1,000), <code>--full</code> for everything that passes the filters or <code>--no-filter</code> to skip filtering and final sampling.</li>
+<li><strong>Time.</strong> Set <code>--date DATE</code> instead of today. This uses the current files and retained history. Add <code>--diff</code> to compare suggestions with saved text from the preceding 60 days.</li>
+<li><strong>Output.</strong> Use <code>--quiet</code> for less chatter or <code>-v</code>, <code>--verbose</code> or <code>--debug</code> for diagnostics. Use <code>--json</code> for structured results or <code>--explain</code> for stage counts. Explain mode cannot write a journal. Neither output mode combines with <code>--diff</code>.</li>
+</ul>
+</article><article><h2 id="search-and-history">Search and history</h2>
+<table class="t3">
+<thead>
+<tr class="header">
+<th>For</th>
+<th>Command</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-label="For">Researchers</td>
+<td data-label="Command"><code>rf nearest VAULT --note Hub.md</code></td>
+<td data-label="Purpose"><a href="https://github.com/adewale/RoteFabrik/blob/main/docs/search.md">Rank similar notes</a> by meaning. Use an exact relative path. JSON lists other eligible paths and scores. Accepts <code>--count N</code>, <code>--date DATE</code> and <code>--model DIR</code>.</td>
+</tr>
+<tr class="even">
+<td data-label="For">Journal readers</td>
+<td data-label="Command"><code>rf session VAULT --date DATE</code></td>
+<td data-label="Purpose">Read the suggestions saved by RoteFabrik without rerunning geists. Add <code>--json</code> for scripts.</td>
+</tr>
+<tr class="odd">
+<td data-label="For">Reviewers</td>
+<td data-label="Command"><code>rf diff VAULT --from DATE --date DATE</code></td>
+<td data-label="Purpose">Compare two saved RoteFabrik sessions. JSON lists added and removed suggestions and counts exact matches.</td>
+</tr>
+<tr class="even">
+<td data-label="For">Vault maintainers</td>
+<td data-label="Command"><code>rf stats VAULT</code></td>
+<td data-label="Purpose"><a href="https://github.com/adewale/RoteFabrik/blob/main/docs/stats.md">Check vault health</a>, including words, tags, links, isolated notes, hubs, sessions, generator status and changes in meaning. Use <code>--history DAYS</code> (default 30) for activity and drift, <code>--date DATE</code> to limit session dates, <code>-v</code> or <code>--verbose</code> for detail and <code>--json</code> for scripts.</td>
+</tr>
+<tr class="odd">
+<td data-label="For">People migrating saved suggestions</td>
+<td data-label="Command"><code>rf import-history VAULT --source COPIED_DB</code></td>
+<td data-label="Purpose"><a href="https://github.com/adewale/RoteFabrik/blob/main/docs/import.md">Import v15 history</a> from a closed, standalone SQLite backup. The JSON report counts new and unchanged days. Conflicting days stop the import. Imported suggestions inform filters and statistics. They supply no vectors, Markdown journals or entries for <code>session</code> and <code>diff</code>.</td>
+</tr>
+</tbody>
+</table>
+</article><article><h2 id="vault-settings">Vault settings</h2>
+<p>Put <a href="https://github.com/adewale/RoteFabrik/blob/main/docs/config.md">settings</a> in <code>_rotefabrik/config.yaml</code>. For instance, set an ID to <code>false</code> under <code>default_geists</code> to disable it. Unlisted IDs stay enabled.</p>
+<ul>
+<li><strong>Diarists</strong> can split dated headings into individually citable notes. The index also reads frontmatter, tags, aliases and wikilinks.</li>
+<li><strong>Editors</strong> can order geists, set the session size, exclude paths and adjust length, novelty and diversity limits. By default, novelty checks use 60 days of saved text.</li>
+<li><strong>Researchers</strong> can adjust cluster size and choose <a href="https://github.com/adewale/RoteFabrik/blob/main/docs/clusters.md">KeyBERT-style or TF-IDF labels</a>. Choose how many dated semantic snapshots to keep. <a href="https://github.com/adewale/RoteFabrik/blob/main/docs/burst.md">Word bursts</a> can group current text by creation date or track additions detected between refreshes. The observation date records when RoteFabrik detected a change.</li>
+<li><strong>Vault owners</strong> should keep <code>_rotefabrik/</code> private. Previews can update <code>rote.db</code>, including text, caches and dated vectors, without saving a journal. Even excluded notes can appear in the index. Back up your notes and closed database before migration. <a href="https://github.com/adewale/RoteFabrik/blob/main/docs/journal.md">Journal recovery</a> can flag conflicting edits for manual review.</li>
+</ul>
+</article><article><h2 id="author-tools">Author tools</h2>
+<ul>
+<li><strong>Check a generator.</strong> <code>rf validate VAULT</code> checks the installed generators and compares the incremental index with a fresh parse. Use <code>--geist ID</code> to narrow the check, <code>--strict</code> to fail on warnings and <code>-v</code> or <code>--verbose</code> for detail. Specify <code>--format text</code> or <code>--format json</code> for generator checks alone. <strong><code>--json</code> alone checks only the index.</strong> Validation does not launch plugins.</li>
+<li><strong>Diagnose failures.</strong> <code>rf test ID VAULT</code> shows raw suggestions. <code>rf test-all VAULT</code> reports outcomes across the registry. Both accept <code>--date</code>, <code>--model</code>, <code>--json</code>, <code>--verbose</code> and <code>--debug</code>. As with <code>invoke</code>, <code>--timeout SECONDS</code> sets a budget of 1–3,600 seconds. The default for external processes is 30 seconds. For linked code an explicit timeout can reject a late result only after the code returns. A successful test can <a href="https://github.com/adewale/RoteFabrik/blob/main/docs/host.md">restore an automatically disabled plugin</a>.</li>
+<li><strong>Build an extension.</strong> Write linked Blood code or use the <a href="https://github.com/adewale/RoteFabrik/blob/main/docs/sdk.md">compiled plugin protocol</a>. With <code>--geist link_density_analyser</code>, use <code>--plugin PATH</code> for the standalone generator. For <code>hub_explorer</code>, <code>--metadata-plugin PATH</code> supplies word counts and <code>--vault-plugin PATH</code> selects hubs. Use trusted absolute paths. <a href="https://github.com/adewale/RoteFabrik/blob/main/docs/extensions.md">Plugins</a> run with your permissions and the metadata provider receives eligible note bodies.</li>
+<li><strong>Verify a change.</strong> <a href="https://github.com/adewale/RoteFabrik/blob/main/docs/testing.md">Local checks</a> cover examples, generated cases, stored results and live sessions. <a href="https://github.com/adewale/RoteFabrik/blob/main/docs/audits.md">EveryState</a> checks recovery and timeout models. For <a href="https://github.com/adewale/RoteFabrik/blob/main/benchmarks/corpora/README.md">corpus tests</a>, <code>rf temporal-snapshot VAULT DATE lexical</code> or <code>rf temporal-snapshot VAULT DATE semantic</code> uses fixed settings and <strong>writes history</strong>. Set <code>RF_BENCHMARK_VAULT</code> to that disposable vault. Semantic mode also needs <code>RF_MODEL</code>.</li>
+</ul>
+<p>The <a href="https://github.com/adewale/RoteFabrik/blob/main/docs/release-0.0.1.md">tested Linux package</a> needs x86-64-v3 and glibc 2.38 or newer. Keep the executables and grammars together. Optional <code>RF_AVX512=1</code> acceleration needs a compatible processor. Native ARM, other operating systems and arbitrary third-party plugins need separate checks.</p>
+</article><article><h2 id="choose-a-geist">Choose a geist</h2>
+<p>The <a href="https://github.com/adewale/RoteFabrik/blob/main/tests/fixtures/invocations/ids">registry</a> contains 42 Blood generators and three YAML grammars. Use any enabled ID below with <code>rf invoke VAULT --geist ID</code>. A valid run can return nothing if a note is too short, a link is missing or there is too little history.</p>
+<section class="topic"><h3 id="reconsider-something-you-wrote">Reconsider something you wrote</h3>
+<p><a href="https://github.com/adewale/RoteFabrik/blob/main/docs/harvest.md">Text extractors</a> look for things you said, asked or saved. The question generator starts from a note title.</p>
+<table class="t4">
+<thead>
+<tr class="header">
+<th>Geist</th>
+<th>What it does</th>
+<th>Why use it</th>
+<th>Especially useful for</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-label="Geist"><code>claim_harvester</code></td>
+<td data-label="What it does">Quotes an assertion and asks what would change your mind.</td>
+<td data-label="Why use it">Check whether a conclusion still holds.</td>
+<td data-label="Especially useful for">An essayist revising an argument</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>assumption_challenger</code></td>
+<td data-label="What it does">Questions confident language or causal claims with few supporting links. It can contrast a more cautious passage.</td>
+<td data-label="Why use it">Find a premise worth defending.</td>
+<td data-label="Especially useful for">A policy analyst reviewing a recommendation</td>
+</tr>
+<tr class="odd">
+<td data-label="Geist"><code>hypothesis_harvester</code></td>
+<td data-label="What it does">Quotes a speculation and asks for the smallest experiment that could test it.</td>
+<td data-label="Why use it">Turn a hunch into a practical test.</td>
+<td data-label="Especially useful for">A researcher planning a pilot</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>definition_harvester</code></td>
+<td data-label="What it does">Picks out a term you defined in prose or a Markdown definition list.</td>
+<td data-label="Why use it">Revisit the meaning of a key term.</td>
+<td data-label="Especially useful for">An author maintaining a glossary</td>
+</tr>
+<tr class="odd">
+<td data-label="Geist"><code>question_harvester</code></td>
+<td data-label="What it does">Resurfaces questions already in your notes, sometimes three together.</td>
+<td data-label="Why use it">Choose an unanswered question to pursue.</td>
+<td data-label="Especially useful for">An interviewer preparing a follow-up</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>question_generator</code></td>
+<td data-label="What it does">Turns a note title into a question about mechanism, limits or beneficiaries.</td>
+<td data-label="Why use it">Challenge a familiar heading.</td>
+<td data-label="Especially useful for">A teacher preparing a discussion</td>
+</tr>
+<tr class="odd">
+<td data-label="Geist"><code>quote_harvester</code></td>
+<td data-label="What it does">Brings back blockquotes from one note, including quote and cite callouts.</td>
+<td data-label="Why use it">Reconsider why you saved a passage.</td>
+<td data-label="Especially useful for">A reader reviewing book notes</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>todo_harvester</code></td>
+<td data-label="What it does">Finds uppercase <code>TODO</code>, <code>FIXME</code>, <code>HACK</code> and <code>XXX</code> markers.</td>
+<td data-label="Why use it">Recover work left in the margins.</td>
+<td data-label="Especially useful for">A developer revisiting design notes</td>
+</tr>
+</tbody>
+</table>
+</section><section class="topic"><h3 id="notice-habits-in-your-writing">Notice habits in your writing</h3>
+<p><a href="https://github.com/adewale/RoteFabrik/blob/main/docs/metadata.md">Voice and metadata checks</a> use clues such as English word choices, punctuation and Markdown structure.</p>
+<table class="t4">
+<thead>
+<tr class="header">
+<th>Geist</th>
+<th>What it does</th>
+<th>Why use it</th>
+<th>Especially useful for</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-label="Geist"><code>uncertainty_mapper</code></td>
+<td data-label="What it does">Flags notes with a high rate of hedging.</td>
+<td data-label="Why use it">Locate a decision that may need more evidence.</td>
+<td data-label="Especially useful for">A project lead reviewing a proposal</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>sentence_variance</code></td>
+<td data-label="What it does">Finds an unusual mix of short and long sentences relative to your other notes.</td>
+<td data-label="Why use it">Hear where the rhythm changes.</td>
+<td data-label="Especially useful for">A writer editing a speech</td>
+</tr>
+<tr class="odd">
+<td data-label="Geist"><code>self_and_other</code></td>
+<td data-label="What it does">Compares “I” and “we” passages or highlights how rarely “we” appears.</td>
+<td data-label="Why use it">Ask whose perspective is present.</td>
+<td data-label="Especially useful for">A facilitator reviewing team reflections</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>voice_absence</code></td>
+<td data-label="What it does">Checks whether questions or future-tense phrases are unusually scarce.</td>
+<td data-label="Why use it">Notice questions or plans left unstated.</td>
+<td data-label="Especially useful for">A diarist looking ahead</td>
+</tr>
+<tr class="odd">
+<td data-label="Geist"><code>structure_diversity_checker</code></td>
+<td data-label="What it does">Finds a dominant format in recent notes and offers a contrasting example.</td>
+<td data-label="Why use it">Try another way to organise an idea.</td>
+<td data-label="Especially useful for">A student stuck in bullet lists</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>metadata_driven_discovery</code></td>
+<td data-label="What it does">Pairs two notes untouched for over 90 days with unusually varied vocabulary.</td>
+<td data-label="Why use it">Recover a passage with memorable language.</td>
+<td data-label="Especially useful for">A novelist mining old field notes</td>
+</tr>
+</tbody>
+</table>
+</section><section class="topic"><h3 id="make-a-connection">Make a connection</h3>
+<p><a href="https://github.com/adewale/RoteFabrik/blob/main/docs/semantic-geists.md">Semantic comparisons</a> can uncover relationships even when two notes use different vocabulary.</p>
+<table class="t4">
+<thead>
+<tr class="header">
+<th>Geist</th>
+<th>What it does</th>
+<th>Why use it</th>
+<th>Especially useful for</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-label="Geist"><code>creative_collision</code></td>
+<td data-label="What it does">Pairs loosely related notes with no direct link.</td>
+<td data-label="Why use it">Try a combination you would be unlikely to search for.</td>
+<td data-label="Especially useful for">A designer looking for a new direction</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>method_scrambler</code></td>
+<td data-label="What it does">Asks you to substitute, combine, adapt or reverse ideas from two notes.</td>
+<td data-label="Why use it">Borrow a technique from another problem.</td>
+<td data-label="Especially useful for">An engineer exploring alternatives</td>
+</tr>
+<tr class="odd">
+<td data-label="Geist"><code>scale_shifter</code></td>
+<td data-label="What it does">Pairs abstract language with a related concrete example.</td>
+<td data-label="Why use it">Test a principle against a case.</td>
+<td data-label="Especially useful for">A lecturer explaining a theory</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>pattern_finder</code></td>
+<td data-label="What it does">Finds a three-word phrase repeated in at least three mutually unlinked notes.</td>
+<td data-label="Why use it">Spot a recurring concern in your own wording.</td>
+<td data-label="Especially useful for">A reporter comparing interview notes</td>
+</tr>
+<tr class="odd">
+<td data-label="Geist"><code>bridge_builder</code></td>
+<td data-label="What it does">Pairs a hub with a similar note that shares neither a direct link nor a mutual neighbour.</td>
+<td data-label="Why use it">Decide whether to connect two parts of the vault.</td>
+<td data-label="Especially useful for">A curator joining topic indexes</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>bridge_hunter</code></td>
+<td data-label="What it does">Proposes a route between two unlinked notes through two intermediate notes similar in meaning.</td>
+<td data-label="Why use it">Find a way to explain how one idea leads to another.</td>
+<td data-label="Especially useful for">A writer joining two chapters</td>
+</tr>
+<tr class="odd">
+<td data-label="Geist"><code>concept_cluster</code></td>
+<td data-label="What it does">Shows a note with three close neighbours and asks you to name the theme.</td>
+<td data-label="Why use it">Give a small group a useful heading.</td>
+<td data-label="Especially useful for">A graduate student sorting reading notes</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>cluster_mirror</code></td>
+<td data-label="What it does">Shows up to three groups of related notes with labels and examples.</td>
+<td data-label="Why use it">Compare emerging themes with your own categories.</td>
+<td data-label="Especially useful for">A researcher reviewing a literature collection</td>
+</tr>
+<tr class="odd">
+<td data-label="Geist"><code>surprisal</code></td>
+<td data-label="What it does">Highlights a note that stands apart from the average of its ten closest neighbours.</td>
+<td data-label="Why use it">Inspect an exception that may matter.</td>
+<td data-label="Especially useful for">An analyst investigating an unusual case</td>
+</tr>
+</tbody>
+</table>
+</section><section class="topic"><h3 id="decide-which-links-deserve-attention">Decide which links deserve attention</h3>
+<p>Follow the suggested links to decide which pages need another route in or a more detailed explanation.</p>
+<table class="t4">
+<thead>
+<tr class="header">
+<th>Geist</th>
+<th>What it does</th>
+<th>Why use it</th>
+<th>Especially useful for</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-label="Geist"><code>orphan_connector</code></td>
+<td data-label="What it does">Finds a note with no incoming or outgoing links and can suggest related notes.</td>
+<td data-label="Why use it">Recover an idea you can’t reach by following links.</td>
+<td data-label="Especially useful for">A researcher integrating imported notes</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>hidden_hub</code></td>
+<td data-label="What it does">Finds a sparsely linked note with many close matches in meaning.</td>
+<td data-label="Why use it">Identify a possible starting page for a topic.</td>
+<td data-label="Especially useful for">A librarian organising a collection</td>
+</tr>
+<tr class="odd">
+<td data-label="Geist"><code>link_density_analyser</code></td>
+<td data-label="What it does">Compares links per hundred words with vault medians and flags dense or sparse notes.</td>
+<td data-label="Why use it">Check where navigation is overwhelming or thin.</td>
+<td data-label="Especially useful for">A maintainer reviewing a handbook</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>density_inversion</code></td>
+<td data-label="What it does">Checks whether a note’s neighbours link heavily despite differing in meaning, or the reverse.</td>
+<td data-label="Why use it">Test whether the links reflect a common topic.</td>
+<td data-label="Especially useful for">An editor reorganising a wiki</td>
+</tr>
+<tr class="odd">
+<td data-label="Geist"><code>stub_expander</code></td>
+<td data-label="What it does">Ranks short notes by the number of other notes linking to them.</td>
+<td data-label="Why use it">Decide which placeholders deserve more detail.</td>
+<td data-label="Especially useful for">A technical writer maintaining reference pages</td>
+</tr>
+</tbody>
+</table>
+</section><section class="topic"><h3 id="return-to-a-moment-in-time">Return to a moment in time</h3>
+<p>These prompts use note dates, seasons and changes in the frequency of words and phrases.</p>
+<table class="t4">
+<thead>
+<tr class="header">
+<th>Geist</th>
+<th>What it does</th>
+<th>Why use it</th>
+<th>Especially useful for</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-label="Geist"><code>creation_burst</code></td>
+<td data-label="What it does">Surfaces a day when you created at least three notes, screening out likely bulk imports.</td>
+<td data-label="Why use it">Reconstruct what prompted a busy day.</td>
+<td data-label="Especially useful for">A fieldworker reviewing a trip</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>this_time_last_year</code></td>
+<td data-label="What it does">Looks for an anniversary in an earlier year, then a nearby date or the same season.</td>
+<td data-label="Why use it">Compare the present with a familiar point in the calendar.</td>
+<td data-label="Especially useful for">A gardener planning the next planting</td>
+</tr>
+<tr class="odd">
+<td data-label="Geist"><code>task_archaeology</code></td>
+<td data-label="What it does">Counts unchecked tasks in notes untouched for over 30 days.</td>
+<td data-label="Why use it">Decide which commitments to revive or retire.</td>
+<td data-label="Especially useful for">A project manager clearing a backlog</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>temporal_drift</code></td>
+<td data-label="What it does">Flags notes unchanged for over 70 days that at least two other notes link to.</td>
+<td data-label="Why use it">Check whether a frequently cited page still holds up.</td>
+<td data-label="Especially useful for">A team lead reviewing procedures</td>
+</tr>
+<tr class="odd">
+<td data-label="Geist"><code>recent_focus</code></td>
+<td data-label="What it does">Pairs recent work with a similar note outside the last 60 days.</td>
+<td data-label="Why use it">Recover an earlier attempt at the same problem.</td>
+<td data-label="Especially useful for">A designer restarting a project</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>temporal_clustering</code></td>
+<td data-label="What it does">Finds related trios written in one season and can compare threads across seasons.</td>
+<td data-label="Why use it">Follow a line of work through the year.</td>
+<td data-label="Especially useful for">A researcher preparing an annual review</td>
+</tr>
+<tr class="odd">
+<td data-label="Geist"><code>seasonal_patterns</code></td>
+<td data-label="What it does">Finds similar notes from the same month in different years or tags concentrated in one season.</td>
+<td data-label="Why use it">Check whether an interest keeps returning.</td>
+<td data-label="Especially useful for">A naturalist comparing field seasons</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>word_burst</code></td>
+<td data-label="What it does">Finds weeks when a word or phrase gained or lost ground and cites supporting notes.</td>
+<td data-label="Why use it">Investigate when your language changed.</td>
+<td data-label="Especially useful for">A historian tracking a term through a diary</td>
+</tr>
+</tbody>
+</table>
+</section><section class="topic"><h3 id="follow-an-idea-through-revisions">Follow an idea through revisions</h3>
+<p><a href="https://github.com/adewale/RoteFabrik/blob/main/docs/temporal.md">Session comparisons</a> use one snapshot per surviving note path for each retained semantic session date. Raw previews without a model save no vectors.</p>
+<table class="t4">
+<thead>
+<tr class="header">
+<th>Geist</th>
+<th>What it does</th>
+<th>Why use it</th>
+<th>Especially useful for</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-label="Geist"><code>concept_drift</code></td>
+<td data-label="What it does">Shows which neighbouring idea a rewrite moved towards.</td>
+<td data-label="Why use it">Check the direction a draft is taking.</td>
+<td data-label="Especially useful for">An author revising a thesis</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>attention_shift</code></td>
+<td data-label="What it does">Shows which nearby notes came and went when a note’s closest matches changed substantially.</td>
+<td data-label="Why use it">Reconsider the context around a familiar idea.</td>
+<td data-label="Especially useful for">A researcher updating a reading list</td>
+</tr>
+<tr class="odd">
+<td data-label="Geist"><code>convergent_evolution</code></td>
+<td data-label="What it does">Finds two unlinked notes that grew more similar across sessions.</td>
+<td data-label="Why use it">Decide whether separate projects now overlap.</td>
+<td data-label="Especially useful for">A researcher leading parallel studies</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>divergent_evolution</code></td>
+<td data-label="What it does">Finds linked notes that grew less similar across sessions.</td>
+<td data-label="Why use it">Decide whether an old link still helps.</td>
+<td data-label="Especially useful for">A documentation editor after a redesign</td>
+</tr>
+<tr class="odd">
+<td data-label="Geist"><code>cyclical_thinking</code></td>
+<td data-label="What it does">Finds a note that moved away from its first recorded version and back at least twice.</td>
+<td data-label="Why use it">Examine a recurring point of debate.</td>
+<td data-label="Especially useful for">A designer revisiting a disputed decision</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>vocabulary_expansion</code></td>
+<td data-label="What it does">Measures whether the range of meanings across notes widened or narrowed and cites examples.</td>
+<td data-label="Why use it">Check whether a collection is broadening or finding a focus.</td>
+<td data-label="Especially useful for">A student narrowing a dissertation topic</td>
+</tr>
+</tbody>
+</table>
+</section><section class="topic"><h3 id="try-a-different-prompt">Try a different prompt</h3>
+<p>The <a href="https://github.com/adewale/RoteFabrik/tree/main/grammars/">three bundled grammars</a> use a <a href="https://github.com/adewale/RoteFabrik/blob/main/docs/extensions.md">limited set of Tracery rules</a> to compose prompts from your note titles.</p>
+<table class="t4">
+<thead>
+<tr class="header">
+<th>Geist</th>
+<th>What it does</th>
+<th>Why use it</th>
+<th>Especially useful for</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-label="Geist"><code>contradictor</code></td>
+<td data-label="What it does">Picks a title and asks for an opposite view or a possible critic.</td>
+<td data-label="Why use it">Practise answering an objection.</td>
+<td data-label="Especially useful for">A debater preparing a case</td>
+</tr>
+<tr class="even">
+<td data-label="Geist"><code>hub_explorer</code></td>
+<td data-label="What it does">Questions the purpose or structure of a note with at least three backlinks and 100 words.</td>
+<td data-label="Why use it">Decide whether a central page still belongs together.</td>
+<td data-label="Especially useful for">A curator revising a topic guide</td>
+</tr>
+<tr class="odd">
+<td data-label="Geist"><code>what_if</code></td>
+<td data-label="What it does">Applies a metaphor, constraint, new audience or present-day rewrite to a note.</td>
+<td data-label="Why use it">Find a fresh way into familiar material.</td>
+<td data-label="Especially useful for">A writer looking for a starting point</td>
+</tr>
+</tbody>
+</table>
+</section></article><p id="noresult" hidden>No matches. Try “editor”, “links”, “history” or a generator name.</p>
+<footer class="colophon"><a href="#top">Back to the start ↑</a> &nbsp; · &nbsp; <a href="https://github.com/adewale/RoteFabrik/blob/main/docs/features.md">RoteFabrik on GitHub</a></footer></main></div>
+<script>
+const q=document.querySelector('#q'), statusLine=document.querySelector('#status');
+const topics=[...document.querySelectorAll('.topic')], chapters=[...document.querySelectorAll('article')];
+const leaves=[...document.querySelectorAll('article p,article pre,article tbody tr,article li')];
+const plain=s=>s.toLowerCase().replace(/[_-]/g,' ');
+const entries=leaves.map(e=>[e,plain(e.textContent+' '+e.closest('article').querySelector('h2').textContent+' '+(e.closest('section')?.querySelector('h3')?.textContent||''))]);
+function searchGuide(){
+ const terms=plain(q.value.trim()).split(/\s+/);
+ let count=0;
+ for(const [e,key] of entries){e.hidden=!terms.every(term=>key.includes(term));if(!e.hidden)count++}
+ for(const container of [...document.querySelectorAll('article table,article ul'),...topics,...chapters]){
+ container.hidden=!container.querySelector('p:not([hidden]),pre:not([hidden]),tbody tr:not([hidden]),li:not([hidden])')
+ }
+ const n=document.querySelectorAll('.t4 tbody tr:not([hidden])').length;
+ document.querySelector('#noresult').hidden=!!count;
+ statusLine.textContent=q.value.trim()?count+(count===1?' match':' matches')+' · '+n+' of 45 geists':'45 geists · 7 groups'
+}
+q.addEventListener('input',()=>{searchGuide();if(scrollY>document.querySelector('main').offsetTop)window.scrollTo({top:document.querySelector('main').offsetTop-18,behavior:'instant'})});
+for(const a of document.querySelectorAll('nav a,footer a'))a.addEventListener('click',()=>{q.value='';searchGuide()});
+searchGuide()
+</script></body></html>

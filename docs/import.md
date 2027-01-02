@@ -16,4 +16,6 @@ This importer is scoped to historical sessions and suggestions. It does not reco
 
 ## Reproduce
 
-Run `tools/check-import` for synthetic conflict, replay and metadata cases. Set `RF_IMPORT_MARA_DB` to the standalone Mara snapshot described in [the fixture](../tests/fixtures/import/README.md) to enable the independent comparison. That check imports into a temporary directory, verifies the five texts in exact order, repeats the import and checks the source byte-for-byte.
+For the independent test, [generate or reuse the detached Mara v15 database](../tests/fixtures/import/README.md#generate-a-fresh-snapshot). A normal build and the sample preview work without this database.
+
+Run `tools/check-import` for synthetic conflict, replay and metadata cases. With `RF_IMPORT_MARA_DB` set to the absolute snapshot path, the same command checks all five texts in order, repeats the import and verifies the source byte for byte.

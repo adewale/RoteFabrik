@@ -25,11 +25,49 @@ for (const file of files) {
 }
 console.log('Checked '+links+' local Markdown links.')
 
+const {createHash} = require('node:crypto')
+
+// The offline guide is committed. Check it using Node alone, without rendering
+// Markdown or depending on Pandoc for the ordinary documentation checks.
+function checkFeatureGuide() {
+    const file = 'docs/features.html'
+    assert(tracked.has(file), 'Stage docs/features.html before running the guide checks')
+    const page = read(file)
+    const md = read('docs/features.md')
+    const digest = createHash('sha256').update(md).digest('hex')
+    assert(page.includes('<meta name="source-sha256" content="'+digest+'">'),
+        'Offline feature guide is stale. Run tools/export-features')
+    const registry = read('tests/fixtures/invocations/ids').trim().split('\n')
+    const groups = [...md.matchAll(/^### (.+)$/gm)].map(m => m[1])
+    assert.equal(groups.length, 7)
+    assert.deepEqual([...page.matchAll(/<h3 id="[^"]+">([^<]+)<\/h3>/g)].map(m => m[1]), groups)
+
+    // Each Markdown row starts with the code-formatted ID. Compare its purpose
+    // and intended audience too, so a swapped description cannot pass by ID.
+    const rows = md.split('\n').filter(line => line.startsWith('| `'))
+        .map(line => line.split('|').slice(1,-1).map(cell => cell.trim().replaceAll('`','')))
+    const rendered = [...page.matchAll(/<table class="t4">([\s\S]*?)<\/table>/g)]
+    assert.equal(rendered.length, groups.length)
+    const cells = rendered.flatMap(table =>
+        [...table[1].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(row =>
+            [...row[1].matchAll(/<td [^>]*>(.*?)<\/td>/g)].map(cell =>
+                cell[1].replace(/<\/?code>/g,'').replaceAll('&amp;', '&')))
+            .filter(row => row.length))
+    assert.equal(cells.length,45)
+    assert.deepEqual(cells, rows)
+    assert.deepEqual(cells.map(row => row[0]).sort(), registry.sort())
+    for (const [,anchor] of page.matchAll(/href="#([^"]+)"/g)) {
+        assert(page.includes('id="'+anchor+'"'), 'Missing feature guide target #'+anchor)
+    }
+    assert(page.includes('href="https://github.com/adewale/RoteFabrik/tree/main/grammars/"'))
+    console.log('Checked the offline guide against all 45 geists and seven groups.')
+}
+checkFeatureGuide()
+
 const readme = read('README.md')
 const study = 'benchmarks/qualification/matrix-0bc1fe3'
 const report = file => read(path.join(study,file))
 // Match the licensed repack to the timed program. Keep both sets of receipts.
-const {createHash} = require('node:crypto')
 const verifyCandidate = require('../benchmarks/corpora/check-candidate.cjs')
 const timedRun = verifyCandidate(study,true)
 const repack = verifyCandidate(study+'/licensed')
