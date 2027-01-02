@@ -47,3 +47,44 @@ Later runs reuse the embeddings. At 5,001 notes they were 4 to 13 times faster t
 Treat these as indicative. This was a desktop Mac with other programs running. The [load average](conditions.csv) ranged from 7 to 18. An earlier, quieter set of three pairs gave similar medians. The [Linux study](../matrix-0bc1fe3/README.md) used reserved CPUs and is the one to cite.
 
 The outputs matched in order except for `cluster_mirror`. GeistFabrik [clusters differently on a Mac](../../../docs/portability.md#geistfabrik-on-a-mac-is-not-the-recorded-reference). RoteFabrik still matched the recorded x86 output for that generator.
+
+## Measure the two missing sizes on a Mac
+
+The 4,096- and 10,000-note replays above checked output only. **Neither size has a Mac timing yet.** Run the following from a clean RoteFabrik checkout on a quiet Apple silicon Mac. Use native Node 24, Git LFS, uv and GNU time (`brew install gnu-time`). Allow several GB of scratch space. Download and [verify the 0.0.1 archive](../../../docs/distribution-macos.md) first.
+
+Set up an isolated reference installation. Keep the reference commit and its frozen lockfile fixed, including PyTorch and scikit-learn. The runner checks `uv sync --check --frozen --offline` before collection and after each pair, and uses the two [pinned MiniLM files](../../../docs/weights.md) in that checkout for both programs.
+
+```sh
+work=$(mktemp -d)
+gf="$work/geist_fabrik"
+git clone https://github.com/adewale/geist_fabrik.git "$gf"
+git -C "$gf" checkout --detach 5466be6e710a17036e8c592317b383c2b4fb9643
+git -C "$gf" lfs pull --include="models/all-MiniLM-L6-v2/*"
+(cd "$gf" && uv sync --frozen --python 3.12)
+bench=benchmarks/qualification/macos-arm64
+rf="$HOME/Downloads/RoteFabrik-0.0.1-macos-arm64/rf"
+node "$bench/test.cjs"
+node "$bench/run.cjs" "$gf" "$rf" "$work/release" missing release
+node "$bench/run.cjs" --check "$work/release"
+```
+
+Use `missing` for 4,096 and 10,000 notes or `all` for a fresh five-size series. Each size gets three pairs in GF-first, RF-first, GF-first order. Each pair uses fresh copies with the same contents, timestamps, path and enumeration order. The timed GF cold command includes `--verbose` so the receipt can check MPS selection and a cold cache. These runs include the cost of diagnostics. Keep them separate from the older table.
+
+For a candidate with Metal support, compare the **same build** with GPU work disabled and enabled. [Build once](../../../README.md#build) with the pinned toolchain and run the candidate’s encoder checks first. The released 0.0.1 executable has no Metal mode.
+
+```sh
+export RF_MODEL="$gf/models/all-MiniLM-L6-v2"
+shasum -a 256 build/rf > "$work/candidate.sha256"
+node "$bench/run.cjs" "$gf" build/rf "$work/cpu" missing cpu
+node "$bench/run.cjs" --check "$work/cpu"
+shasum -a 256 -c "$work/candidate.sha256"
+node "$bench/run.cjs" "$gf" build/rf "$work/metal" missing metal
+node "$bench/run.cjs" --check "$work/metal"
+shasum -a 256 -c "$work/candidate.sha256"
+```
+
+Metal mode sets `RF_METAL=1` and `RF_METAL_AUDIT=1`. Every cold run must report GPU completion for every new note. This measures the full CLI including CPU work. Neither a GPU request alone nor a cached repeat proves acceleration.
+
+Review `summary.md`, `build.json`, `audit.json`, `conditions.csv` and `samples.csv` under each output directory. Retain the raw directories locally for `--check`. It rebuilds the report from the transcripts, timers and closed databases. It checks all 45 outcomes, ordered RF rows against the recorded x86 GF results, live GF rows, stored vectors and cluster groups. The table adds indexing and first preview **within each pair** before taking the median.
+
+Exit 0 means the comparisons passed. Exit 1 means live rows or groups differ. The report withholds speedups for that size. Exit 2 means a failed check or incomplete run supplies no valid comparison.

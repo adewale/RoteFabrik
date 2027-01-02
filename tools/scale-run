@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Run each block in its own output directory. Never use an existing vault.
 set -euo pipefail
-if [[ $# != 6 || ! $4 =~ ^[1-9][0-9]*$ || ! $5 =~ ^(gf|rf)$ || ! $6 =~ ^(all|graph|selected|audited)$ ]]; then
-    echo 'usage: tools/scale-run /path/to/gf /path/to/rf N_OR_PINNED_NARRATIVE_NOTES REP gf|rf all|graph|selected|audited' >&2
+if [[ $# != 6 || ! $4 =~ ^[1-9][0-9]*$ || ! $5 =~ ^(gf|rf)$ || ! $6 =~ ^(all|graph|selected|audited|mac-audited)$ ]]; then
+    echo 'usage: tools/scale-run /path/to/gf /path/to/rf N_OR_PINNED_NARRATIVE_NOTES REP gf|rf all|graph|selected|audited|mac-audited' >&2
     exit 2
 fi
 : "${RF_MODEL:?set RF_MODEL}" "${OUT:?set OUT to a new results directory}"
@@ -10,6 +10,8 @@ export TZ=UTC LC_ALL=C.UTF-8 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_TH
 unset RF_AUDIT_GEISTS RF_OBSERVED_DAY
 export GEISTFABRIK_OFFLINE=1 HF_HUB_OFFLINE=1 PYTHONHASHSEED=0
 gf=$1 rf=$2 sample=$3 rep=$4 first=$5 mode=$6
+device=0
+if [[ $mode == mac-audited ]]; then mode=audited; device=1; fi
 timer=${TIME_BIN:-$(type -P gtime || echo /usr/bin/time)}
 test -x "$gf" && test -x "$rf" && test -x "$timer" || exit 2
 "$timer" --version >/dev/null 2>&1 || { echo "GNU time is required. Install it or set TIME_BIN." >&2; exit 2; }
@@ -100,7 +102,12 @@ for engine in "${order[@]}"; do
     measure init init "$v"
     args=(invoke "$v" --date 2026-01-31)
     if [[ $mode != graph ]]; then
-        measure cold "${args[@]}"
+        # Record the actual device selected by the timed cold process.
+        if [[ $engine == gf && $device == 1 ]]; then
+            measure cold "${args[@]}" --verbose
+        else
+            measure cold "${args[@]}"
+        fi
         measure repeat "${args[@]}"
         if [[ $mode == all || $mode == audited ]]; then measure raw "${args[@]}" --no-filter; fi
         if [[ $mode == audited ]]; then measure full "${args[@]}" --full; fi
