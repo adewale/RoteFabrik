@@ -471,3 +471,9 @@ RF-307 entered review at 0e978aa. A new capture from the original revision passe
 RF-308 review follow-up at a37527e. Clarified disabled IDs and the semantic snapshots retained for a note.
 
 RF-307 review follow-up at c46c4e3. Stage the input with a current checkout before switching revisions. Added the explicit model checksums used to verify the pinned model directory.
+
+RF-307 and RF-308 completed together at 5a0d97e after independent review of c46c4e3 and a37527e. The RoteFabrik guide matches all 45 IDs, covers intended readers and use cases, and links to the command, configuration and extension guides.
+
+Generated two fresh Mara v15 snapshots from the tracked notebook, including a clean source export and a destination containing a space. Both used the pinned ca5ffd26 source with the existing external dependencies. The lockfile and both model hashes checked out. A new multi-GB dependency download was not exercised. The helper rejected existing and in-tree destinations, sidecars and a changed block order. Each good snapshot had one session and five ordered suggestions from three geists. All six import tests passed with a fresh snapshot. The packaged CLI imported the other one, inserted nothing on retry and left its bytes unchanged.
+
+The integrated tree passed the frozen check, tools/check (190 VM, 250 native and 22 properties with 1,000 seeds each), the release rebuild and README checks against the licensed archive. All 942 local documentation links and the five benchmark rows passed. No database, personal vault, model or generated journal is tracked.
