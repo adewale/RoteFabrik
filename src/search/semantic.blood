@@ -66,7 +66,8 @@ pub fn signature(content: str) -> str {
 
 pub fn refresh(directory: str, root: str, model: str, notes: Vec<rotefabrik.notes.Note>,
     date: std.time.Date, policy: Option<rotefabrik.notes.DatePolicy> = .None, retention: u64 = 730,
-    request_wide: bool = false) -> Snapshot needs { std.tasks.Tasks, std.sys.Fs }
+    request_wide: bool = false, metal: rotefabrik.encoder.MetalMode = .Off) -> Snapshot
+    needs { std.tasks.Tasks, std.sys.Fs, std.sys.Stdio, rotefabrik.encoder.Metal }
     fails { std.sys.IoError, bsqlite.Error, std.Malformed, std.json.Bad, std.NotFound,
             rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer,
             rotefabrik.encoder.InvalidEmbedding, InvalidVector } {
@@ -109,7 +110,9 @@ pub fn refresh(directory: str, root: str, model: str, notes: Vec<rotefabrik.note
             if !raw_matches && note != notes[i] { fail .BadInput }
             let text = if note.date.is_empty() { raw.to_str()? } else { note.body.clone() }
             dates[i] = std.time.parse_date(note.created)?
-            keys[i] = signature(text)
+            // Isolate experimental GPU results even when a new run hits the same text.
+            let key = signature(text)
+            keys[i] = if metal is .Off { key } else { "metal-v1/$key" }
             if cached.get_view(row.path) is .Some(hit) && hit.signature == keys[i] {
                 vectors[i] = unpack(hit.semantic)?
             } else {
@@ -124,7 +127,11 @@ pub fn refresh(directory: str, root: str, model: str, notes: Vec<rotefabrik.note
     if !missing.is_empty() {
         let weights = rotefabrik.minilm.load_weights(std.path.join(model, "model.safetensors"))?
         let tok = rotefabrik.wordpiece.load_tokenizer(std.path.join(model, "tokenizer.json"))?
-        let fresh = rotefabrik.encoder.encode_batch_parallel(weights, tok, missing, request_wide)?
+        let fresh = if metal is .Off {
+            rotefabrik.encoder.encode_batch_parallel(weights, tok, missing, request_wide)?
+        } else {
+            rotefabrik.encoder.encode_metal(weights, tok, missing, metal)?
+        }
         for j in 0..positions.len() { vectors[positions[j]] = fresh[j].clone() }
     }
     let writes: Vec<storage.VectorWrite> = []

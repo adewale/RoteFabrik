@@ -31,7 +31,7 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env }
             std.NotFound, rotefabrik.notes.Limit, rotefabrik.minilm.InvalidWeights,
             rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding,
             rotefabrik.semantic.InvalidVector } {
-    provide { std.tasks.PoolTasks } {
+    provide { std.tasks.PoolTasks, rotefabrik.encoder.Metal } {
         let args = std.os.args()
         if args.len() != 1 { return 2 }
         let source = "tests/fixtures/clusters"

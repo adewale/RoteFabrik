@@ -111,7 +111,7 @@ test "invalid sizes and non-finite values fail before scoring" {
 
 @tag("native")
 test "a warm cache restores full physical text and virtual bodies in caller order" {
-    provide { std.sys.MemFs, std.tasks.PoolTasks } {
+    provide { std.sys.MemFs, std.tasks.PoolTasks, std.sys.Stdio.Null, rotefabrik.encoder.Metal } {
         let root = "/v"
         std.sys.Fs.create_dir(root)?
         let content = "---\ntitle: First\n---\nBody"
@@ -141,6 +141,9 @@ test "a warm cache restores full physical text and virtual bodies in caller orde
         s.notes.reverse()
         let snap = refresh(dir, root, "/absent", s.notes, day)?
         assert snap.changed == 0 && snap.unchanged == 3
+        // A Metal run cannot accept CPU entries when no model is present.
+        let gpu: Option<Snapshot> = try refresh(dir, root, "/absent", s.notes, day, .None, 730, false, .On)
+        assert gpu.is_none()
         for i in 0..3u64 { assert snap.vectors[i][2-i] == 0.9f32 }
         s.notes[0].body = "wrong"
         let stale: Option<Snapshot> = try refresh(dir, root, "/absent", s.notes, day)
