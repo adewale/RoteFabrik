@@ -169,11 +169,16 @@ The test checks CPU flags and looks for wide fused multiply-add instructions wit
 
 ## Experimental Apple GPU projections
 
-The published 0.0.1 binaries predate this option. New macOS source builds can ask
-Metal to compute the six dense projections per MiniLM layer for uncached notes.
-CPU inference remains the default. RF-319 validated the native Metal path on
-an Apple M2 Ultra for the small checks below. Larger-vault and full-pipeline
-compatibility and native performance are not established by these checks.
+The published 0.0.1 binaries predate this option. macOS source builds and the
+planned 0.0.2 Apple silicon archive can ask Metal to compute the six dense
+projections per MiniLM layer for uncached notes. The [new archive's release
+gates](release-0.0.2.md) are still pending; source validation is not extracted-
+binary qualification. CPU inference remains the default, and Metal requires
+explicit `RF_METAL=1`. RF-319 validated the native Metal path on an Apple M2
+Ultra for the small checks below. Larger-vault and full-pipeline compatibility
+and native performance are not established by these checks. The separate
+[Mac benchmark report](../benchmarks/qualification/macos-arm64/README.md) owns
+candidate performance evidence; those measurements do not qualify a new archive.
 
 Start with a disposable copy of a vault and [set up the model](weights.md).
 Use an Apple silicon Mac running macOS 15 or later. Run the comparison before
@@ -264,6 +269,12 @@ SHA-256 of the checked release and compilers:
 | `build/rf` | `c77ac05ee8cbd115a8ce718e24742dae88ae2d09f602232b016943e00f99ef04` |
 | Blood executable | `f2e9986967b3ada0822e812c0e2bb3642258170ad10f06b35ed996df7ad625c8` |
 | Apple Clang executable | `47329d4bda4a5d8b231eafd906eb54d319e430157cd435bd89b7809cdbba70af` |
+
+This checked executable was built from source
+`8a908569400b88ea0747c338d326f24d19f96cf3` and reports version 0.0.1.
+It is also the frozen Metal timing candidate. Changing the CLI version to
+0.0.2 changes executable bytes; neither the exact timings nor the identity
+of this binary transfers to the planned 0.0.2 release.
 
 The backend/cache lifecycle remains unchanged: a same-backend hit bypasses
 inference, a different-backend key requires fresh computation, and failed

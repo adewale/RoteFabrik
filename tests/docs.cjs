@@ -68,6 +68,26 @@ const readme = read('README.md')
 // A release without an entry for its version is easy to miss.
 const version = read('package.blood').match(/^    version: "([^"]+)"/m)[1]
 assert(read('CHANGELOG.md').includes('\n## '+version+' ('),'CHANGELOG.md has no entry for '+version)
+// RF-326 prepares a Mac release; these are documentation identity checks, not
+// a verifier for an archive that has not yet been built and qualified.
+assert.equal(version,'0.0.2')
+assert(read('src/cli/cli.blood').includes('"RoteFabrik '+version+'\\n"'),
+    'CLI --version must agree with package.blood')
+const currentChecklist = 'docs/release-'+version+'.md'
+assert(tracked.has(currentChecklist),'Track the current release checklist')
+const preparation = read(currentChecklist)
+assert(preparation.startsWith('# RoteFabrik '+version+' release checklist\n'))
+assert(readme.includes('https://github.com/adewale/RoteFabrik/releases/tag/v'+version))
+assert(readme.includes('['+'Mac '+version+']'))
+assert(readme.includes('[Linux 0.0.1]'))
+assert(readme.includes('('+currentChecklist+')'))
+assert(read('docs/README.md').includes('(release-'+version+'.md)'))
+assert(preparation.includes('RoteFabrik-'+version+'-macos-arm64.tar.gz'))
+assert(preparation.includes('No Linux '+version+' archive or qualification is claimed.'))
+assert(preparation.includes('Source commit: **pending**'))
+assert(preparation.includes('Archive SHA-256: **pending**'))
+assert(!preparation.includes('- [x]'),'New archive gates must remain pending until independently checked')
+console.log('Checked current package/CLI version, download scope and pending release checklist.')
 const study = 'benchmarks/qualification/matrix-0bc1fe3'
 const report = file => read(path.join(study,file))
 // Match the licensed repack to the timed program. Keep both sets of receipts.

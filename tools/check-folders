@@ -1,13 +1,24 @@
 #!/bin/sh
 # Native RF-315 regression. Optional controls are a pre-fix probe and 0.0.1 CLI.
+# --rf adds the current packaged CLI without replacing either negative control.
 set -eu
 cd "$(dirname "$0")/.."
 if [ "$(uname -s)" != Darwin ]; then
     echo 'check-folders requires native macOS with hdiutil and diskutil.' >&2
     exit 1
 fi
+current_rf=
+if [ "${1:-}" = --rf ]; then
+    if [ "$#" -lt 2 ]; then
+        echo 'usage: tools/check-folders [--rf CURRENT_RF] [PROBE [PRE_FIX_PROBE [PRE_FIX_RF]]]' >&2
+        exit 2
+    fi
+    current_rf=$2
+    test -x "$current_rf"
+    shift 2
+fi
 if [ "$#" -gt 3 ]; then
-    echo 'usage: tools/check-folders [PROBE [PRE_FIX_PROBE [PRE_FIX_RF]]]' >&2
+    echo 'usage: tools/check-folders [--rf CURRENT_RF] [PROBE [PRE_FIX_PROBE [PRE_FIX_RF]]]' >&2
     exit 2
 fi
 for executable in "$@"; do test -x "$executable"; done
@@ -36,7 +47,22 @@ if [ "$#" -eq 0 ]; then
 fi
 legacy=${2:-}
 old_rf=${3:-}
-if [ -n "$old_rf" ]; then command -v node >/dev/null; fi
+if [ -n "$old_rf" ] || [ -n "$current_rf" ]; then command -v node >/dev/null; fi
+check_current_cli() {
+    "$current_rf" init "$vault" --exclude Work/Private/ --json > "$scratch/$mode-current-cli.json"
+    node -e '
+        const assert = require("node:assert/strict");
+        const fs = require("node:fs");
+        const [path, mode] = process.argv.slice(1);
+        const result = JSON.parse(fs.readFileSync(path, "utf8"));
+        // Handwritten fixture counts, independent of native lookup and probes.
+        const notes = mode === "ci" ? 8 : 11;
+        const eligible = mode === "ci" ? 5 : 8;
+        assert.equal(result.notes, notes);
+        assert.equal(result.eligible, eligible);
+        console.log(`${mode} current CLI: notes=${result.notes}, eligible=${result.eligible}.`);
+    ' "$scratch/$mode-current-cli.json" "$mode"
+}
 
 # These literals are the oracle, not results recovered from native lookup.
 cat > "$scratch/mixed" <<'PATHS'
@@ -123,6 +149,7 @@ for mode in ci cs; do
     "$probe" "$vault" > "$scratch/$mode-got"
     diff -u "$scratch/$mode-want" "$scratch/$mode-got"
     echo "$mode current: exact discovery, eligibility, citation and repeated lexical paths passed."
+    if [ -n "$current_rf" ]; then check_current_cli; fi
     if [ -n "$legacy" ]; then
         "$legacy" "$vault" > "$scratch/$mode-old"
         if [ "$mode" = ci ]; then
@@ -149,7 +176,8 @@ for mode in ci cs; do
             console.log(`${mode} 0.0.1 CLI: notes=${result.notes}, eligible=${result.eligible}; contract expected ${mode === "ci" ? 5 : 8}.`);
         ' "$scratch/$mode-old-cli.json" "$mode"
     fi
-    # Check the current build again after legacy readers touched managed state.
+    # Check the current CLI and probe again after legacy readers touched state.
+    if [ -n "$current_rf" ]; then check_current_cli; fi
     "$probe" "$vault" > "$scratch/$mode-repeat"
     diff -u "$scratch/$mode-want" "$scratch/$mode-repeat"
     manifest "$vault" > "$scratch/$mode-after"

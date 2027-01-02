@@ -19,7 +19,7 @@ Start with the [specification](project/SPEC.md) and [plan](project/PLAN.md). Use
 
 Edit [features.md](features.md) to update the guide. From the repository root, run [`tools/export-features`](../tools/export-features) with Bash, Node.js 24 and Pandoc 3 (tested with 3.1.11.1). Commit the Markdown and generated HTML together. Run `tools/check-readme --docs-only` to check the source digest, generator descriptions and IDs without Pandoc.
 
-Start with [contributing](../.github/CONTRIBUTING.md) and [running the tests](../tests/README.md). Read the [compatibility policy](testing.md), [state-machine reviews](audits.md) and [0.0.1 release checklist](release-0.0.1.md). The [roadmap](project/ROADMAP.md) and [log](project/LOG.md) record dependencies, fixes and remaining platform checks. The [porting lessons](../Porting_lessons.md) explain how to divide a port among agents.
+Start with [contributing](../.github/CONTRIBUTING.md) and [running the tests](../tests/README.md). Read the [compatibility policy](testing.md), [state-machine reviews](audits.md), [pending 0.0.2 release checklist](release-0.0.2.md) and [historical 0.0.1 release records](release-0.0.1.md). The [roadmap](project/ROADMAP.md) and [log](project/LOG.md) record dependencies, fixes and remaining platform checks. The [porting lessons](../Porting_lessons.md) explain how to divide a port among agents.
 
 See the [five-size measurements](../benchmarks/qualification/matrix-0bc1fe3/README.md), [corpus replays](../benchmarks/corpora/README.md) and [platform checks](portability.md). The [initial comparison](comparison.md) and [earlier scale study](scale.md) preserve failures that shaped the current checks.
 

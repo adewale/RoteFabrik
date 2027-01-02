@@ -23,16 +23,18 @@ RoteFabrik is a [Blood](https://blood-lang.org/) port of [GeistFabrik](https://g
 
 ## Install
 
-See [release 0.0.1](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1) for the available downloads. Verify the matching `.sha256` file and keep the four programs and `grammars/` together.
+Choose the download for your platform. Verify the matching `.sha256` file and keep the four programs and `grammars/` together.
 
-- [Apple silicon](docs/distribution-macos.md) requires macOS 15 or later. The programs are not notarized.
-- [Linux x86-64-v3](docs/distribution.md) requires glibc 2.38 or later. AVX-512 is optional. You can also [build from source](#build).
+- [Mac 0.0.2](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.2) is in preparation, not yet published or qualified. See the [pending release gates](docs/release-0.0.2.md). The [Apple silicon guide](docs/distribution-macos.md) requires macOS 15 or later. The archive will ship without an Apple Developer ID signature or notarization.
+- [Linux 0.0.1](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1) is the separately qualified download. [Linux x86-64-v3](docs/distribution.md) requires glibc 2.38 or later. AVX-512 is optional. No Linux 0.0.2 archive or qualification is claimed.
+
+CPU inference is the default. On supported Macs, [experimental Metal projections](docs/encoder.md#experimental-apple-gpu-projections) require explicit `RF_METAL=1`; an unavailable GPU request fails rather than silently falling back to CPU. You can also [build portable source](#build) on either platform.
 
 Run `./rf --version` in the extracted folder. The examples below use a source checkout and its sample notes.
 
 ## Build
 
-Install [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and Clang 16 or newer. We tested with Clang 19 on Linux and Apple Clang 21 on a Mac.
+Install [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and Clang 16 or newer. We tested with Clang 19 on Linux and Apple Clang 21 on a Mac. Source builds remain portable; this does not qualify a new Linux 0.0.2 binary.
 
 ```sh
 git clone https://github.com/adewale/RoteFabrik.git
@@ -92,4 +94,6 @@ All 45 geists ran and all 1,353 ordered results matched, including repeats. At 1
 
 We compared GF `5466be6` and RF `0bc1fe3` on the same four Linux CPUs using the candidate’s [optional AVX-512 projections](docs/encoder.md#optional-avx-512-projections). The [tagged Linux build](benchmarks/qualification/linux-x86_64-v3/README.md) passed separate compatibility checks.
 
-[User guide](docs/README.md) · [Dependencies](docs/dependencies.md) · [Report a bug](https://github.com/adewale/RoteFabrik/issues/new/choose) · [Contribute](.github/CONTRIBUTING.md) · [Porting lessons](Porting_lessons.md) · [Release checklist](docs/release-0.0.1.md) · [MIT license](LICENSE) · [Notices](docs/README.md#attribution)
+The [Mac benchmark report](benchmarks/qualification/macos-arm64/README.md) retains separate archive and candidate measurements. The Metal timing candidate reports version 0.0.1; its executable is not the new 0.0.2 binary. Those timings are not measurements of the forthcoming release.
+
+[User guide](docs/README.md) · [Dependencies](docs/dependencies.md) · [Report a bug](https://github.com/adewale/RoteFabrik/issues/new/choose) · [Contribute](.github/CONTRIBUTING.md) · [Porting lessons](Porting_lessons.md) · [Release checklist](docs/release-0.0.2.md) · [0.0.1 release records](docs/release-0.0.1.md) · [MIT license](LICENSE) · [Notices](docs/README.md#attribution)
