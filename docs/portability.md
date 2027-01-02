@@ -9,7 +9,7 @@ Both runs used one Apple M2 Ultra and Blood 0.0.30. macOS 27.0.1 ran directly wi
 | `tools/qualify` | Passed. 190 VM tests, 250 native tests and 22 properties with 1,000 seeds each. Nothing skipped. | Passed with the same counts. |
 | Recorded embeddings | Zero absolute error on all 21 | Passed |
 | [Six corpus profiles](../benchmarks/corpora/README.md) | All 1,180 comparisons matched | Not run |
-| `tools/check-scale-replay` at 128, 1,024, 4,096, 5,001 and 10,000 notes | All ordered rows matched | Needs the recorded directory order, see below |
+| `tools/check-scale-replay` at 128, 1,024, 4,096, 5,001 and 10,000 notes | All ordered rows matched | All ordered rows matched |
 | `tools/check-feature-pair` and `tools/check-burst-pair` against GeistFabrik 5466be6 | Passed | Not run |
 
 No timing comparison was made on either system.
@@ -17,7 +17,6 @@ No timing comparison was made on either system.
 ### What differs on a Mac
 
 - **Symlinked vault paths.** RoteFabrik refuses a vault reached through a symlink, including a symlinked parent, and prints the real path to use. This applies on every system. The default macOS temporary directory is below `/var`, a symlink to `/private/var`. Use `realpath "$(mktemp -d)"` for a scratch vault. Apple's `mktemp -d` ignores `TMPDIR`.
-- **Directory order.** `tools/check-scale-replay` pins the order in which the recorded Linux filesystem listed its files. APFS lists them differently, so on macOS the script reports `recordedOrder: false`, checks every timestamp and still requires every ordered row to match. On Linux it stops if the order differs. It did so at 128 notes in the ARM container, whose filesystem is not the recorded one.
 - **Names that differ only in case or Unicode form.** A link resolves only if its characters match the file name exactly. `[[alpha]]` does not find `Alpha.md`, and a composed `é` does not find a decomposed one. GeistFabrik 5466be6 gave the same graph on the same files. A case-only rename is picked up on the next refresh.
 - **Checksums.** Apple's `sha256sum --check` accepts an empty list. An emptied `SHA256SUMS` would pass on macOS and fail on Linux.
 
@@ -32,8 +31,8 @@ GeistFabrik's own embeddings on this Mac differ from the recorded x86 values by 
 | Script | Needs |
 | --- | --- |
 | `tools/package-rc`, `tools/check-candidate`, `tools/build --guarded`, `benchmarks/qualification/check-encoder-builds` | Linux on x86-64. There is no macOS package. |
-| `benchmarks/qualification/paired` and `test-paired` | `taskset` or `/proc`. `test-paired` passed on Linux ARM. |
-| `benchmarks/qualification/replay-scale` and `collect-large` | GNU `realpath` and `mv`. `replay-scale` also needs the archived directory order. |
+| `benchmarks/qualification/paired` and `test-paired` | `taskset` or `/proc`. `paired` also needs GNU `realpath` and `stat`. `test-paired` passed on Linux ARM. |
+| `benchmarks/qualification/replay-scale` and `collect-large` | GNU `realpath` and `mv`. `replay-scale` also needs GNU `find` and the archived directory order, because it replays releases whose output depended on that order. |
 
 `tools/measure` and `tools/scale-run` need GNU time. On macOS, install `gnu-time` with Homebrew. `benchmarks/corpora/terms/reopen` no longer uses GNU-only options, but has not been run on macOS because its 10,000-file corpus and reference database are not in the repository.
 

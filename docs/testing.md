@@ -66,13 +66,13 @@ node tools/feature-pair.cjs "$work/pair" | cmp - "$work/summary.json"
 node tools/check-feature-controls.cjs "$work/pair"
 ```
 
-The live runner launches each engine in its own scratch vault. It pins the source note contents, timestamps, traversal order, UTC and the session date. It verifies program, grammar and model hashes across the run. Record the two Git revisions separately. The runner cannot identify the source behind an arbitrary launcher. Omit the output path to discard transcripts. The Node verifier compares saved command results. The shell runner also checks source integrity, status codes and journal side effects.
+The live runner launches each engine in its own scratch vault. It pins the source note contents, timestamps, UTC and the session date. It verifies program, grammar and model hashes across the run. Record the two Git revisions separately. The runner cannot identify the source behind an arbitrary launcher. Omit the output path to discard transcripts. The Node verifier compares saved command results. The shell runner also checks source integrity, status codes and journal side effects.
 
 The last command alters temporary copies of the transcripts, requires each change to fail the verifier and checks that restoring the originals restores the verdict. The same-total negative control swaps two successful, empty generator rows. The verifier must reject it. The post-write replay independently compares the stage counts and surviving text. Replacing a survivor with a different question must fail even when all the counts still match. See the [compatibility boundaries](compatibility.md).
 
 ## Replay a large vault without retiming it
 
-`tools/check-scale-replay` regenerates one of the five matrix inputs and checks the [retained GeistFabrik row digests](../benchmarks/qualification/matrix/evidence.json) for the first pair of that size. It also verifies input hashes and traversal order, the trace of every generator and the graph-only preview. Use a temporary directory on Linux tmpfs with sufficient space. A different discovery order should fail the test.
+`tools/check-scale-replay` regenerates one of the five matrix inputs and checks the [retained GeistFabrik row digests](../benchmarks/qualification/matrix/evidence.json) for the first pair of that size. It also verifies input hashes and timestamps, the trace of every generator and the graph-only preview. The result must not depend on the order in which a filesystem lists the notes. The reader sorts notes by path. With that sorting removed, `tools/check-compat` fails because the nested Mara vault gives different suggestions, and `tools/check-notes` fails too. The generated vaults here are flat, so this check does not detect it.
 
 ```sh
 tools/check-scale-replay "$PWD/build/rf" 128

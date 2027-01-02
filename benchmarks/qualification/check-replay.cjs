@@ -10,21 +10,21 @@ const {compareDbPaths} = require('../scale/compare-index.cjs')
 const [dir, sample, archive] = process.argv.slice(2)
 const reference = require('./matrix/evidence.json').filter(r=>r.sample===sample && r.rep===1)
 assert.equal(reference.length,1)
-const [{input,discovery,phases,registry,database,equal}] = reference
+const [{input,phases,registry,database,equal}] = reference
 assert.equal(equal,true)
 validateRegistry(registry)
 const text = file=>readFileSync(join(dir,file),'utf8')
 const sha = value=>createHash('sha256').update(value).digest('hex')
 assert.equal(sha(text('input.sha256')),input,'Source contents')
-// tools/scale-vault stamps every note at noon UTC on 2026-01-31.
-for (const line of text('order').trimEnd().split('\n')) assert(line.endsWith('\t1769860800.0000000000'),line)
-// The recorded order belongs to a Linux filesystem. APFS lists the same files in
-// another order. Report that, and still require every ordered result to match.
-const recordedOrder = sha(text('order'))===discovery
-assert(recordedOrder || process.platform==='darwin','Enumeration and timestamps')
+// The input digest pins every name and its contents. tools/scale-vault stamps
+// each note at noon UTC on 2026-01-31. The order in which a filesystem lists
+// them is not part of the contract, so the same rows must come back from any.
+const times = text('times').trimEnd().split('\n')
+assert.equal(times.length,Number(sample))
+for (const line of times) assert(line.endsWith('\t1769860800.0000000000'),line)
 assert.equal(text('rf-init.err'),'')
 assert(text('rf-init.txt').startsWith(sample+' files, '+sample+' notes, '))
-const result = {notes:Number(sample),recordedOrder,geists:registry.executed,producing:registry.produced,matched:{},database:null}
+const result = {notes:Number(sample),geists:registry.executed,producing:registry.produced,matched:{},database:null}
 const all = registry.ids.map((id,i)=>'RF_GEIST '+id+' '+registry.counts[i]+'\n').join('')
 for (const phase of ['cold','repeat','raw','full','graph']) {
     const expected = phases[phase].rows
