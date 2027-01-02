@@ -8,6 +8,8 @@ In the [sample notebook](tests/fixtures/mara-01/input/Personal/The%20first%20bow
 
 A default session filters out repetition and samples up to five suggestions. That gives a forgotten note a chance to surface alongside a favourite. You choose which links to follow, what to write in your journal and [which geists to keep](docs/config.md).
 
+[Explore the features and all 45 geists](docs/features.md)
+
 RoteFabrik is a [Blood](https://blood-lang.org/) port of [GeistFabrik](https://github.com/adewale/geist_fabrik). The CLI and compiled plugins run locally without Python. The default build targets Linux on x86-64-v3 CPUs.
 
 ## Build

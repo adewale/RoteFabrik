@@ -4,6 +4,7 @@
 
 ## Work with a vault
 
+- [Explore the features and all 45 geists](features.md) by task and audience.
 - [Run a preview](preview.md), choose geists, save a journal and compare sessions.
 - [Configure the vault](config.md), [read the statistics](stats.md) and [understand word bursts](burst.md).
 - [Install the pinned MiniLM files](weights.md). Use materialized files from Git LFS. If you have an older index, the first semantic refresh replaces cached v1 and v2 embeddings with [v3 entries](encoder.md#cpu-floating-point-behavior).
