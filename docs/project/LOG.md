@@ -545,3 +545,5 @@ RF-320 claimed by macbench from c7f717f on `rf/320-macbench`. Own the native tim
 RF-320 runner in review at 3b167a286ceb27417fecb40cb2d3079f320a8fb7. The tests detected a previously accepted duplicate repetition. Replaying 144 earlier Mac samples preserved the published medians. Native timings require an Apple silicon host. RF-318 built the Linux package at 377d849 and passed the read-only extraction, plugin and journal checks. The longer corpus and command checks are in progress.
 
 RF-320 returned to macbench. Review of 3b167a2 found three corrupted GeistFabrik records that still allowed speedups. Reject inconsistent filter stages, inflated generated counts and an error on stderr. Review the next candidate independently.
+
+RF-319 in review at 32ff64a6cc401eeca85c7ea3c77169b4119af964. The Linux test caught the previously ignored switch. Three layout and batching tests passed. The Darwin ARM build emitted LLVM IR. No on-device measurements or GPU execution have been reported.
