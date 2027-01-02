@@ -70,7 +70,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-269 | done | coordinator | RF-250,RF-274 | Verify the original 10,000-file corpus, temporal matrix and full Mara histories with independent state and output checks. |
 | RF-271 | done | groups | RF-250 | Preserve the earliest estimated physical creation time through edits and reset it after a committed deletion. Check declaration precedence. |
 | RF-272 | done | words | RF-260 | Validate declared and filename cohort dates and distinguish newly observed paths from previously empty documents. |
-| RF-270 | blocked | coordinator | RF-267,RF-265,RF-266,RF-268,RF-269,RF-271,RF-272,RF-312 | Qualify release on matched workloads with independent review. |
+| RF-270 | blocked | coordinator | RF-267,RF-265,RF-266,RF-268,RF-269,RF-271,RF-272,RF-312,RF-316 | Qualify release on matched workloads with independent review. |
 | RF-273 | done | groups | RF-261 | Isolate the first reversed comparison at 5,001 notes. Require all 98 groups without changing sorting rules or tolerances. |
 | RF-267 | done | coordinator | RF-260,RF-261,RF-262,RF-263,RF-264,RF-273 | Repeat scale qualification with matched outputs, histories, multiple runs at 4,096 and a full registry above the 5,000-note clustering threshold. |
 | RF-275 | done | wrapper | RF-267 | Reproduce the spurious exit, preserve failures and record a verifiable terminal result. |
@@ -114,6 +114,8 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-313 | done | coordinator | RF-305 | Name the real path when a vault is refused for going through a symlink, and make the README setup work on a clean Mac. |
 | RF-314 | done | coordinator | RF-311 | Check that a vault gives the same results in any listing order, without requiring the order one filesystem produced. |
 | RF-315 | blocked | coordinator | RF-312 | Keep saved sessions and templates out of the notes when a case-insensitive filesystem holds their folder under different capitals. Match the outcome of [GeistFabrik issue 102](https://github.com/adewale/geist_fabrik/issues/102). |
+| RF-316 | active | coordinator | RF-312,RF-314 | Build a macOS ARM archive and pass the candidate checks on the extracted files, including a clean virtual machine on the oldest supported macOS. |
+| RF-317 | active | coordinator | RF-307,RF-312 | Capture the Mara v15 database on a Mac with the published helper. |
 
 ## Release evidence
 

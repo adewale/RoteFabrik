@@ -517,3 +517,7 @@ RF-314 accepted at a5cb2cb and integrated at 11f1ae6. The reviewer damaged saved
 RF-266 is done. macOS ARM and glibc Linux ARM passed the semantic, peer and recovery cases, and the untested targets are now listed. The coordinator took one additional operating system as enough, because Windows support in the pinned toolchain is experimental. RF-270 waits for the owner to choose the release scope and approve an archive.
 
 Owner decisions on 2 January 2027. 0.0.1 will not be released until Mac support is verified. The journal folder problem goes to GeistFabrik first, filed as [issue 102](https://github.com/adewale/geist_fabrik/issues/102) after reproducing it at 5466be6. RF-315 is blocked until that is settled.
+
+Merged origin/main at f97b9e9 as 7c64fb8. tools/check passed on macOS ARM with 190 VM tests, 250 native tests and 22 properties, and nothing skipped.
+
+RF-316 and RF-317 claimed by coordinator from 7c64fb8 on `rf/316-macos-archive`. Own `tools/package-rc`, `tools/check-candidate`, `tools/stage-mara-history`, `benchmarks/corpora/check-candidate.cjs`, `docs/distribution*.md`, `docs/release-0.0.1.md`, `docs/portability.md` and `tests/fixtures/import/README.md`. Next check-in after a macOS archive passes the candidate checks.
