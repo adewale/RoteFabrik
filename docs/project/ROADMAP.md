@@ -122,7 +122,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-321 | done | coordinator | RF-318 | Attach the qualified Linux archive and its checksum to v0.0.1 and verify the download. Requires authenticated GitHub release uploads. |
 | RF-322 | done | coordinator | RF-315 | Verify journal and template folder exclusions on native case-insensitive and case-sensitive APFS, with a failing pre-fix control. |
 | RF-323 | done | release-coordinator | RF-319,RF-320,RF-321,RF-322,RF-325,RF-326 | Qualify the 0.0.2 extracted archive and independently review source, platform scope and release evidence. |
-| RF-324 | review | publisher | RF-323,RF-327 | Tag and publish 0.0.2, download and verify its assets, and record the supported platform scope. |
+| RF-324 | done | publisher | RF-323,RF-327 | Tag and publish 0.0.2, download and verify its assets, and record the supported platform scope. |
 | RF-325 | done | coordinator | RF-319 | Remove conditional-assert warnings from native Metal tests without silent platform passes, preserve real GPU assertions and pass frozen lint. |
 | RF-326 | done | release-prep | RF-319,RF-322,RF-325 | Prepare consistent 0.0.2 versions and platform documentation; strengthen clean-Mac and packaged APFS CLI gates without weakening historical checks. |
 | RF-327 | done | receipt-repair | RF-323 | Correct mislabeled clean-Mac raw-count receipt fields using frozen independent fixtures; preserve archive and runtime evidence, and add corruption sensitivity. |
