@@ -1,0 +1,11 @@
+#!/bin/sh
+# macOS ships bash 3.2, where a false [[ ]] or (( )) on a line of its own does
+# not stop a script under set -e. Require an explicit || on every such line.
+set -eu
+cd "${1:-$(dirname "$0")/..}"
+found=$(grep -rnE '^[[:space:]]*(\[\[.*\]\]|\(\(.*\)\))[[:space:]]*$' tools benchmarks verification tests || true)
+if [ -n "$found" ]; then
+    echo "$found"
+    echo 'These checks are ignored by the bash on macOS. Add || and an error.' >&2
+    exit 1
+fi

@@ -33,4 +33,4 @@ node --no-warnings benchmarks/scale/check-preview.cjs "${order[@]}" "${blocks[@]
 "${check[@]}" --collect "$dir" "$receipt" "$temp/output" "$temp"
 # Publish only the complete verified directory, without overwriting a peer.
 mv -Tn -- "$temp/output" "$dest"
-[[ ! -d $temp/output ]]
+[[ ! -d $temp/output ]] || { echo "The output directory already exists." >&2; exit 1; }

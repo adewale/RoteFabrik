@@ -25,9 +25,9 @@ tools/stage-sample mara-01 "$work/vault"
     cd "$work"
     "$gf" init "$work/vault"
     if [[ $(uname -s) == Darwin ]]; then
-        # GeistFabrik's embeddings on ARM Macs differ in the last digits from the
-        # recorded x86 ones, which adds a cluster_mirror suggestion. Turn it off
-        # so the sampled session matches. The texts are still checked below.
+        # On an ARM Mac GeistFabrik sorts tied distances differently, even with the
+        # recorded embeddings, and cluster_mirror finds an extra cluster. Turn it
+        # off so the sampled session matches. The texts are still checked below.
         config="$work/vault/_geistfabrik/config.yaml"
         node - "$config" <<'NODE'
 const fs = require('node:fs')
@@ -41,7 +41,7 @@ NODE
     "$gf" invoke "$work/vault" --date 2024-01-31 --write
 )
 db="$work/vault/_geistfabrik/vault.db"
-[[ -s $db && ! -L $db && -s "$work/vault/geist journal/2024-01-31.md" ]]
+[[ -s $db && ! -L $db && -s "$work/vault/geist journal/2024-01-31.md" ]] || { echo "GeistFabrik did not leave a database and a journal." >&2; exit 1; }
 for suffix in -wal -shm -journal; do
     if [[ -e $db$suffix || -L $db$suffix ]]; then
         echo "Refusing to detach a database with a $suffix sidecar." >&2

@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 commit=$(git rev-parse HEAD)
 stamp=$(git log -1 --format=%ct)
 version=$(awk -F'"' '/^    version:/ { print $2 }' package.blood)
-[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "package.blood has no plain release version." >&2; exit 1; }
 case "$(uname -s -m)" in
     'Linux x86_64')
         platform=linux-x86_64-v3 cpu=x86-64-v3 mode=--guarded guide=docs/distribution.md
@@ -53,15 +53,15 @@ for exe in rf link_density_analyser words_1 hubs_1; do
     if [[ $platform == macos-arm64 ]]; then
         # Nothing outside the system libraries, and the promised minimum version.
         codesign --verify --strict "$dir/$exe"
-        [[ $(otool -l "$dir/$exe" | awk '$1=="minos" {print $2}') == 15.0 ]]
+        [[ $(otool -l "$dir/$exe" | awk '$1=="minos" {print $2}') == 15.0 ]] || { echo "$exe does not target macOS 15.0." >&2; exit 1; }
         if otool -L "$dir/$exe" | tail -n +2 | grep -v '^[[:space:]]*/usr/lib/'; then
             echo "$exe links a library that macOS does not provide." >&2
             exit 1
         fi
     fi
 done
-[[ $("$dir/rf" --version) == "RoteFabrik $version" ]]
-[[ $(git rev-parse HEAD) == "$commit" && -z $(git status --porcelain) ]]
+[[ $("$dir/rf" --version) == "RoteFabrik $version" ]] || { echo "The built program reports another version." >&2; exit 1; }
+[[ $(git rev-parse HEAD) == "$commit" && -z $(git status --porcelain) ]] || { echo "The checkout changed during the build." >&2; exit 1; }
 {
     echo "RoteFabrik $version"
     echo "source $commit"

@@ -47,7 +47,7 @@ if [[ -n $prior ]]; then
     cp -a "$tmp/on/"*.md "$tmp/upgrade/"
     RF_AVX512=0 "$prior" invoke "$tmp/upgrade" --date 2026-01-30 --geist link_density_analyser --no-filter >"$tmp/before.txt"
     db="$tmp/upgrade/_rotefabrik/rote.db"
-    [[ -f $db && ! -e $db-journal && ! -e $db-wal && ! -e $db-shm ]]
+    [[ -f $db && ! -e $db-journal && ! -e $db-wal && ! -e $db-shm ]] || { echo "The earlier database is missing or was left open." >&2; exit 1; }
     cp "$db" "$tmp/before.db"
     RF_AVX512=1 "$accelerated" invoke "$tmp/upgrade" --date 2026-01-31 --geist link_density_analyser --no-filter >"$tmp/after.txt"
     cmp "$tmp/on.txt" "$tmp/after.txt"

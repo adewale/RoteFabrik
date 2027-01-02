@@ -2,7 +2,7 @@
 # Run in the source root. Supply the same runner and args as the ABI checks.
 set -euo pipefail
 umask 077
-[[ $# -ge 2 && $1 == /* && -x $1 ]]
+[[ $# -ge 2 && $1 == /* && -x $1 ]] || { echo "usage: semantic-smoke ABSOLUTE_PROGRAM ARGUMENT..." >&2; exit 1; }
 : "${RF_MODEL:?Set RF_MODEL to the absolute path of the pinned MiniLM model}"
 cli=$1
 out=$2
