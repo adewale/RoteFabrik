@@ -1,11 +1,8 @@
 # RoteFabrik 0.0.1 release checklist
 
-**Unpublished.** The release needs one archive per platform, built from the same commit.
+**Unpublished.** 0.0.1 ships one archive, for macOS on Apple silicon. It [passed its checks](../benchmarks/qualification/macos-arm64/README.md), including a clean virtual machine.
 
-| Archive | State |
-| --- | --- |
-| macOS ARM | [Checked](../benchmarks/qualification/macos-arm64/README.md), including a clean virtual machine. |
-| Linux x86-64-v3 | Must be rebuilt. The [archive already checked](../benchmarks/qualification/matrix-0bc1fe3/README.md) came from [8ea8f85](https://github.com/adewale/RoteFabrik/tree/8ea8f8593222dad0a2ef4364834bda303e5d02a7), before the clearer symlink message and the packaging changes. |
+**No Linux archive in this release.** The [archive already checked](../benchmarks/qualification/matrix-0bc1fe3/README.md) came from [8ea8f85](https://github.com/adewale/RoteFabrik/tree/8ea8f8593222dad0a2ef4364834bda303e5d02a7), before the clearer symlink message. Replacing it needs an x86-64 machine with AVX-512, which was not available on 2 January 2027. Linux users can [build from source](../README.md#build).
 
 The older Linux archive has SHA-256 `c401071981c8aced90ed9496a218a635756ad513f9312789d617c19311915f3c` ([recorded here](../benchmarks/qualification/matrix-0bc1fe3/licensed/RoteFabrik-0.0.1-linux-x86_64-v3.tar.gz.sha256)). A still earlier timing archive has the same filename and a different digest.
 
@@ -16,7 +13,7 @@ Publish the 0.0.1 section of the [changelog](../CHANGELOG.md). The details below
 A default preview generates up to five suggestions from a Markdown vault. You can inspect individual generators and save a dated journal. The CLI and three plugin executables run offline. The [sample](../README.md#try-it) works without the model. A full preview needs [two MiniLM files](weights.md). Models, databases and notes are separate from the archive.
 
 - The macOS archive requires **Apple silicon and macOS 15 or newer**. It links only the system library.
-- The Linux archive requires **Linux x86-64-v3 and glibc 2.38 or newer**. The highest required GLIBC symbol version was 2.38 for `rf` and 2.34 for the peers. Optional [AVX-512 projections](encoder.md#optional-avx-512-projections) require explicit opt-in. Timings use this mode.
+- A Linux archive, when there is one, requires **Linux x86-64-v3 and glibc 2.38 or newer**. The highest required GLIBC symbol version was 2.38 for `rf` and 2.34 for the peers. Optional [AVX-512 projections](encoder.md#optional-avx-512-projections) require explicit opt-in. Timings use this mode.
 - Keep the executables and `grammars/` together. Use a disposable copy before upgrading. Back up the vault and closed database. Follow the [history guide](import.md) for existing sessions.
 - A preview updates `_rotefabrik/`. A write uses the same journal path as GeistFabrik. Review existing entries before using `--force`. If [recovery](journal.md) reports conflicting files, preserve them for manual reconciliation. Trust each external executable individually. Tests cover the [density suggestion](plugins.md) and the [metadata and vault-function contracts](extensions.md).
 - The [six-profile runner](../benchmarks/corpora/README.md) uses a benchmark-only command to reproduce shared weekly state. It updates history using fixed settings. Use it only on disposable corpora.
@@ -93,7 +90,7 @@ On a Mac, `RF_AVX512` has no effect. Also run [`tools/check-clean-mac`](../tools
 
 - [x] Verify [distribution contents and notices](#distribution-review) against the licensed archive.
 - [x] Verify Mac support. The [macOS ARM archive](../benchmarks/qualification/macos-arm64/README.md) passed the candidate checks and a clean macOS 15.6.1 virtual machine.
-- [ ] Rebuild the Linux archive from the release commit on x86-64 and repeat [its checks](#recheck-a-final-archive). The earlier one predates the symlink message and the packaging changes.
+- [ ] After this release, rebuild the Linux archive on x86-64 with AVX-512 and repeat [its checks](#recheck-a-final-archive).
 - [x] Signing. The owner decided on 2 January 2027 to ship 0.0.1 for macOS without an Apple signature or notarization. Browser downloads need the [manual step in the guide](distribution-macos.md).
 - [ ] Approve the exact archive and release notes. Keep the tested source revision distinct from later documentation commits. Rebuild and recheck the package if it changes.
-- [ ] Once approved, tag the source commit shared by both archives as `v0.0.1`. Attach the archives and checksums, download them again, verify the hashes and smoke test before linking the release.
+- [ ] Once approved, tag the source commit in the archive's `BUILD.txt` as `v0.0.1`. Attach the archive and checksum, download them again, verify the hashes and smoke test before linking the release.

@@ -17,8 +17,8 @@ The first release. RoteFabrik reads a folder of Markdown notes and suggests pass
 
 ### Platforms
 
-- macOS 15 or newer on Apple silicon.
-- Linux on x86-64-v3 processors with glibc 2.38 or newer.
+- **macOS 15 or newer on Apple silicon.** Download the archive.
+- **Linux on x86-64-v3 processors.** [Build it from source](README.md#build). There is no Linux download in this release.
 
 Most geists compare meaning and need the [MiniLM model files](docs/weights.md), which are a separate download.
 
