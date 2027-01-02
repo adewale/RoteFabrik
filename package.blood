@@ -14,7 +14,7 @@ Package {
         ]
     }
     name: "rotefabrik"
-    version: "0.0.1"
+    version: "0.0.2"
     deps: [
         Dep { name: "yaml", source: .Blood }
         Dep { name: "storage", source: .Path { path: "storage" }, caps: [.Clock, .Fs, .Random, .Stdio] }
