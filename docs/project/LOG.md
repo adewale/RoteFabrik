@@ -455,3 +455,7 @@ The merged tree passed frozen check and lint (zero warnings), tools/check (190 V
 RF-306 claimed by coordinator from cd7da47 on `rf/306-readme`. Own `README.md`. Next check-in after checking both examples against the recorded and installed CLI output.
 
 RF-306 entered review at ed2c828. Ran the README examples against the licensed preview from 8ea8f85. The targeted question, default five suggestions, user preview and journal write all matched.
+
+RF-306 completed at 6954c51 after independent review of ed2c828. The README links to the talk and shows how sampling and reader choice work. The combined tree passed the frozen check, tools/check (190 VM tests, 250 native tests and 22 properties with 1,000 seeds each) and a release rebuild. The licensed 0.0.1 preview reproduced the question, five ordered suggestions, personal vault preview and journal write in tools/check-readme.
+
+The README demo builds a fresh index from 21 tracked files. Full qualification also needs a detached [GeistFabrik v15 history snapshot](../../tests/fixtures/import/README.md). Separately verified that all six tools/check-import tests passed with the original documented snapshot and that its checksum stayed unchanged. The CLI and statistics checks in tools/check used a later capture with the same five ordered suggestions.
