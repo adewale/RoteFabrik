@@ -118,7 +118,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-317 | done | coordinator | RF-307,RF-312 | Capture the Mara v15 database on a Mac with the published helper. |
 | RF-318 | active | coordinator | RF-316 | Build and check a Linux archive from a released commit. Needs an x86-64 machine with AVX-512. |
 | RF-319 | active | metal | RF-316 | Opt in to Apple GPU projection with a portable CPU fallback and numerical checks. |
-| RF-320 | active | macbench | RF-316 | Extend native Mac paired measurements to 4,096 and 10,000 notes with correctness checks. |
+| RF-320 | review | macbench | RF-316 | Extend native Mac paired measurements to 4,096 and 10,000 notes with correctness checks. |
 
 ## Release evidence
 
