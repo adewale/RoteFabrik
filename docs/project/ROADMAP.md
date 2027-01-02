@@ -125,7 +125,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-324 | blocked | publisher | RF-323,RF-327 | Tag and publish 0.0.2, download and verify its assets, and record the supported platform scope. |
 | RF-325 | done | coordinator | RF-319 | Remove conditional-assert warnings from native Metal tests without silent platform passes, preserve real GPU assertions and pass frozen lint. |
 | RF-326 | done | release-prep | RF-319,RF-322,RF-325 | Prepare consistent 0.0.2 versions and platform documentation; strengthen clean-Mac and packaged APFS CLI gates without weakening historical checks. |
-| RF-327 | todo | - | RF-323 | Correct mislabeled clean-Mac raw-count receipt fields using frozen independent fixtures; preserve archive and runtime evidence, and add corruption sensitivity. |
+| RF-327 | active | receipt-repair | RF-323 | Correct mislabeled clean-Mac raw-count receipt fields using frozen independent fixtures; preserve archive and runtime evidence, and add corruption sensitivity. |
 
 ## Release evidence
 
