@@ -481,3 +481,5 @@ The integrated tree passed the frozen check, tools/check (190 VM, 250 native and
 RF-309 claimed by inventory from 8e54970 on `rf/309-inventory`. Own `docs/features.html`, the optional offline exporter in `tools/`, `docs/README.md` and `tests/docs.cjs`. Next check-in after comparing the offline guide with the 45 generator descriptions.
 
 RF-310 claimed by coordinator from 8e54970 on `rf/310-film`. Own `README.md` and `docs/media/`. Next check-in after verifying the inline film and testing the rendered Markdown. Integrate with RF-309 before publication.
+
+RF-309 in review at 1b46f6f75cba3f309b17d685782386f69c29d899. Two exports matched. The offline inventory check covered the seven groups, 45 IDs and 180 table cells. Seven altered inputs were rejected.
