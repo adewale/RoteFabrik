@@ -1,5 +1,18 @@
 Package {
-    ffi: Ffi {}
+    ffi: Ffi {
+        macos: Link { libs: ["objc"], frameworks: ["Metal", "Foundation"] }
+        symbols: [
+            "MTLCreateSystemDefaultDevice", "NSAutoreleasePool", "MTLCompileOptions",
+            "NSString", "new", "drain",
+            "autorelease", "stringWithUTF8String:", "setFastMathEnabled:",
+            "newCommandQueue", "newLibraryWithSource:options:error:", "newFunctionWithName:",
+            "newComputePipelineStateWithFunction:error:", "newBufferWithBytes:length:options:", "newBufferWithLength:options:",
+            "commandBuffer", "computeCommandEncoder", "setComputePipelineState:",
+            "setBuffer:offset:atIndex:", "setBytes:length:atIndex:", "dispatchThreads:threadsPerThreadgroup:",
+            "endEncoding", "commit", "waitUntilCompleted",
+            "status", "contents", "memcpy"
+        ]
+    }
     name: "rotefabrik"
     version: "0.0.1"
     deps: [

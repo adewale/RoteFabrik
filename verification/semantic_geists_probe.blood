@@ -14,7 +14,7 @@ priv fn copy_input(src: str, root: str, rotate: bool)
 }
 
 priv fn check(id: str, root: str, model: str, when: str)
-    needs { std.tasks.Tasks, std.sys.Stdio, std.sys.Fs }
+    needs { rotefabrik.encoder.Metal, std.tasks.Tasks, std.sys.Stdio, std.sys.Fs }
     fails { rotefabrik.clusters.Invalid, bsqlite.Error, std.sys.IoError, std.Malformed,
             std.json.Bad, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.notes.Limit,
             rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding,
@@ -41,7 +41,7 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env }
             std.json.Bad, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.notes.Limit,
             rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding,
             rotefabrik.semantic.InvalidVector } {
-    provide { std.tasks.PoolTasks } {
+    provide { std.tasks.PoolTasks, rotefabrik.encoder.Metal } {
         let args = std.os.args()
         if args.len() != 1 { return 2 }
         let tmp = std.r#test.TempDir.with_prefix("rf-semantic-geists")?

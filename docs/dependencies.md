@@ -31,7 +31,9 @@ Names omit the `rotefabrik.` namespace prefix. Each row names a place to cut and
 
 **One encoder has three callers.** Route [note refresh](../src/search/semantic.blood), [prompt filtering](../src/session/pipeline_cache.blood) and [cluster phrase scoring](../src/clusters/cluster_keybert.blood) through the same adapter. They have different batch boundaries. Avoid combining their requests while proving equivalence. [NumPy-compatible ordering](../src/clusters/numpy_order.blood) is shared by the encoder and clustering. Move it below both or pass the permutation explicitly to avoid a package cycle. A stable sort can change padding or cluster membership.
 
-**Moving the encoder can break the guarded build.** Only note refresh passes the acceleration request. Calls with fewer than two texts always use the ordinary path. The [compiler wrapper](../tools/cc-avx512) and [IR checks](../tools/avx512.awk) match the compiled `rotefabrik_rotefabrik.encoder.wide_project` and `wide_fma` symbols. Keep those kernels local or update both matchers and [their tests](../tools/test-avx512) together. Recheck the [ordinary and accelerated builds](../benchmarks/qualification/check-encoder-builds).
+**Metal in macOS source builds.** The [optional GPU path](encoder.md#experimental-apple-gpu-projections) uses Blood’s Objective-C interop with the system Metal and Foundation frameworks. Only note refresh can request it. Keep its computation separate from the [Apple API calls and shader](../src/encoder/metal.blood) and its cache signature distinct from the portable encoder. The published 0.0.1 archive predates this option.
+
+**Moving the encoder can break the guarded build.** Only note refresh passes the AVX-512 request. Calls with fewer than two texts skip AVX-512. The [compiler wrapper](../tools/cc-avx512) and [IR checks](../tools/avx512.awk) match the compiled `rotefabrik_rotefabrik.encoder.wide_project` and `wide_fma` symbols. Keep those kernels local or update both matchers and [their tests](../tools/test-avx512) together. Recheck the [ordinary and accelerated builds](../benchmarks/qualification/check-encoder-builds).
 
 ### Text, dates and decisions
 

@@ -1,0 +1,177 @@
+namespace rotefabrik.encoder
+
+// Retained objects are added to our local autorelease pool immediately.
+// Model buffers live for the batch, temporary buffers for one dispatch.
+@derive(Copy)
+@repr(transparent)
+pub struct MetalObject { priv raw: u64 }
+
+@repr(C)
+@derive(Copy)
+pub struct GridSize { priv width: u64, priv height: u64, priv depth: u64 }
+
+pub extern service Metal {
+    @target(os: "macos") fn device() -> Option<MetalObject> = "MTLCreateSystemDefaultDevice"
+    @target(os: "macos") @objc_class("NSAutoreleasePool") fn pool_class() -> MetalObject
+    @target(os: "macos") @objc_class("MTLCompileOptions") fn options_class() -> MetalObject
+    @target(os: "macos") @objc_class("NSString") fn string_class() -> MetalObject
+    @target(os: "macos") @objc("new") fn make(cls: MetalObject) -> Option<MetalObject>
+    @target(os: "macos") @objc("drain") fn drain(pool: MetalObject)
+    @target(os: "macos") @objc("autorelease") fn later(o: MetalObject) -> MetalObject
+    @target(os: "macos") @objc("stringWithUTF8String:") fn text(cls: MetalObject, s: std.ffi.CStr) -> Option<MetalObject>
+    @target(os: "macos") @objc("setFastMathEnabled:") fn fast_math(o: MetalObject, enabled: bool)
+    @target(os: "macos") @objc("newCommandQueue") fn queue(device: MetalObject) -> Option<MetalObject>
+    @target(os: "macos") @objc("newLibraryWithSource:options:error:")
+    fn library(device: MetalObject, source: MetalObject, options: MetalObject, error: Option<std.ffi.MutPtr<u64>>) -> Option<MetalObject>
+    @target(os: "macos") @objc("newFunctionWithName:") fn function(library: MetalObject, name: MetalObject) -> Option<MetalObject>
+    @target(os: "macos") @objc("newComputePipelineStateWithFunction:error:")
+    fn pipeline(device: MetalObject, f: MetalObject, error: Option<std.ffi.MutPtr<u64>>) -> Option<MetalObject>
+    @target(os: "macos") @objc("newBufferWithBytes:length:options:")
+    fn upload(device: MetalObject, @ptr data: [f32], bytes: u64, options: u64) -> Option<MetalObject>
+    @target(os: "macos") @objc("newBufferWithLength:options:")
+    fn allocate(device: MetalObject, bytes: u64, options: u64) -> Option<MetalObject>
+    @target(os: "macos") @objc("commandBuffer") fn command(queue: MetalObject) -> Option<MetalObject>
+    @target(os: "macos") @objc("computeCommandEncoder") fn encoder(command: MetalObject) -> Option<MetalObject>
+    @target(os: "macos") @objc("setComputePipelineState:") fn bind(enc: MetalObject, pipeline: MetalObject)
+    @target(os: "macos") @objc("setBuffer:offset:atIndex:")
+    fn buffer(enc: MetalObject, data: MetalObject, offset: u64, index: u64)
+    @target(os: "macos") @objc("setBytes:length:atIndex:")
+    fn sizes(enc: MetalObject, @ptr data: [u32], bytes: u64, index: u64)
+    @target(os: "macos") @objc("dispatchThreads:threadsPerThreadgroup:")
+    fn dispatch(enc: MetalObject, move grid: GridSize, move group: GridSize)
+    @target(os: "macos") @objc("endEncoding") fn finish(enc: MetalObject)
+    @target(os: "macos") @objc("commit") fn commit(command: MetalObject)
+    @target(os: "macos") @objc("waitUntilCompleted") fn wait(command: MetalObject)
+    @target(os: "macos") @objc("status") fn status(command: MetalObject) -> u64
+    @target(os: "macos") @objc("contents") fn contents(buffer: MetalObject) -> Option<std.ffi.Ptr<f32>>
+    @target(os: "macos") fn copy(@ptr mut dst: [f32], src: std.ffi.Ptr<f32>, bytes: u64) -> std.ffi.Ptr<f32> = "memcpy"
+}
+
+// One thread computes four input rows by four output columns. The final
+// row of the transposed weights stores the bias. Keep the same 384-term
+// FMA partials as project(). Reordering reductions changes cluster ties.
+priv const PROJECTION: str = r#"
+#include <metal_stdlib>
+using namespace metal;
+kernel void project(device const float *x [[buffer(0)]],
+                    device const float4 *weights [[buffer(1)]],
+                    device float4 *out [[buffer(2)]],
+                    constant uint4 &shape [[buffer(3)]],
+                    uint2 pos [[thread_position_in_grid]]) {
+    uint inputs = shape.x, width = shape.y, rows = shape.z;
+    uint base = pos.y * 4;
+    float4 acc[4];
+    for (uint r=0; r<4; ++r) acc[r] = weights[inputs * width + pos.x];
+    for (uint begin=0; begin<inputs; begin+=384) {
+        float4 sums[4];
+        for (uint r=0; r<4; ++r) sums[r] = float4(0.0f);
+        for (uint k=begin; k<begin+384; ++k) {
+            float4 w = weights[k * width + pos.x];
+            for (uint r=0; r<4; ++r) {
+                uint row = min(base+r, rows-1);
+                sums[r] = fma(float4(x[row * inputs + k]), w, sums[r]);
+            }
+        }
+        for (uint r=0; r<4; ++r) acc[r] += sums[r];
+    }
+    for (uint r=0; r<4 && base+r<rows; ++r)
+        out[(base+r)*width + pos.x] = acc[r];
+}
+"#
+
+@derive(Copy)
+priv struct Compute {
+    device: MetalObject
+    queue: MetalObject
+    pipeline: MetalObject
+}
+
+priv fn retained(value: Option<MetalObject>, label: str) -> MetalObject
+    needs { Metal } fails { std.sys.IoError } {
+    let .Some(object) = value else { fail std.sys.io(.Invalid, "RF_METAL failed: $label") }
+    Metal.later(object)
+}
+
+priv fn make_pool() -> MetalObject needs { Metal } fails { std.sys.IoError } {
+    let .Some(p) = Metal.make(Metal.pool_class()) else { fail std.sys.io(.Invalid, "RF_METAL pool") }
+    p
+}
+
+priv fn compute() -> Compute needs { Metal } fails { std.sys.IoError } {
+    let device = retained(Metal.device(), "no Metal device")?
+    let queue = retained(Metal.queue(device), "command queue")?
+    let options = retained(Metal.make(Metal.options_class()), "compile options")?
+    Metal.fast_math(options, false)
+    let source = provide { std.mem.Arena } {
+        let .Ok(s) = try std.ffi.CStr.from_str(PROJECTION) else { fail std.sys.io(.Invalid, "RF_METAL source") }
+        Metal.text(Metal.string_class(), s)
+    }
+    let .Some(code) = source else { fail std.sys.io(.Invalid, "RF_METAL source") }
+    let .Some(name) = Metal.text(Metal.string_class(), c"project") else { fail std.sys.io(.Invalid, "RF_METAL name") }
+    let library = retained(Metal.library(device, code, options, .None), "compile library")?
+    let f = retained(Metal.function(library, name), "lookup kernel")?
+    let pipeline = retained(Metal.pipeline(device, f, .None), "compute pipeline")?
+    Compute { device, queue, pipeline }
+}
+
+@derive(Copy)
+priv struct MetalAffine {
+    kernel: MetalObject
+    inputs: u64
+    outputs: u64
+}
+
+priv fn column_weights(weights: [f32], bias: [f32]) -> Vec<f32> {
+    let inputs = weights.len() / bias.len()
+    let values = Vec.with_capacity<f32>(weights.len() + bias.len())
+    for k in 0..inputs {
+        for j in 0..bias.len() { values.push(weights[j*inputs+k]) }
+    }
+    for b in bias { values.push(b) }
+    values
+}
+
+priv fn upload_affine(gpu: Compute, w: rotefabrik.minilm.Weights, name: str) -> MetalAffine
+    needs { Metal } fails { std.NotFound, std.sys.IoError } {
+    let bias = w.tensor("${name}.bias")?
+    let weights = w.tensor("${name}.weight")?
+    let inputs = weights.len()/bias.len()
+    if inputs % D != 0 || bias.len() % 4 != 0 || inputs*bias.len() != weights.len() {
+        fail std.sys.io(.Invalid, "RF_METAL projection shape")
+    }
+    let values = column_weights(weights, bias)
+    let kernel = retained(Metal.upload(gpu.device, values, values.len()*4, 0), "weights")?
+    MetalAffine { kernel, inputs, outputs: bias.len() }
+}
+
+priv fn metal_dense(gpu: Compute, layer: MetalAffine, x: [f32]) -> Vec<f32>
+    needs { Metal } fails { std.sys.IoError } {
+    let pool = make_pool()?
+    defer Metal.drain(pool)
+    let rows = x.len()/layer.inputs
+    if rows == 0 || rows > 2048 || rows*layer.inputs != x.len() {
+        fail std.sys.io(.Invalid, "RF_METAL input shape")
+    }
+    let count = rows*layer.outputs
+    let input = retained(Metal.upload(gpu.device, x, x.len()*4, 0), "input")?
+    let output = retained(Metal.allocate(gpu.device, count*4, 0), "output")?
+    let .Some(command) = Metal.command(gpu.queue) else { fail std.sys.io(.Invalid, "RF_METAL command") }
+    let .Some(enc) = Metal.encoder(command) else { fail std.sys.io(.Invalid, "RF_METAL encoder") }
+    Metal.bind(enc, gpu.pipeline)
+    Metal.buffer(enc, input, 0, 0)
+    Metal.buffer(enc, layer.kernel, 0, 1)
+    Metal.buffer(enc, output, 0, 2)
+    let width = layer.outputs/4
+    let shape: [u32;4] = [layer.inputs.to_u32(), width.to_u32(), rows.to_u32(), 0]
+    Metal.sizes(enc, shape, 16, 3)
+    Metal.dispatch(enc, GridSize {width, height:(rows+3)/4, depth:1}, GridSize {width:32, height:4, depth:1})
+    Metal.finish(enc)
+    Metal.commit(command)
+    Metal.wait(command)
+    // MTLCommandBufferStatusCompleted. Never read a failed dispatch.
+    if Metal.status(command) != 4 { fail std.sys.io(.Invalid, "RF_METAL command failed") }
+    let .Some(data) = Metal.contents(output) else { fail std.sys.io(.Invalid, "RF_METAL mapping") }
+    let y = Vec.filled<f32>(count, 0.0)
+    let _ = Metal.copy(mut y.view_of_mut(), data, count*4)
+    y
+}

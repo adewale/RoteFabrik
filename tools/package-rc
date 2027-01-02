@@ -54,8 +54,17 @@ for exe in rf link_density_analyser words_1 hubs_1; do
         # Nothing outside the system libraries, and the promised minimum version.
         codesign --verify --strict "$dir/$exe"
         [[ $(otool -l "$dir/$exe" | awk '$1=="minos" {print $2}') == 15.0 ]] || { echo "$exe does not target macOS 15.0." >&2; exit 1; }
-        if otool -L "$dir/$exe" | tail -n +2 | grep -v '^[[:space:]]*/usr/lib/'; then
-            echo "$exe links a library that macOS does not provide." >&2
+        # Source builds can use Metal, Foundation and the Objective-C runtime.
+        if ! otool -L "$dir/$exe" | awk '
+            NR == 1 { next }
+            { libraries++ }
+            $1 ~ /^\/usr\/lib\// { next }
+            $1 == "/System/Library/Frameworks/Metal.framework/Versions/A/Metal" { next }
+            $1 == "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation" { next }
+            { print; bad=1 }
+            END { exit (bad || !libraries) }
+        '; then
+            echo "Cannot verify the system libraries for $exe." >&2
             exit 1
         fi
     fi
