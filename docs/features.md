@@ -8,7 +8,7 @@ RoteFabrik reads a folder of Markdown notes and suggests passages to revisit, qu
 
 **A title becomes a question.** Given a note of more than 50 words titled *Innovation debt*, `question_generator` can ask “Who benefits from ‘Innovation debt’?” A team reviewing its backlog might ask who gains time today and who inherits the work.
 
-**Two notes become a writing prompt.** In the film, `creative_collision` brings *Responsibility Laundering* and *On regulation for big tech* together. The reader writes “If an algorithm denies me a loan, who owes me an explanation?” RoteFabrik suggests the pairing. The reader supplies the question.
+**Two notes become a writing prompt.** `creative_collision` can bring *Responsibility Laundering* and *On regulation for big tech* together. The reader might write “If an algorithm denies me a loan, who owes me an explanation?” RoteFabrik suggests the pairing. The reader supplies the question.
 
 These illustrate possible prompts. For a reproducible example, [try Mara’s 21 notes](../README.md#try-it). One geist asks her to reconsider what she learned from a cracked bowl. In the full session another pairs *Waiting time* with *A map can hide the route*.
 
