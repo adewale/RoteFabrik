@@ -6,6 +6,51 @@ const table = require('./table.cjs')
 const read = name=>readFileSync(join(__dirname,name),'utf8')
 const samples = read('samples.csv'), conditions = read('conditions.csv')
 assert(read('README.md').includes(table()))
+// Keep the earlier archive receipt distinct from the asset published at v0.0.1.
+const {sha}=require('./check.cjs')
+const {execFileSync}=require('node:child_process')
+const publishedSource='377d849a5526834d5f937c8e880539b748486fff'
+// Captured from the v0.0.1 release checksum asset, not derived from these receipts.
+const publishedDigest='a4ccababda922672d33d379b38c0f6bc9325e679d134dba5c6d662193cc01c60'
+let packagedReadme
+try {
+    packagedReadme=execFileSync('git',['-C',join(__dirname,'../../..'),'show',publishedSource+':docs/distribution-macos.md'],
+        {stdio:['ignore','pipe','ignore']})
+} catch { throw new Error('The published macOS receipts need commit '+publishedSource+'. Use a full clone with its history.') }
+function checkReceipts(receipt) {
+    const historicalArchive=receipt('RoteFabrik-0.0.1-macos-arm64.tar.gz.sha256').split(' ')[0]
+    const publishedArchive=receipt('published-0.0.1-macos-arm64.tar.gz.sha256').split(' ')[0]
+    assert.equal(receipt('published-0.0.1-macos-arm64.tar.gz.sha256'),
+        publishedDigest+'  RoteFabrik-0.0.1-macos-arm64.tar.gz\n','Published archive differs from recorded release checksum')
+    assert.notEqual(historicalArchive,publishedArchive)
+    for(const digest of [historicalArchive,publishedArchive]) {
+        assert.match(digest,/^[a-f0-9]{64}$/)
+        assert(receipt('README.md').includes('`'+digest+'`'),'Missing named archive identity')
+    }
+    assert(receipt('BUILD.txt').includes('source 4a9c3f72d4a28b63ba8246ecf092f646590c4019\n'))
+    assert(receipt('published-0.0.1.BUILD.txt').includes('source '+publishedSource+'\n'))
+    const manifest=name=>new Map(receipt(name).trimEnd().split('\n').map(line=>line.split('  ').reverse()))
+    const historicalFiles=manifest('SHA256SUMS'), publishedFiles=manifest('published-0.0.1.SHA256SUMS')
+    assert.deepEqual([...publishedFiles.keys()],[...historicalFiles.keys()])
+    assert.deepEqual([...publishedFiles].filter(([file,digest])=>historicalFiles.get(file)!==digest).map(([file])=>file),
+        ['./BUILD.txt','./README.md'])
+    assert.equal(sha(receipt('published-0.0.1.BUILD.txt')),publishedFiles.get('./BUILD.txt'))
+    assert.equal(publishedFiles.get('./README.md'),sha(packagedReadme),'Published README differs from pinned source')
+}
+checkReceipts(read)
+const zeros='0'.repeat(64)
+const archive=read('published-0.0.1-macos-arm64.tar.gz.sha256').split(' ')[0]
+for(const changes of [
+    {'published-0.0.1.SHA256SUMS':read('published-0.0.1.SHA256SUMS').replace(/^[a-f0-9]{64}(?=  \.\/README\.md$)/m,zeros)},
+    {'published-0.0.1-macos-arm64.tar.gz.sha256':read('published-0.0.1-macos-arm64.tar.gz.sha256').replace(archive,zeros),
+        'README.md':read('README.md').replace(archive,zeros)},
+    {'published-0.0.1.BUILD.txt':read('published-0.0.1.BUILD.txt').replace('377d849a5526834d5f937c8e880539b748486fff','0'.repeat(40))}
+]) {
+    for(const [name,text] of Object.entries(changes)) assert.notEqual(text,read(name),'Mutation did not change '+name)
+    assert.throws(()=>checkReceipts(name=>changes[name]??read(name)))
+    checkReceipts(read)
+}
+console.log('Published Mac receipt mutations rejected; restored controls passed.')
 assert.throws(()=>table(samples.replace('128,128,2,rf,rf,cold','128,128,1,gf,rf,cold'),conditions),
     /pair|expected|order/i, 'Duplicate repetition passed as an independent measurement')
 const {trace,device,checkLive}=require('./check.cjs')
