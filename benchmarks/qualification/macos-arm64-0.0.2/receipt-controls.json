@@ -8,6 +8,7 @@
     "wrong corpus executable",
     "wrong live command count",
     "wrong scale output count",
+    "transposed raw-profile count labels",
     "host OS substituted for minimum guest OS",
     "string instead of actual vector-parity verdict",
     "invented unavailable-device coverage",
