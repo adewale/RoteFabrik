@@ -69,7 +69,7 @@ The [tested Linux package](release-0.0.1.md) needs x86-64-v3 and glibc 2.38 or n
 
 ## Choose a geist
 
-The [registry](../tests/fixtures/invocations/ids) contains 42 Blood generators and three YAML grammars. Use any ID below with `rf invoke VAULT --geist ID`. A valid run can return nothing if a note is too short, a link is missing or there is too little history.
+The [registry](../tests/fixtures/invocations/ids) contains 42 Blood generators and three YAML grammars. Use any enabled ID below with `rf invoke VAULT --geist ID`. A valid run can return nothing if a note is too short, a link is missing or there is too little history.
 
 ### Reconsider something you wrote
 
@@ -144,7 +144,7 @@ These prompts use note dates, seasons and changes in the frequency of words and 
 
 ### Follow an idea through revisions
 
-[Session comparisons](temporal.md) need retained snapshots. RoteFabrik keeps one per day for each surviving note path.
+[Session comparisons](temporal.md) use one snapshot per surviving note path for each retained semantic session date. Raw previews without a model save no vectors.
 
 | Geist | What it does | Why use it | Especially useful for |
 | --- | --- | --- | --- |
