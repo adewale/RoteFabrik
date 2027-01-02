@@ -1,4 +1,4 @@
-# RoteFabrik 0.0.1 for macOS ARM
+# Historical RoteFabrik 0.0.1 for macOS ARM
 
 These receipts are for a build of [4a9c3f7](https://github.com/adewale/RoteFabrik/tree/4a9c3f72d4a28b63ba8246ecf092f646590c4019) with SHA-256 `1a4b83ccf5df456ccfc0bc1101fdb82faff969f18b1712f0b929615b899d2b36`, made with Blood 0.0.30 and Apple Clang 21. An archive cannot contain its own checksum, so the published one is attached to the release. It comes from the later commit tagged `v0.0.1`, which changed only documentation and checks. Two packaging runs in separate checkouts gave the same bytes. See the [build record](BUILD.txt) and [file hashes](SHA256SUMS).
 
@@ -48,9 +48,9 @@ Medians of three pairs, in seconds of elapsed time, seconds of CPU time and MiB 
 | 5,001 | Graph | 4.74 | 1.07 | 4.7 | 1.0 | 457 | 166 |
 | 5,001 | First, GF without GPU | 43.16 | 29.18 | 50.2 | 104.5 | 695 | 509 |
 
-**The first preview of a large vault is not faster on a Mac.** That run computes every embedding. GeistFabrik uses the Mac's GPU by default and RoteFabrik uses only the CPU. At 5,001 notes the two took about the same time, and RoteFabrik used about four times as much CPU time. With the GPU hidden from GeistFabrik, the last row, RoteFabrik was faster and still used about twice the CPU time.
+**In this historical 0.0.1 study, the 5,001-note first preview was not faster with RoteFabrik.** That run computes every embedding. GeistFabrik used the Mac's GPU by default and the measured RoteFabrik executable used only the CPU. At 5,001 notes the two took about the same time, and RoteFabrik used about four times as much CPU time. In the GPU-hidden GF control (last row), recorded RF elapsed time was lower while its process CPU time was about twice GF's. This is a diagnostic timing observation, not a GF speedup claim; the live compatibility limitation below still applies.
 
-Later runs reuse the embeddings. At 5,001 notes they were 4 to 13 times faster than GeistFabrik. RoteFabrik used less memory in every phase, not counting GPU memory.
+Later runs reuse the embeddings. At 5,001 notes the historical elapsed-time ratios were 4 to 13, but the live output difference below makes these diagnostic observations, not qualified GF speedup claims. The measured RoteFabrik process used less RSS in every phase; GPU memory was not counted.
 
 Treat these as indicative. This was a desktop Mac with other programs running. The [load average](conditions.csv) ranged from 7 to 18. An earlier, quieter set of three pairs gave similar medians. The [Linux study](../matrix-0bc1fe3/README.md) used reserved CPUs and is the one to cite.
 
@@ -60,7 +60,11 @@ The outputs matched in order except for `cluster_mirror`. GeistFabrik [clusters 
 
 The [RF-320 study](missing-2027-01-02/README.md) now records 4,096 and 10,000 notes for the public 0.0.1 executable and the exact same candidate binary in CPU and Metal modes. All three series are complete diagnostic comparisons: live GF differs in `cluster_mirror` and stored label groups, so no GF speedups are claimed. Direct candidate CPU/Metal rows, vector bytes and persisted labels match exactly. Metal was slower in elapsed time in these sequential desktop runs. The original table and receipts above remain unchanged.
 
-## Measure the two missing sizes on a Mac
+## Reproduce the completed missing-size study
+
+The RF-320 collection is complete. These commands document its protocol; they do not grant a new quiet-host timing slot. Arrange separate authorization before collecting new measurements. The historical subsection title below is retained for audit-log links.
+
+### Measure the two missing sizes on a Mac
 
 The earlier 4,096- and 10,000-note replays above checked output only; the linked RF-320 study adds separate native timings. To reproduce the protocol, run the following from a clean RoteFabrik checkout on a quiet Apple silicon Mac. Use native Node 24, Git LFS, uv, GNU coreutils and GNU time (`brew install coreutils gnu-time`). Allow several GB of scratch space. Download and [verify the 0.0.1 archive](../../../docs/distribution-macos.md) first, using the published checksum above rather than the historical archive receipt. The runner requires the original executable digest in either archive.
 

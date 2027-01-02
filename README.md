@@ -78,6 +78,8 @@ Run `build/rf invoke "$vault" --write` to save the session. Open `geist journal/
 
 ## Benchmarks against GeistFabrik
 
+### Historical Linux x86-64 candidate
+
 Median seconds for GeistFabrik (GF) and RoteFabrik (RF), three pairs per generated vault. First run includes indexing and the first five suggestions. Repeat uses the same day and index.
 
 | Notes | First run (GF → RF) | Speedup | Repeat (GF → RF) | Speedup |
@@ -94,6 +96,21 @@ All 45 geists ran and all 1,353 ordered results matched, including repeats. At 1
 
 We compared GF `5466be6` and RF `0bc1fe3` on the same four Linux CPUs using the candidate’s [optional AVX-512 projections](docs/encoder.md#optional-avx-512-projections). The [tagged Linux build](benchmarks/qualification/linux-x86_64-v3/README.md) passed separate compatibility checks.
 
-The [Mac benchmark report](benchmarks/qualification/macos-arm64/README.md) retains separate archive and candidate measurements. The Metal timing candidate reports version 0.0.1; its executable is not the new 0.0.2 binary. Those timings are not measurements of the forthcoming release.
+### Historical Mac CPU/Metal candidate
+
+The completed [4,096/10,000-note study](benchmarks/qualification/macos-arm64/missing-2027-01-02/README.md) used the same candidate bytes for CPU and Metal: source `8a908569400b88ea0747c338d326f24d19f96cf3`, reporting version **0.0.1**, executable SHA-256 `c77ac05ee8cbd115a8ce718e24742dae88ae2d09f602232b016943e00f99ef04`. These are **not timings of the published Mac 0.0.2 archive**.
+
+Median elapsed seconds from three pairs per size/backend on an Apple M2 Ultra. First preview excludes indexing; index + first preview sums both commands within each pair before taking the median.
+
+| Notes | Backend | First preview elapsed (s) | Index + first preview elapsed (s) | Repeat elapsed (s) |
+| ---: | --- | ---: | ---: | ---: |
+| 4,096 | CPU | 23.928 | 24.573 | 1.263 |
+| 4,096 | Metal | 34.576 | 35.407 | 1.295 |
+| 10,000 | CPU | 67.485 | 68.942 | 3.774 |
+| 10,000 | Metal | 86.197 | 87.677 | 3.468 |
+
+Metal used less process CPU time but had higher first-preview elapsed time at both sizes. CPU remains the default. Repeats reuse embeddings and do not prove GPU work. Modes ran sequentially on a loaded desktop, not a randomized reserved host; process RSS excludes GPU allocations. See [CPU/RSS details and methodology](benchmarks/qualification/macos-arm64/missing-2027-01-02/README.md#candidate-process-costs).
+
+Candidate CPU/Metal suggestions, vectors and persisted labels matched exactly. Live Mac GF differed in `cluster_mirror` and stored groups, so **all GF speedups for both sizes are withheld**. The [historical Mac archive report](benchmarks/qualification/macos-arm64/README.md) retains its separate measurements. The [published 0.0.2 record](docs/release-0.0.2.md) establishes separate actual-archive correctness, not a new timing study.
 
 [User guide](docs/README.md) · [Dependencies](docs/dependencies.md) · [Report a bug](https://github.com/adewale/RoteFabrik/issues/new/choose) · [Contribute](.github/CONTRIBUTING.md) · [Porting lessons](Porting_lessons.md) · [Release checklist](docs/release-0.0.2.md) · [0.0.1 release records](docs/release-0.0.1.md) · [MIT license](LICENSE) · [Notices](docs/README.md#attribution)

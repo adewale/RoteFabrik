@@ -170,10 +170,10 @@ The test checks CPU flags and looks for wide fused multiply-add instructions wit
 ## Experimental Apple GPU projections
 
 The published 0.0.1 binaries predate this option. macOS source builds and the
-planned 0.0.2 Apple silicon archive can ask Metal to compute the six dense
-projections per MiniLM layer for uncached notes. The [new archive's release
-gates](release-0.0.2.md) are still pending; source validation is not extracted-
-binary qualification. CPU inference remains the default, and Metal requires
+published 0.0.2 Apple silicon archive can ask Metal to compute the six dense
+projections per MiniLM layer for uncached notes. The [0.0.2 release
+record](release-0.0.2.md) records separate qualification of the actual extracted
+binary and fresh public-download checks. CPU inference remains the default, and Metal requires
 explicit `RF_METAL=1`. RF-319 validated the native Metal path on an Apple M2
 Ultra for the small checks below. Larger-vault and full-pipeline compatibility
 and native performance are not established by these checks. The separate
@@ -319,6 +319,6 @@ benchmark or new larger-vault compatibility claim.
 
 The [4,096/10,000-note study](../benchmarks/qualification/macos-arm64/missing-2027-01-02/README.md) used the same frozen `c77ac05…` executable above for CPU and Metal, with three repetitions per size and backend. Exact comparisons covered ordered RoteFabrik suggestions, 42,288 semantic vectors, 42,288 saved-session vectors and 32,367 complete persisted label rows. Only the intentional `metal-v1/` semantic-cache prefix differs. Cold Metal audits account for every note; nine supplied and 14 independent corruption controls rejected damaged evidence.
 
-Metal consumed less process CPU time but was slower in elapsed time: candidate first-preview medians were 23.928 seconds CPU / 34.576 Metal at 4,096 notes and 67.485 / 86.197 at 10,000. These were sequential modes on a loaded desktop, not randomized reserved-host measurements; GPU memory is excluded. CPU remains the default. Live Mac GeistFabrik differed in `cluster_mirror` raw/full rows and stored groups, so all GF speedups for these sizes are withheld. RoteFabrik matched the recorded canonical x86 rows.
+Metal consumed less process CPU time but was slower in elapsed time: candidate first-preview **elapsed** medians were 23.928 seconds with the CPU backend / 34.576 with Metal at 4,096 notes and 67.485 / 86.197 at 10,000. These were sequential modes on a loaded desktop, not randomized reserved-host measurements; GPU memory is excluded. CPU remains the default. Live Mac GeistFabrik differed in `cluster_mirror` raw/full rows and stored groups, so all GF speedups for these sizes are withheld. RoteFabrik matched the recorded canonical x86 rows.
 
 These are version-0.0.1 candidate results, not exact timings or byte identity for the new archive. The [current 0.0.2 release record](https://github.com/adewale/RoteFabrik/blob/main/docs/release-0.0.2.md) records its separate extracted-binary checks. Device-loss/post-submit faults, concurrent source edits and crash recovery remain outside these parity results.
