@@ -459,3 +459,7 @@ RF-306 entered review at ed2c828. Ran the README examples against the licensed p
 RF-306 completed at 6954c51 after independent review of ed2c828. The README links to the talk and shows how sampling and reader choice work. The combined tree passed the frozen check, tools/check (190 VM tests, 250 native tests and 22 properties with 1,000 seeds each) and a release rebuild. The licensed 0.0.1 preview reproduced the question, five ordered suggestions, personal vault preview and journal write in tools/check-readme.
 
 The README demo builds a fresh index from 21 tracked files. Full qualification also needs a detached [GeistFabrik v15 history snapshot](../../tests/fixtures/import/README.md). Separately verified that all six tools/check-import tests passed with the original documented snapshot and that its checksum stayed unchanged. The CLI and statistics checks in tools/check used a later capture with the same five ordered suggestions.
+
+RF-307 claimed by mara from 9226a80 on `rf/307-mara`. Own `tests/fixtures/import/README.md`, `docs/import.md`, `docs/testing.md`, `docs/release-0.0.1.md` and optional `tools/stage-mara-history`. Next check-in after a fresh, detached capture from the synthetic sample.
+
+RF-308 claimed by inventory from 9226a80 on `rf/308-features`. Own `docs/features.md`, `docs/README.md` and `README.md`. Next check-in after reconciling the list with the registry and CLI.
