@@ -1,4 +1,4 @@
-# Missing native Mac measurements: RF-320
+# Completed native Mac measurements: RF-320
 
 Collected on an Apple M2 Ultra running macOS 27.0.1, from 2027-01-02 11:53:39Z to 13:11:31Z. This completes the 4,096- and 10,000-note native measurements for the public 0.0.1 release and one candidate with CPU and Metal modes.
 
@@ -10,7 +10,7 @@ The [provenance record](provenance.json) separates three identities:
 
 - **Runner:** `f844ca26cb5c264eac71632ea117e3a0258444c3`, unchanged throughout collection. The coordinator supplied the integrated full-suite and Metal prerequisite passes before granting the timing slot.
 - **Public 0.0.1:** archive SHA-256 `a4ccababda922672d33d379b38c0f6bc9325e679d134dba5c6d662193cc01c60`, packaged source `377d849a5526834d5f937c8e880539b748486fff`, executable `f7049f6b3ed7d98af11f6cb8b00d14aceee2e31dc8275abc6f6e212f115c4b95`. This is not the [earlier archive receipt](../RoteFabrik-0.0.1-macos-arm64.tar.gz.sha256); the [archive identity explanation](../README.md#archive-identities) preserves that distinction.
-- **Candidate:** [source](candidate.SOURCE) `8a908569400b88ea0747c338d326f24d19f96cf3`, executable `c77ac05ee8cbd115a8ce718e24742dae88ae2d09f602232b016943e00f99ef04`. The coordinator provided this read-only build with `BLOOD_CPU=apple-m1`, `MACOSX_DEPLOYMENT_TARGET=15.0` and `BLOOD_OBJ_CACHE=0`. It was not rebuilt or replaced. Both CPU and Metal series used these exact bytes and [peers/grammars](candidate.SHA256SUMS).
+- **Candidate:** [source](candidate.SOURCE) `8a908569400b88ea0747c338d326f24d19f96cf3`, executable `c77ac05ee8cbd115a8ce718e24742dae88ae2d09f602232b016943e00f99ef04`. The coordinator provided this read-only build with `BLOOD_CPU=apple-m1`, `MACOSX_DEPLOYMENT_TARGET=15.0` and `BLOOD_OBJ_CACHE=0`. It reports version **0.0.1**, not the published Mac 0.0.2 archive. It was not rebuilt or replaced. Both CPU and Metal series used these exact bytes and [peers/grammars](candidate.SHA256SUMS).
 
 The isolated reference installation stayed at GeistFabrik `5466be6e710a17036e8c592317b383c2b4fb9643`, with its frozen lockfile, Python 3.12.16, PyTorch 2.9.0 and scikit-learn 1.7.2. Native Node 24.22.3 ran the collector. The same pinned MiniLM weights and tokenizer served both engines. Frozen offline dependency checks and source/model/program integrity checks passed before collection, after every pair and after all modes. The existing user's reference checkout was not modified.
 
@@ -42,6 +42,25 @@ Medians of three pairs. Elapsed and process CPU time are seconds; memory is MiB.
 | 10000 | Candidate Metal | 86.197 | 87.677 | 76.25 | 754.5 |
 
 **Metal was slower in elapsed time in this series**, despite completing every cold note on the GPU and using less process CPU time. This is not evidence of CLI acceleration. Repeat runs reuse embeddings and do not prove GPU work.
+
+## Candidate process costs
+
+Medians from the same three repetitions per size/backend. Process CPU is user + system time; RSS is KiB / 1,024. Index + first preview adds elapsed and CPU time within each pair and takes the larger process RSS, then takes medians. **Do not add displayed phase medians**: Metal at 4,096 notes totals 35.407 seconds, not 35.229. RSS excludes GPU allocations and is not total backend memory or energy use.
+
+| Notes | Backend | Phase | Elapsed (s) | Process CPU (s) | Peak process RSS (MiB) |
+| ---: | --- | --- | ---: | ---: | ---: | ---: |
+| 4,096 | CPU | First preview | 23.928 | 86.35 | 484.7 |
+| 4,096 | CPU | Index + first preview | 24.573 | 86.88 | 484.7 |
+| 4,096 | CPU | Repeat | 1.263 | 1.24 | 190.5 |
+| 4,096 | Metal | First preview | 34.576 | 29.97 | 472.5 |
+| 4,096 | Metal | Index + first preview | 35.407 | 30.65 | 472.5 |
+| 4,096 | Metal | Repeat | 1.295 | 1.27 | 190.6 |
+| 10,000 | CPU | First preview | 67.485 | 217.27 | 760.0 |
+| 10,000 | CPU | Index + first preview | 68.942 | 218.60 | 760.0 |
+| 10,000 | CPU | Repeat | 3.774 | 3.73 | 441.7 |
+| 10,000 | Metal | First preview | 86.197 | 76.25 | 754.5 |
+| 10,000 | Metal | Index + first preview | 87.677 | 77.61 | 754.5 |
+| 10,000 | Metal | Repeat | 3.468 | 3.45 | 444.5 |
 
 ## Behavioural verdicts and retained receipts
 
@@ -76,6 +95,16 @@ The [CPU](cpu/identity.json) and [Metal](metal/identity.json) peer identities ar
 
 ## Replay the evidence without new timings
 
+Recompute the numeric tables offline from the retained CSVs, without launching either engine:
+
+```sh
+node benchmarks/qualification/macos-arm64/metrics.cjs
+node benchmarks/qualification/macos-arm64/metrics-tests.cjs
+tools/check-readme --docs-only
+```
+
+The formatter validates complete pairs and recorded identities/diagnostic status; the tests guard the README summary, detailed table and original first-preview table, including corruption/drift and restored controls. These are consistency checks, not a fresh runtime/parity attestation. Full replay still needs the raw evidence below.
+
 Retain raw directories outside Git: both vault copies, transcripts, timers, input manifests and closed databases. The candidate parity replay also needs the supplementary `identity.json` in each mode and common `candidate.SHA256SUMS` / `identity-checks.log` beside the mode directories. Set `RAW` to that retained root. From a full checkout with native Node 24:
 
 ```sh
@@ -97,7 +126,7 @@ The shareable summaries alone cannot reconstruct the full raw comparison. `--che
 
 ## Collect a new series
 
-Do not infer a new quiet-host slot from this completed study. Arrange one before retiming. Use a separate clean runner checkout at `f844ca26cb5c264eac71632ea117e3a0258444c3`, the frozen reference setup described in the [main guide](../README.md#measure-the-two-missing-sizes-on-a-mac), and a qualified, pinned read-only candidate. Verify its full peer manifest before and after each mode. Never rebuild between CPU and Metal trials.
+Do not infer a new quiet-host slot from this completed study. Arrange one before retiming. Use a separate clean runner checkout at `f844ca26cb5c264eac71632ea117e3a0258444c3`, the frozen reference setup described in the [main guide](../README.md#reproduce-the-completed-missing-size-study), and a qualified, pinned read-only candidate. Verify its full peer manifest before and after each mode. Never rebuild between CPU and Metal trials.
 
 The collection commands used were the following, with `RAW` a new external scratch root and `RF_CANDIDATE` the fixed candidate path. Each command returned 1 and was immediately replayed with `--check` before the next mode. An exit 2 must stop collection; do not discard it or relax a check.
 
