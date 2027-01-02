@@ -12,7 +12,7 @@ Both runs used one Apple M2 Ultra and Blood 0.0.30. macOS 27.0.1 ran directly wi
 | `tools/check-scale-replay` at 128, 1,024, 4,096, 5,001 and 10,000 notes | All ordered rows matched | All ordered rows matched |
 | `tools/check-feature-pair` and `tools/check-burst-pair` against GeistFabrik 5466be6 | Passed | Not run |
 
-The [macOS archive report](../benchmarks/qualification/macos-arm64/README.md) covers the packaged build, a clean macOS 15.6.1 virtual machine and a timing comparison. Linux ARM was not timed.
+The [macOS archive report](../benchmarks/qualification/macos-arm64/README.md) covers the packaged build, clean macOS 15.0 and 15.6.1 virtual machines and a timing comparison. Linux ARM was not timed.
 
 ### What differs on a Mac
 
@@ -26,7 +26,7 @@ The [macOS archive report](../benchmarks/qualification/macos-arm64/README.md) co
 | Target | Status |
 | --- | --- |
 | Windows | Not built or run. Blood 0.0.30 calls its Windows support experimental. |
-| macOS 15.0 to 15.5 and macOS 26 | Not run. The archive declares 15.0 as its minimum. |
+| macOS 26 | Not run. The archive passed on 15.0, 15.6.1 and 27.0.1. |
 | macOS on Intel | Not built or run. Blood can only cross-compile for it. |
 | Linux x86-64 with musl | Platform and small semantic checks only |
 | Linux ARM with musl | Not built or run |

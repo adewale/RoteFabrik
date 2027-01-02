@@ -93,15 +93,21 @@ for (const name of ['commands.json','controls.json']) {
 }
 console.log('Verified candidate receipts, licensed package and release identifiers.')
 // The macOS archive has its own build, so check its receipts on their own terms.
+// Compare packaged text with the commit it was built from. The guide can change
+// later without making a published archive wrong.
 const mac = 'benchmarks/qualification/macos-arm64'
 const macRun = verifyCandidate(mac)
 const macFiles = read(mac+'/SHA256SUMS').split('\n')
+const {execFileSync} = require('node:child_process')
 for (const [input,file] of [['LICENSE','LICENSE'],['docs/distribution-macos.md','README.md']]) {
-    const digest = createHash('sha256').update(read(input)).digest('hex')
+    const packaged = execFileSync('git',['show',macRun.source+':'+input])
+    const digest = createHash('sha256').update(packaged).digest('hex')
     assert(macFiles.includes(digest+'  ./'+file),file+' in macOS package')
 }
+const macReport = read(mac+'/README.md')
 const macSum = read(mac+'/RoteFabrik-0.0.1-macos-arm64.tar.gz.sha256').slice(0,64)
-assert(read(mac+'/README.md').includes(macSum) && read(mac+'/README.md').includes(macRun.source))
+assert(macReport.includes(macSum) && macReport.includes(macRun.source))
+assert(macReport.includes(require('../'+mac+'/table.cjs')()),'macOS timing table differs from samples.csv')
 console.log('Verified the macOS archive receipts.')
 const {checkPairs} = require('../benchmarks/qualification/check-pairs.cjs')
 const {details} = require('../benchmarks/qualification/compare-details.cjs')

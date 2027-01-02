@@ -24,7 +24,7 @@ Most geists compare meaning and need the [MiniLM model files](docs/weights.md), 
 
 ### Speed
 
-Once a vault is indexed, a repeat preview takes a fraction of GeistFabrik's time. The first full preview has to process every note. It was faster than GeistFabrik on the [Linux test machine](benchmarks/qualification/matrix-0bc1fe3/README.md). On a [Mac](benchmarks/qualification/macos-arm64/README.md) with 5,001 notes it took about the same time.
+Once a vault is indexed, a repeat preview takes a fraction of GeistFabrik's time. The first full preview has to process every note. It was faster than GeistFabrik on the [Linux test machine](benchmarks/qualification/matrix-0bc1fe3/README.md). On a [Mac](benchmarks/qualification/macos-arm64/README.md) with 5,001 notes it took about the same time, because GeistFabrik uses the GPU there and RoteFabrik uses only the CPU.
 
 ### Know before you start
 
