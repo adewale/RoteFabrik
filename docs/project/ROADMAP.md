@@ -127,7 +127,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-326 | done | release-prep | RF-319,RF-322,RF-325 | Prepare consistent 0.0.2 versions and platform documentation; strengthen clean-Mac and packaged APFS CLI gates without weakening historical checks. |
 | RF-327 | done | receipt-repair | RF-323 | Correct mislabeled clean-Mac raw-count receipt fields using frozen independent fixtures; preserve archive and runtime evidence, and add corruption sensitivity. |
 
-| RF-328 | active | coordinator | RF-324 | Remove fully integrated task branches and redundant clean worktrees after preserving ignored evidence; keep releases, tags, qualified archives and raw reports. |
+| RF-328 | review | coordinator | RF-324 | Remove fully integrated task branches and redundant clean worktrees after preserving ignored evidence; keep releases, tags, qualified archives and raw reports. |
 | RF-329 | todo | - | RF-328 | Reconcile published benchmark metrics with retained samples, clarify historical Linux versus Mac candidate scope and add source-derived summary guards without new timing collection. |
 
 ## Release evidence
