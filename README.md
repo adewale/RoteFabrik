@@ -25,10 +25,10 @@ RoteFabrik is a [Blood](https://blood-lang.org/) port of [GeistFabrik](https://g
 
 Choose the download for your platform. Verify the matching `.sha256` file and keep the four programs and `grammars/` together.
 
-- [Mac 0.0.2](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.2) is in preparation, not yet published or qualified. See the [pending release gates](docs/release-0.0.2.md). The [Apple silicon guide](docs/distribution-macos.md) requires macOS 15 or later. The archive will ship without an Apple Developer ID signature or notarization.
+- [Mac 0.0.2](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.2) targets Apple silicon and macOS 15 or later. See the [archive identity and qualification record](docs/release-0.0.2.md) and [Apple silicon guide](docs/distribution-macos.md). The programs use ad hoc signatures, not an Apple Developer ID signature, and are not notarized.
 - [Linux 0.0.1](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1) is the separately qualified download. [Linux x86-64-v3](docs/distribution.md) requires glibc 2.38 or later. AVX-512 is optional. No Linux 0.0.2 archive or qualification is claimed.
 
-CPU inference is the default. On supported Macs, [experimental Metal projections](docs/encoder.md#experimental-apple-gpu-projections) require explicit `RF_METAL=1`; an unavailable GPU request fails rather than silently falling back to CPU. You can also [build portable source](#build) on either platform.
+CPU inference is the default. On supported Macs, [experimental Metal projections](docs/encoder.md#experimental-apple-gpu-projections) require explicit `RF_METAL=1`; an unavailable GPU request fails rather than silently falling back to CPU. The tested pre-version-bump candidate was slower with Metal on the larger Mac workloads; GPU selection is not a promise of lower latency. You can also [build portable source](#build) on either platform.
 
 Run `./rf --version` in the extracted folder. The examples below use a source checkout and its sample notes.
 

@@ -2,13 +2,13 @@
 
 Each release lists what changed for people who use RoteFabrik. The [project log](docs/project/LOG.md) has the development history.
 
-## 0.0.2 (2 January 2027; in preparation)
+## 0.0.2 (2 January 2027)
 
-The macOS archive is not yet published or qualified. The [release checklist](docs/release-0.0.2.md) tracks the remaining gates.
+An Apple silicon/macOS release with the folder-casing fix and an explicitly selected experimental GPU path. The [release record](docs/release-0.0.2.md) identifies the archive and its qualification evidence.
 
-- Fix journal and template folder exclusions when the stored capitals differ from the configured path on case-insensitive filesystems. Native APFS tests cover both insensitive and sensitive volumes, including distinct case-sensitive siblings. These checks do not cover managed-state directory aliases or wildcard characters in literal directory names. The new packaged CLI still needs its own APFS run.
-- Add [experimental Apple GPU projections](docs/encoder.md#experimental-apple-gpu-projections) for MiniLM on Apple silicon with macOS 15 or newer. CPU inference remains the default. Metal requires explicit `RF_METAL=1`; an unavailable request fails, with no silent GPU-to-CPU fallback. Switching backends requires the model to refresh cached embeddings. Small native parity checks are not full-pipeline or larger-vault qualification.
-- Prepare a macOS 15+ Apple silicon archive without an Apple Developer ID signature or notarization. Source builds remain portable. Linux users can retain the separately qualified [0.0.1 download](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1); no Linux 0.0.2 archive or qualification is claimed.
+- Fix journal and template folder exclusions when the stored capitals differ from the configured path on case-insensitive filesystems. Native APFS tests cover both insensitive and sensitive volumes, including distinct case-sensitive siblings. These checks do not cover managed-state directory aliases or wildcard characters in literal directory names.
+- Add [experimental Apple GPU projections](docs/encoder.md#experimental-apple-gpu-projections) for MiniLM on Apple silicon with macOS 15 or newer. CPU inference remains the default. Metal requires explicit `RF_METAL=1`; an unavailable request fails, with no silent GPU-to-CPU fallback. Switching backends requires the model to refresh cached embeddings. The larger candidate study retained exact CPU/Metal outputs and stored vectors, but Metal was slower in elapsed time on the tested M2 Ultra.
+- Target macOS 15+ on Apple silicon, using ad hoc signatures without an Apple Developer ID signature or notarization. Source builds remain portable. Linux users can retain the separately qualified [0.0.1 download](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1); no Linux 0.0.2 archive or qualification is claimed.
 
 The [Mac performance report](benchmarks/qualification/macos-arm64/README.md) distinguishes the old archive and version-0.0.1 timing candidate. The new version output changes the executable bytes; candidate timings do not measure the 0.0.2 archive.
 

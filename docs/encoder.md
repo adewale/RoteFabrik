@@ -274,7 +274,7 @@ This checked executable was built from source
 `8a908569400b88ea0747c338d326f24d19f96cf3` and reports version 0.0.1.
 It is also the frozen Metal timing candidate. Changing the CLI version to
 0.0.2 changes executable bytes; neither the exact timings nor the identity
-of this binary transfers to the planned 0.0.2 release.
+of this binary transfers to the version-bumped 0.0.2 archive.
 
 The backend/cache lifecycle remains unchanged: a same-backend hit bypasses
 inference, a different-backend key requires fresh computation, and failed
@@ -314,3 +314,11 @@ production code was changed for this control or repair.
 listed above, including all 11,520 components, the empty-note tail, cache
 switching and negative controls. This repair includes no full-suite run,
 benchmark or new larger-vault compatibility claim.
+
+### RF-320 larger candidate comparison
+
+The [4,096/10,000-note study](../benchmarks/qualification/macos-arm64/missing-2027-01-02/README.md) used the same frozen `c77ac05…` executable above for CPU and Metal, with three repetitions per size and backend. Exact comparisons covered ordered RoteFabrik suggestions, 42,288 semantic vectors, 42,288 saved-session vectors and 32,367 complete persisted label rows. Only the intentional `metal-v1/` semantic-cache prefix differs. Cold Metal audits account for every note; nine supplied and 14 independent corruption controls rejected damaged evidence.
+
+Metal consumed less process CPU time but was slower in elapsed time: candidate first-preview medians were 23.928 seconds CPU / 34.576 Metal at 4,096 notes and 67.485 / 86.197 at 10,000. These were sequential modes on a loaded desktop, not randomized reserved-host measurements; GPU memory is excluded. CPU remains the default. Live Mac GeistFabrik differed in `cluster_mirror` raw/full rows and stored groups, so all GF speedups for these sizes are withheld. RoteFabrik matched the recorded canonical x86 rows.
+
+These are version-0.0.1 candidate results, not exact timings or byte identity for the new archive. The [current 0.0.2 release record](https://github.com/adewale/RoteFabrik/blob/main/docs/release-0.0.2.md) records its separate extracted-binary checks. Device-loss/post-submit faults, concurrent source edits and crash recovery remain outside these parity results.
