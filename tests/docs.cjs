@@ -92,6 +92,36 @@ for (const name of ['commands.json','controls.json']) {
     assert.equal(report('licensed/'+name),report(name),'licensed '+name)
 }
 console.log('Verified candidate receipts, licensed package and release identifiers.')
+// The qualified Linux archive must correspond to the tag, not the earlier
+// timing build with the same filename. Revalidate the six independent reports.
+const linux = 'benchmarks/qualification/linux-x86_64-v3'
+const tagged = verifyCandidate(linux)
+const source001 = '377d849a5526834d5f937c8e880539b748486fff'
+assert.equal(tagged.source,source001)
+assert.deepEqual([tagged.days,tagged.compared,tagged.positions],[146,1180,5595])
+const linuxArchive = read(linux+'/RoteFabrik-0.0.1-linux-x86_64-v3.tar.gz.sha256')
+const linuxDigest = linuxArchive.match(/^([0-9a-f]{64})  RoteFabrik-0\.0\.1-linux-x86_64-v3\.tar\.gz\n$/)
+assert(linuxDigest && linuxDigest[1] !== checksum[1])
+assert(release.includes(source001) && release.includes(linuxDigest[1]))
+assert(readme.includes('https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1'))
+const currentFiles = read(linux+'/SHA256SUMS').trimEnd().split('\n')
+assert.deepEqual(currentFiles.filter(line=>!line.endsWith('  ./rf') && !line.endsWith('  ./BUILD.txt')),
+    licensed.filter(line=>!line.endsWith('  ./rf') && !line.endsWith('  ./BUILD.txt')))
+for (const file of ['commands.json','controls.json']) {
+    assert.equal(read(linux+'/'+file),report('licensed/'+file),'tagged Linux '+file)
+}
+const baseline = JSON.parse(report('evidence.json'))
+let scaleCount = 0
+for (const n of [128,1024,4096,5001,10000]) {
+    const replay = JSON.parse(read(linux+'/scale/'+n+'.json'))
+    const ref = baseline.find(p=>p.notes===n && p.rep===1)
+    const matched = Object.fromEntries(['cold','repeat','raw','full','graph'].map(phase=>[phase,ref.phases[phase].rows.gf]))
+    assert.deepEqual(replay,{notes:n,geists:45,producing:ref.registry.produced,matched,database:null})
+    scaleCount += Object.values(matched).reduce((a,b)=>a+b,0)
+}
+assert.equal(scaleCount,451)
+console.log('Verified the Linux source, archive digest, six profiles, live comparisons and five vault sizes.')
+
 // The macOS archive has its own build, so check its receipts on their own terms.
 // Compare packaged text with the commit it was built from. The guide can change
 // later without making a published archive wrong.

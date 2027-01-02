@@ -1,6 +1,6 @@
 # Using RoteFabrik
 
-[Build](../README.md#build) · [Try Mara’s notebook](../README.md#try-it) · [GeistFabrik compatibility](compatibility.md) · [Report a problem](https://github.com/adewale/RoteFabrik/issues)
+[Install](../README.md#install) · [Build](../README.md#build) · [Try Mara’s notebook](../README.md#try-it) · [GeistFabrik compatibility](compatibility.md) · [Report a problem](https://github.com/adewale/RoteFabrik/issues)
 
 ## Work with a vault
 

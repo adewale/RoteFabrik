@@ -1,0 +1,13 @@
+{
+  "notes": 4096,
+  "geists": 45,
+  "producing": 24,
+  "matched": {
+    "cold": 5,
+    "repeat": 5,
+    "raw": 50,
+    "full": 33,
+    "graph": 3
+  },
+  "database": null
+}
