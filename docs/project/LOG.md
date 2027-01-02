@@ -521,3 +521,11 @@ Owner decisions on 2 January 2027. 0.0.1 will not be released until Mac support 
 Merged origin/main at f97b9e9 as 7c64fb8. tools/check passed on macOS ARM with 190 VM tests, 250 native tests and 22 properties, and nothing skipped.
 
 RF-316 and RF-317 claimed by coordinator from 7c64fb8 on `rf/316-macos-archive`. Own `tools/package-rc`, `tools/check-candidate`, `tools/stage-mara-history`, `benchmarks/corpora/check-candidate.cjs`, `docs/distribution*.md`, `docs/release-0.0.1.md`, `docs/portability.md` and `tests/fixtures/import/README.md`. Next check-in after a macOS archive passes the candidate checks.
+
+RF-316 and RF-317 rejected at 4eaf3f3. The bash on macOS ignored 15 bare checks, so four packaging checks and one in the Mara capture could not fail there. The timing report also omitted that GeistFabrik used the GPU. Both were repaired, and tools/check now runs tools/check-shell.
+
+RF-316 and RF-317 accepted at 4a9c3f7. That archive passed every candidate check on macOS 27.0.1 and the clean Mac check on 15.0 and 15.6.1. The reviewer held the release because the changelog said users could add geists and that most geists need the model. Neither is true. The text was corrected at f42ac53 and integrated at f862ab3.
+
+An archive built with a used compiler cache had a different `rf` from the same source. Both passed the same checks. The cause was not found, because the cache had since been pruned. Packaging now starts with an empty cache, and repeated builds match.
+
+Owner decisions on 2 January 2027. 0.0.1 is for macOS only and is not signed by Apple. Publish it once everything is fixed.
