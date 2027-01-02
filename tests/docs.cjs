@@ -65,6 +65,9 @@ function checkFeatureGuide() {
 checkFeatureGuide()
 
 const readme = read('README.md')
+// A release without an entry for its version is easy to miss.
+const version = read('package.blood').match(/^    version: "([^"]+)"/m)[1]
+assert(read('CHANGELOG.md').includes('\n## '+version+' ('),'CHANGELOG.md has no entry for '+version)
 const study = 'benchmarks/qualification/matrix-0bc1fe3'
 const report = file => read(path.join(study,file))
 // Match the licensed repack to the timed program. Keep both sets of receipts.

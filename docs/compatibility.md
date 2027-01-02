@@ -1,6 +1,6 @@
 # Moving from GeistFabrik
 
-RoteFabrik implements the six public commands in [GeistFabrik 5466be6](https://github.com/adewale/geist_fabrik/tree/5466be6e710a17036e8c592317b383c2b4fb9643) and the [45 bundled geists](../tests/fixtures/invocations/ids). The supported target is Linux x86-64. The two CLIs have different storage, extension and output formats. Keep separate vault copies for comparisons.
+RoteFabrik implements the six public commands in [GeistFabrik 5466be6](https://github.com/adewale/geist_fabrik/tree/5466be6e710a17036e8c592317b383c2b4fb9643) and the [45 bundled geists](../tests/fixtures/invocations/ids). It runs on Linux x86-64 and on Macs with Apple silicon. The two CLIs have different storage, extension and output formats. Keep separate vault copies for comparisons.
 
 ## Command guide
 
