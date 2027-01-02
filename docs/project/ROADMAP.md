@@ -127,6 +127,9 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-326 | done | release-prep | RF-319,RF-322,RF-325 | Prepare consistent 0.0.2 versions and platform documentation; strengthen clean-Mac and packaged APFS CLI gates without weakening historical checks. |
 | RF-327 | done | receipt-repair | RF-323 | Correct mislabeled clean-Mac raw-count receipt fields using frozen independent fixtures; preserve archive and runtime evidence, and add corruption sensitivity. |
 
+| RF-328 | todo | - | RF-324 | Remove fully integrated task branches and redundant clean worktrees after preserving ignored evidence; keep releases, tags, qualified archives and raw reports. |
+| RF-329 | todo | - | RF-328 | Reconcile published benchmark metrics with retained samples, clarify historical Linux versus Mac candidate scope and add source-derived summary guards without new timing collection. |
+
 ## Release evidence
 
 The [0.0.1 release checklist](../release-0.0.1.md) tracks the MIT package at 8ea8f85. The [new performance study](../../benchmarks/qualification/matrix-0bc1fe3/README.md) used identical executable and grammar bytes from 0bc1fe3. All 1,353 ordered positions matched. All 90 phase comparisons improved in elapsed time, CPU and peak RSS. At 10,000 notes the first run including indexing was 1.71× faster and a repeat was 13.57× faster. The database grew by 7.6%. Platform scope and final approval remain open.
