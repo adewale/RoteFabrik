@@ -529,3 +529,7 @@ RF-316 and RF-317 accepted at 4a9c3f7. That archive passed every candidate check
 An archive built with a used compiler cache had a different `rf` from the same source. Both passed the same checks. The cause was not found, because the cache had since been pruned. Packaging now starts with an empty cache, and repeated builds match.
 
 Owner decisions on 2 January 2027. 0.0.1 is for macOS only and is not signed by Apple. Publish it once everything is fixed.
+
+RF-270 is done. [0.0.1](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1) was published on 2 January 2027 for macOS on Apple silicon, from 377d849 tagged `v0.0.1`. The archive has SHA-256 `a4ccababda922672d33d379b38c0f6bc9325e679d134dba5c6d662193cc01c60`. Before publication it passed tools/check-candidate with 1,180 corpus comparisons, tools/qualify, the live pairs and the five scale replays, and an independent review found it fit to publish. The public download then passed tools/check-clean-mac on macOS 27.0.1 and 15.0, and the published install steps worked on 15.0 with the browser mark set by hand.
+
+The tagged changelog omits that running geists without the model needs `--no-filter`. The release notes and main have the correction. RF-315 waits for GeistFabrik issue 102 and RF-318 for an x86-64 machine with AVX-512.

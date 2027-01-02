@@ -93,4 +93,4 @@ On a Mac, `RF_AVX512` has no effect. Also run [`tools/check-clean-mac`](../tools
 - [ ] After this release, rebuild the Linux archive on x86-64 with AVX-512 and repeat [its checks](#recheck-a-final-archive).
 - [x] Signing. The owner decided on 2 January 2027 to ship 0.0.1 for macOS without an Apple signature or notarization. Browser downloads need the [manual step in the guide](distribution-macos.md).
 - [x] Approval. The owner authorised the macOS release on 2 January 2027, once the remaining problems were fixed.
-- [ ] Tag the source commit in the archive's `BUILD.txt` as `v0.0.1`. Attach the archive and checksum, download them again, verify the hashes and run `tools/check-clean-mac` on the download. The [log](project/LOG.md) records the result.
+- [x] Tag the source commit in the archive's `BUILD.txt` as `v0.0.1`. Attach the archive and checksum, download them again, verify the hashes and run `tools/check-clean-mac` on the download. The [log](project/LOG.md) records the result.

@@ -20,7 +20,7 @@ The first release. RoteFabrik reads a folder of Markdown notes and suggests pass
 - **macOS 15 or newer on Apple silicon.** Download the archive.
 - **Linux on x86-64-v3 processors.** [Build it from source](README.md#build). There is no Linux download in this release.
 
-A full preview needs the [MiniLM model files](docs/weights.md), a separate download. Without them, 24 of the 45 geists still run one at a time.
+A full preview needs the [MiniLM model files](docs/weights.md), a separate download. Without them, 24 of the 45 geists still run one at a time with `--no-filter`.
 
 ### Speed
 
