@@ -128,7 +128,20 @@ function verify(dir) {
     assert.equal(clean.comparisons.independentFixtureComparatorStatus,0)
     assert.equal(clean.comparisons.independentFixtureAssertionsPassedIncludingNegativeControls,60)
     assert.equal(clean.comparisons.negativeControlsPassed,2)
-    assert.equal(clean.comparisons.primarySuggestionsCompared,243)
+    const profiles=['mara-01','density','kepano'],counts={}
+    for(const mode of ['raw','default']) {
+        counts[mode]=Object.fromEntries(profiles.map(profile=>{
+            const input='tests/fixtures/invocations/'+profile+'-'+mode+'.json'
+            const fixture=JSON.parse(execFileSync('git',['show',source+':'+input],{encoding:'utf8'}))
+            assert(Array.isArray(fixture) && fixture.length>0,'Nonempty independent fixture '+input)
+            return [profile,fixture.length]
+        }))
+        assert.deepEqual(clean.comparisons[mode+'CountsPerEnvironment'],counts[mode],
+            'Frozen independent '+mode+' fixture count labels')
+    }
+    assert.equal(clean.comparisons.primarySuggestionArraysCompared,clean.environments.length*profiles.length*2)
+    assert.equal(clean.comparisons.primarySuggestionsCompared,clean.environments.length*
+        Object.values(counts).flatMap(counts=>Object.values(counts)).reduce((a,b)=>a+b,0))
     assert.equal(clean.stderrReview.ordinaryAndPeerFilesReviewed,42)
     assert.equal(clean.stderrReview.allReviewedOrdinaryAndPeerFilesEmpty,true)
     assert.deepEqual(clean.gpu.gpuStatuses,[0,0])
