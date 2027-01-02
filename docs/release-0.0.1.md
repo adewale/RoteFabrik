@@ -52,7 +52,7 @@ cmp "$dest/$name/SHA256SUMS" "$report/SHA256SUMS"
 
 Run from a clean checkout of the intended source commit. For the archive above, use `8ea8f85`. The [candidate runner](../tools/check-candidate) checks `HEAD` against `BUILD.txt`. The [three-way encoder check](../benchmarks/qualification/check-encoder-builds) requires a Linux host with AVX-512 F, BW, CD, DQ and VL to exercise the accelerated path. Normal use only needs the runtime baseline above.
 
-Put the pinned Blood compiler itself on PATH, with its distribution notices alongside it. Install the [dependencies](../README.md#build) and [test tools](testing.md). Set `RF_MODEL`, `RF_IMPORT_MARA_DB` and `GF_CORPUS` to absolute paths for the verified model directory, a [closed v15 copy](../tests/fixtures/import/README.md) and the [historical GeistFabrik checkout at ca5ffd26](../benchmarks/corpora/README.md). For the separate [live comparisons](testing.md#live-command-comparison), use GeistFabrik `5466be6` and set `GF` to its installed executable.
+Put the pinned Blood compiler itself on PATH, with its distribution notices alongside it. Install the [dependencies](../README.md#build) and [test tools](testing.md). Set `RF_MODEL`, `RF_IMPORT_MARA_DB` and `GF_CORPUS` to absolute paths for the verified model directory, a [detached Mara v15 snapshot](../tests/fixtures/import/README.md#generate-a-fresh-snapshot) and the [historical GeistFabrik checkout at ca5ffd26](../benchmarks/corpora/README.md). For the separate [live comparisons](testing.md#live-command-comparison), use GeistFabrik `5466be6` and set `GF` to its installed executable.
 
 ```sh
 set -eu

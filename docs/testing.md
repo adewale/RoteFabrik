@@ -52,6 +52,10 @@ Replay with a fresh scratch copy per case and no network. Pin modification times
 
 For filesystem code use `std.sim.sim_fs_cut_sweep` where the simulated filesystem applies, plus real process tests for locks, fsync, rename and database interactions. Safety invariants take priority over matching accidental reference bugs. Record and review deliberate differences, including removal of Python extension execution. A performance result only counts after the same workload passes its behavioural comparisons.
 
+## Mara migration check
+
+[Generate the Mara v15 snapshot](../tests/fixtures/import/README.md#generate-a-fresh-snapshot) once with the external GeistFabrik CLI or reuse a detached copy. Export its absolute path as `RF_IMPORT_MARA_DB` for `tools/check-import` and `tools/check-stats`. Without it, both scripts skip their recorded Mara case. `tools/qualify` requires this input and the [local model](weights.md). The test suite never runs the capture helper.
+
 ## Live command comparison
 
 Use a separate installation of [GeistFabrik 5466be6](https://github.com/adewale/geist_fabrik/tree/5466be6e710a17036e8c592317b383c2b4fb9643) with the same materialized MiniLM files as RoteFabrik. Use Bash, GNU coreutils, jq and Node 24. Set `GF` to the absolute path of its installed `gf` executable and `RF_MODEL` to the model directory. After building both projects, run from the RoteFabrik root.
