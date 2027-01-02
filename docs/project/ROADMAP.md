@@ -130,6 +130,8 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-328 | done | coordinator | RF-324 | Remove fully integrated task branches and redundant clean worktrees after preserving ignored evidence; keep releases, tags, qualified archives and raw reports. |
 | RF-329 | done | metrics | RF-328 | Reconcile published benchmark metrics with retained samples, clarify historical Linux versus Mac candidate scope and add source-derived summary guards without new timing collection. |
 
+| RF-330 | todo | - | RF-329 | Capture native-platform, accelerator, benchmark, receipt and release-provenance lessons; correct stale scope statements and preserve evidence limits. |
+
 ## Release evidence
 
 The [0.0.1 release checklist](../release-0.0.1.md) retains the historical MIT package at 8ea8f85. The [historical Linux x86-64 performance study](../../benchmarks/qualification/matrix-0bc1fe3/README.md) used identical executable and grammar bytes from 0bc1fe3. All 1,353 ordered positions matched. All 90 phase comparisons improved in elapsed time, CPU and peak RSS. At 10,000 notes the first run including indexing was 1.71× faster and a repeat was 13.57× faster. The database grew by 7.6%. These are historical Linux candidate results, not timings of the published Mac 0.0.2 archive.
