@@ -23,10 +23,10 @@ RoteFabrik is a [Blood](https://blood-lang.org/) port of [GeistFabrik](https://g
 
 ## Install
 
-Download the archive and matching `.sha256` file from [release 0.0.1](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1). Keep the four programs and `grammars/` together.
+See [release 0.0.1](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1) for the available downloads. Verify the matching `.sha256` file and keep the four programs and `grammars/` together.
 
 - [Apple silicon](docs/distribution-macos.md) requires macOS 15 or later. The programs are not notarized.
-- [Linux x86-64-v3](docs/distribution.md) requires glibc 2.38 or later. AVX-512 is optional.
+- [Linux x86-64-v3](docs/distribution.md) requires glibc 2.38 or later. AVX-512 is optional. You can also [build from source](#build).
 
 Run `./rf --version` in the extracted folder. The examples below use a source checkout and its sample notes.
 
@@ -90,6 +90,6 @@ All 45 geists ran and all 1,353 ordered results matched, including repeats. At 1
 
 [All phases, CPU, memory and disk](benchmarks/qualification/matrix-0bc1fe3/metrics.md) · [Method and raw data](benchmarks/qualification/matrix-0bc1fe3/README.md)
 
-We compared GF `5466be6` and RF `0bc1fe3` on the same four Linux CPUs using the candidate’s [optional AVX-512 projections](docs/encoder.md#optional-avx-512-projections). The [published Linux archive](benchmarks/qualification/linux-x86_64-v3/README.md) passed separate compatibility checks.
+We compared GF `5466be6` and RF `0bc1fe3` on the same four Linux CPUs using the candidate’s [optional AVX-512 projections](docs/encoder.md#optional-avx-512-projections). The [tagged Linux build](benchmarks/qualification/linux-x86_64-v3/README.md) passed separate compatibility checks.
 
 [User guide](docs/README.md) · [Dependencies](docs/dependencies.md) · [Report a bug](https://github.com/adewale/RoteFabrik/issues/new/choose) · [Contribute](.github/CONTRIBUTING.md) · [Porting lessons](Porting_lessons.md) · [Release checklist](docs/release-0.0.1.md) · [MIT license](LICENSE) · [Notices](docs/README.md#attribution)

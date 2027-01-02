@@ -1,6 +1,6 @@
 # RoteFabrik 0.0.1 for Linux x86-64-v3
 
-[Download the archive and checksum](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1) and follow the [Linux guide](../../../docs/distribution.md). The minimum requirements are an x86-64-v3 processor and glibc 2.38. AVX-512 is optional. The model is a separate download.
+Check the [release page](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1) for available downloads. See the [Linux guide](../../../docs/distribution.md) for installation or [build from source](../../../README.md#build). The minimum requirements are an x86-64-v3 processor and glibc 2.38. AVX-512 is optional. The model is a separate download.
 
 [Source at v0.0.1](https://github.com/adewale/RoteFabrik/tree/377d849a5526834d5f937c8e880539b748486fff) · [Build](BUILD.txt) · [Archive SHA-256](RoteFabrik-0.0.1-linux-x86_64-v3.tar.gz.sha256) · [File hashes](SHA256SUMS)
 

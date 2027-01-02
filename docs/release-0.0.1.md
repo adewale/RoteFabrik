@@ -1,13 +1,13 @@
 # RoteFabrik 0.0.1 release checklist
 
-[0.0.1](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1) ships two archives built from the same [tagged source](https://github.com/adewale/RoteFabrik/tree/377d849a5526834d5f937c8e880539b748486fff). Download the matching checksum with the archive.
+[0.0.1](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1) lists the available downloads. Both builds use the same [tagged source](https://github.com/adewale/RoteFabrik/tree/377d849a5526834d5f937c8e880539b748486fff). Download the matching checksum with the archive.
 
-- [Linux x86-64-v3](../benchmarks/qualification/linux-x86_64-v3/README.md) requires glibc 2.38 or later. The published tarball has SHA-256 `086892d254cc2ba8877134020c39fa3a050b64356af94490f2c7ffe56a71aab4`.
+- [Linux x86-64-v3](../benchmarks/qualification/linux-x86_64-v3/README.md) requires glibc 2.38 or later. The qualified tarball has SHA-256 `086892d254cc2ba8877134020c39fa3a050b64356af94490f2c7ffe56a71aab4`.
 - [Apple silicon](../benchmarks/qualification/macos-arm64/README.md) requires macOS 15 or later. The published tarball has SHA-256 `a4ccababda922672d33d379b38c0f6bc9325e679d134dba5c6d662193cc01c60`.
 
 ### Earlier Linux builds
 
-The [older candidate](https://github.com/adewale/RoteFabrik/tree/8ea8f8593222dad0a2ef4364834bda303e5d02a7) predates the clearer symlink message. Its filename matches the published download, but the CLI and build record differ.
+The [older candidate](https://github.com/adewale/RoteFabrik/tree/8ea8f8593222dad0a2ef4364834bda303e5d02a7) predates the clearer symlink message. Its filename matches the tagged Linux build, but the CLI and build record differ.
 
 The older Linux archive has SHA-256 `c401071981c8aced90ed9496a218a635756ad513f9312789d617c19311915f3c` ([recorded here](../benchmarks/qualification/matrix-0bc1fe3/licensed/RoteFabrik-0.0.1-linux-x86_64-v3.tar.gz.sha256)). A still earlier timing archive has the same filename and a different digest.
 
@@ -42,7 +42,7 @@ The engineering review found no missing notice or linked library for this archiv
 | Numeric methods, ordering and sampling | [oneDNN license](ONEDNN-LICENSE) and notices, [scikit-learn terms](SCIKIT-LEARN-LICENSE), [PyTorch, Intel sorting and MT19937 notices](notices/). Upstream notice files describe their wider distributions. We ship Blood implementations of the relevant operations. |
 | Runtime and model files | Four executables. The ELF dependencies listed by `readelf -d` are host `libc.so.6` and, for `rf`, `libm.so.6`. No Python environment, shared libraries, model weights or tokenizer snapshot are bundled. Revisit the [model notice](weights.md) before bundling data. |
 
-Check the published Linux archive against the release records from a checkout containing the report. Set `archive_dir` to the directory containing the tarball.
+Check the tagged Linux archive against the release records from a checkout containing the report. Set `archive_dir` to the directory containing the tarball.
 
 ```sh
 set -eu
@@ -60,7 +60,7 @@ cmp "$dest/$name/SHA256SUMS" "$report/SHA256SUMS"
 
 Before switching revisions, [stage the Mara snapshot](../tests/fixtures/import/README.md#generate-a-fresh-snapshot) from the current checkout or reuse a verified copy. Keep the database outside the checkout and retain its absolute path in `RF_IMPORT_MARA_DB`. The earlier Linux candidate predates `tools/stage-mara-history`.
 
-Run from a clean checkout of `v0.0.1` for either published archive. For the earlier Linux archive, use `8ea8f85`. The [candidate runner](../tools/check-candidate) checks `HEAD` against `BUILD.txt`. The [three-way encoder check](../benchmarks/qualification/check-encoder-builds) requires a Linux host with AVX-512 F, BW, CD, DQ and VL to exercise the accelerated path. Normal use only needs the runtime baseline above.
+Run from a clean checkout of `v0.0.1` for either platform. For the earlier Linux archive, use `8ea8f85`. The [candidate runner](../tools/check-candidate) checks `HEAD` against `BUILD.txt`. The [three-way encoder check](../benchmarks/qualification/check-encoder-builds) requires a Linux host with AVX-512 F, BW, CD, DQ and VL to exercise the accelerated path. Normal use only needs the runtime baseline above.
 
 Put the pinned Blood compiler itself on PATH, with its distribution notices alongside it. Packaging downloads the two locked Blood packages into an empty compiler cache, so it needs network access. Install the [dependencies](../README.md#build) and [test tools](testing.md). Set `RF_MODEL`, `RF_IMPORT_MARA_DB` and `GF_CORPUS` to absolute paths for the verified model directory, a [detached Mara v15 snapshot](../tests/fixtures/import/README.md#generate-a-fresh-snapshot) and the [historical GeistFabrik checkout at ca5ffd26](../benchmarks/corpora/README.md). For the separate [live comparisons](testing.md#live-command-comparison), use GeistFabrik `5466be6` and set `GF` to its installed executable.
 

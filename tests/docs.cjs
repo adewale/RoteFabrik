@@ -92,7 +92,7 @@ for (const name of ['commands.json','controls.json']) {
     assert.equal(report('licensed/'+name),report(name),'licensed '+name)
 }
 console.log('Verified candidate receipts, licensed package and release identifiers.')
-// The published Linux archive must correspond to the tag, not the earlier
+// The qualified Linux archive must correspond to the tag, not the earlier
 // timing build with the same filename. Revalidate the six independent reports.
 const linux = 'benchmarks/qualification/linux-x86_64-v3'
 const tagged = verifyCandidate(linux)

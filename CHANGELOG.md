@@ -18,7 +18,7 @@ The first release. RoteFabrik reads a folder of Markdown notes and suggests pass
 ### Platforms
 
 - **macOS 15 or newer on Apple silicon.** Download the archive.
-- **Linux on x86-64-v3 processors with glibc 2.38 or later.** The [Linux download](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1) was added after the Mac release, from the same tag. See the [Linux guide](docs/distribution.md).
+- **Linux on x86-64-v3 processors with glibc 2.38 or later.** The [Linux build](benchmarks/qualification/linux-x86_64-v3/README.md) passed qualification after the Mac release, from the same tag. See the [Linux guide](docs/distribution.md).
 
 A full preview needs the [MiniLM model files](docs/weights.md), a separate download. Without them, 24 of the 45 geists still run one at a time with `--no-filter`.
 
