@@ -34,3 +34,18 @@ if [ -n "${RF_IMPORT_MARA_DB:-}" ]; then
     cmp "$RF_IMPORT_MARA_DB" "$temp/previous.db"
     echo 'Copied v15 import and idempotent retry preserved the source.'
 fi
+
+# On case-insensitive volumes, directory enumeration can report a different
+# spelling from the one used to save a journal or configure an exclusion.
+other="$temp/folders"
+mkdir -p "$other/Geist Journal" "$other/templates" "$other/work/PRIVATE"
+for path in 'Geist Journal/Saved' templates/Example work/PRIVATE/Secret Idea; do
+    echo 'An idea about orchards.' > "$other/$path.md"
+done
+eligible=4
+for path in 'geist journal' Templates Work/Private; do
+    if [ -d "$other/$path" ]; then eligible=$((eligible-1)); fi
+done
+"$rf" init "$other" --exclude Work/Private/ --json > "$temp/folders-result"
+jq -e --argjson count "$eligible" '.notes == 4 and .eligible == $count' "$temp/folders-result" >/dev/null
+echo 'Journal, template and configured folder decisions matched native lookup.'

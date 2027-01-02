@@ -47,11 +47,12 @@ pub fn choose(vectors: Vec<Vec<f32>>, n: u64, threshold: f64, diversity: Option<
 pub fn pipeline(directory: str, model: str, day: std.time.Date,
     notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>, raw: Vec<rotefabrik.sdk.Suggestion>,
     count: u64, full: bool, cfg: rotefabrik.config.Config = rotefabrik.config.Config {},
-    evidence: Map<str,str> = Map.new(), captured: Option<rotefabrik.history_import.History> = .None) -> Report needs { std.tasks.Tasks, std.sys.Fs }
+    evidence: Map<str,str> = Map.new(), captured: Option<rotefabrik.history_import.History> = .None,
+    guard_prose: bool = true) -> Report needs { std.tasks.Tasks, std.sys.Fs }
     fails { std.sys.IoError, bsqlite.Error, rotefabrik.history_import.Error, std.json.Bad, std.Malformed, std.NotFound,
             rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer,
             rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector } {
-    let bounded = rotefabrik.resolved.boundary(notes, excluded, raw)
+    let bounded = rotefabrik.resolved.boundary(notes, excluded, raw, guard_prose)
     let checked = quality(bounded,cfg.min_length,cfg.max_length)
     let snapshot = if captured is .Some(rows) { rows.clone() } else { recent(directory,day,cfg.novelty_days)? }
     let past = move snapshot.texts

@@ -33,7 +33,7 @@ fn allowed(idx: Index, label: str) -> bool {
 }
 
 pub fn boundary(notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>,
-    items: Vec<rotefabrik.sdk.Suggestion>) -> Vec<rotefabrik.sdk.Suggestion> {
+    items: Vec<rotefabrik.sdk.Suggestion>, guard_prose: bool = true) -> Vec<rotefabrik.sdk.Suggestion> {
     let idx = index(notes, normalize_prefixes(excluded))
     let out: Vec<rotefabrik.sdk.Suggestion> = []
     for item in items {
@@ -43,7 +43,8 @@ pub fn boundary(notes: Vec<rotefabrik.notes.Note>, excluded: Vec<str>,
         }
         // Unresolved prose links are common in excerpts. When an exclusion
         // policy is active, also guard paths absent from structured citations.
-        if keep && !excluded.is_empty() && item.text.contains("[[") {
+        // Alternate spellings of built-in folders alone do not enable it.
+        if keep && guard_prose && !excluded.is_empty() && item.text.contains("[[") {
             let .Ok(links) = try rotefabrik.notes.links(item.text) else { continue }
             for link in links {
                 if !allowed(idx,link.target) { keep = false; break }
