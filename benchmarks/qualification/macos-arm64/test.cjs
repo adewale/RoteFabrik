@@ -8,7 +8,8 @@ const samples = read('samples.csv'), conditions = read('conditions.csv')
 assert(read('README.md').includes(table()))
 assert.throws(()=>table(samples.replace('128,128,2,rf,rf,cold','128,128,1,gf,rf,cold'),conditions),
     /pair|expected|order/i, 'Duplicate repetition passed as an independent measurement')
-const {trace,device}=require('./check.cjs')
+const {trace,device,checkLive}=require('./check.cjs')
+const {ids,checkProgress}=require('../../scale/registry.cjs')
 const {summary,validate}=require('./run.cjs')
 const {plan,pairs,medians}=table
 assert.deepEqual(plan('missing').map(p=>p.n),[4096,4096,4096,10000,10000,10000])
@@ -60,6 +61,34 @@ const cold='INFO geistfabrik.embeddings: Using device: mps\nINFO geistfabrik.emb
 assert.equal(device(cold,4096),'mps')
 assert.throws(()=>device(cold,10000))
 assert.throws(()=>device(cold+cold.replace('mps','cpu'),4096))
+for(const message of ['WARNING: fallback','ERROR: skipped a geist']) {
+    assert.throws(()=>checkProgress(message+'\n'))
+    assert.throws(()=>device(cold+message+'\n',4096))
+}
+
+// An internally consistent difference can be reported. A contradictory trace
+// must fail even when every text row matches the recorded result.
+const registry=require('../matrix-0bc1fe3/evidence.json')[0].registry
+const {counts,stages}=registry
+const rows=ids.flatMap((id,i)=>Array.from({length:counts[i]},(_,j)=>'## '+id+'\nrow '+j))
+const session=n=>({rows:rows.slice(0,n),audit:{generated:38,filtered:26,code:15,tracery:2}})
+const live={raw:session(38),full:session(26),audit:session(26),cold:session(5),repeat:session(5),
+    graph:{rows:rows.slice(0,3),audit:{generated:3,code:1,tracery:0}}}
+checkLive(live,counts,stages,registry)
+const incorrect=structuredClone(stages)
+Object.assign(incorrect[0],{output:0,rejected:38})
+assert.throws(()=>checkLive(live,counts,incorrect,null))
+const different=structuredClone(stages)
+Object.assign(different[2],{output:37,rejected:1})
+Object.assign(different[3],{input:37,rejected:11})
+checkLive(live,counts,different,null)
+assert.throws(()=>checkLive(live,counts,different,registry),/filter stages/)
+for(const [phase,key,value] of [['repeat','generated',99],['cold','filtered',24],['full','code',16],
+    ['audit','tracery',1],['graph','generated',4]]) {
+    const changed=structuredClone(live)
+    changed[phase].audit[key]=value
+    assert.throws(()=>checkLive(changed,counts,stages,registry))
+}
 const audit='RF_GEIST example 1\n', gpu='RF_METAL completed rows=4096\n'
 assert.equal(trace(gpu+audit,audit,4096),4096)
 assert.equal(trace(audit,audit,0),0)

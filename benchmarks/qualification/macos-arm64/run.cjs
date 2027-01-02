@@ -44,7 +44,10 @@ function collect(checkout,binary,output,scope,mode) {
     for(const key of ['RF_METAL','RF_METAL_AUDIT','RF_AVX512']) delete env[key]
     if(mode==='metal') env.RF_METAL=env.RF_METAL_AUDIT='1'
     function identity() {
-        assert.equal(git('status','--porcelain','--','src'),'','Expected clean GeistFabrik sources')
+        assert.equal(git('status','--porcelain','--','src','uv.lock','pyproject.toml','models'),'',
+            'Expected clean GeistFabrik sources, models and dependency files')
+        execFileSync('uv',['sync','--check','--frozen','--offline','--python','3.12'],{
+            cwd:base,env:{...process.env,UV_PROJECT_ENVIRONMENT:join(base,'.venv')}})
         assert(!fs.existsSync(join(base,'src/geistfabrik/model_data/all-MiniLM-L6-v2')),'Unexpected model override')
         for(const id of ['contradictor','hub_explorer','what_if']) {
             assert.equal(fingerprint(join(dirname(rf),'grammars',id+'.yaml')),baseline.sha256[id+'.yaml'])

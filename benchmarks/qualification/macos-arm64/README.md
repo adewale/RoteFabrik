@@ -52,7 +52,7 @@ The outputs matched in order except for `cluster_mirror`. GeistFabrik [clusters 
 
 The 4,096- and 10,000-note replays above checked output only. **Neither size has a Mac timing yet.** Run the following from a clean RoteFabrik checkout on a quiet Apple silicon Mac. Use native Node 24, Git LFS, uv and GNU time (`brew install gnu-time`). Allow several GB of scratch space. Download and [verify the 0.0.1 archive](../../../docs/distribution-macos.md) first.
 
-Set up an isolated reference installation. Keep the reference commit and its frozen lockfile fixed, including PyTorch and scikit-learn. The runner uses the two [pinned MiniLM files](../../../docs/weights.md) in that checkout for both programs.
+Set up an isolated reference installation. Keep the reference commit and its frozen lockfile fixed, including PyTorch and scikit-learn. The runner checks `uv sync --check --frozen --offline` before collection and after each pair, and uses the two [pinned MiniLM files](../../../docs/weights.md) in that checkout for both programs.
 
 ```sh
 work=$(mktemp -d)
