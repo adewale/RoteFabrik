@@ -37,7 +37,7 @@ Keep a table with a row per contract. Record exclusions before measuring. A miss
 
 ### Account for what each dependency does
 
-Inventory operations, including the ones the original language gives you for free. A package count hides both the work you took on and the features you left out. For instance, we kept the trained model and vocabulary, implemented the CPU inference path in Blood and left GPU execution outside the port. Calling that “replaced PyTorch” would tell a future maintainer very little.
+Inventory operations, including the ones the original language gives you for free. A package count hides both the work you took on and the features you left out. For instance, the initial port kept the trained model and vocabulary and implemented CPU inference in Blood. The later [experimental Metal path](docs/encoder.md#experimental-apple-gpu-projections) offloads six dense projections per layer, not the whole pipeline. Calling either stage “replaced PyTorch” would tell a future maintainer very little. Update this inventory when scope changes; do not leave an early exclusion looking like a current limitation.
 
 Give a reader this assignment before anyone moves a file.
 
@@ -80,7 +80,7 @@ Record the source revision, actual executable, **installed** dependency versions
 
 Ask each coding agent to read the guidance shipped with the installed toolchain and report which instructions affected the work. Our [task log](docs/project/LOG.md) records the earlier Blood 0.0.29 skill and the [workspace](workspace.blood) pins 0.0.30 for the release candidate. Recheck the guidance after an upgrade, even if the dependency names stay the same.
 
-Our [reference installation](benchmarks/qualification/large/reference-packages.txt) used CPU PyTorch 2.16.0, scikit-learn 1.10.0 and NumPy 2.6.0. Its [lockfile](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/uv.lock) specified 2.9.0, 1.7.2 and 2.3.4 respectively. We kept the installed baseline for continuity. If users deploy the locked versions, run that configuration separately and label both results.
+Our earlier Linux [reference installation](benchmarks/qualification/large/reference-packages.txt) used CPU PyTorch 2.16.0, scikit-learn 1.10.0 and NumPy 2.6.0. Its [lockfile](https://github.com/adewale/geist_fabrik/blob/ca5ffd26b09b4ad006852ac87ab82192a3d041ae/uv.lock) specified 2.9.0, 1.7.2 and 2.3.4 respectively. We kept the installed baseline for continuity. If users deploy the locked versions, run that configuration separately and label both results.
 
 Run the original on disposable copies. Capture the exit status, per-component outcomes, ordered output, writes and the next operation. Keep raw captures outside the project if they contain personal data. Commit safe fixtures, hashes, provenance and reproduction instructions. Make the comparison fail deliberately once by mutating a known answer.
 
@@ -120,6 +120,12 @@ Use one writer per file. Commit the reproducer, repair and broader tests in revi
 For a review, give the agent a falsifiable claim and the files needed to challenge it. Withhold the implementer's diagnosis until the reviewer has a reproducer. One useful assignment was to find a wrong answer that survived our existing checks.
 
 > Starting from this commit and the retained reference data, change one fact in a disposable copy so the claimed result becomes false. Does the verifier still pass? Return the smallest mutation, expected and actual exit codes, and the command to replay it. Leave the reference and implementation untouched.
+
+### Assign verification capabilities, not just titles
+
+A read-only reviewer could inspect our cleanup script but could not execute Git ancestry checks or extract and hash its backups. We needed a separate verifier with command access. Record whether a conclusion comes from code inspection, supplied artifacts or independently executed checks. Give execution responsibility to someone who can actually run the acceptance commands; a static approval is not a runtime pass.
+
+Retire worktrees as carefully as workers. A clean Git status hid ignored build outputs. Before removing merged branches and worktrees, inventory those files, preserve required artifacts outside Git and verify the backups. Check that each branch has zero unique commits and that the remote ref still has the reviewed SHA before deleting it. Preserve release tags and raw evidence. Without a pre-cleanup hash inventory, report retained-file existence and the cleanup's exclusions, not an invented before/after byte comparison.
 
 ## 4. Test boundaries and sequences
 
@@ -165,6 +171,12 @@ The corrected programs now order same-day notes by full path. [A nested fixture]
 Record names and times before each invocation and hash content separately. Identify the enumeration API the application uses. Cross-check its order against a user-visible result. Our [audited workload](tools/scale-run) generates both copies in numeric order and checks both manifests before timing. The [independent preview verifier](benchmarks/scale/check-preview.cjs) reads the retained directories with `opendir` and checks the complete ordered citation list for the selected date against the source files.
 
 A flat directory with 10,000 files never exercises recursion. A [six-note fixture](tools/check-nested) with two siblings, children and grandchildren exposed a real traversal bug. Our port descended into the first sibling before visiting the second. That changed the citation order. Pair each large test with a tiny example whose **shape** forces a different path.
+
+### Test filesystem identity, not a case-folding imitation
+
+On case-insensitive APFS, `Geist Journal` and `geist journal` identified the same directory; on case-sensitive APFS, both could exist with different inodes. Lowercasing all paths would hide distinct notes on the second volume. Our [native regression](docs/portability.md#native-apfs-folder-regression-rf-322) used actual mounted volumes, checked device/inode identity and kept the original spelling in stored note identities. The insensitive fixture had five eligible notes out of eight; the sensitive fixture had eight out of eleven, including the differently cased siblings.
+
+Run the old and new implementations on both filesystems. The old released CLI admitted eight instead of five notes on the insensitive fixture. Check similarly named ordinary files, repeat reads and source hashes as well as exclusions. Inject a failing probe to test image-detach and scratch cleanup. Name the boundary: these checks do not establish managed-state aliases or wildcard-directory behaviour. The [actual archive qualification](docs/release-0.0.2.md) separately exercised the packaged CLI.
 
 ### Generate histories and shrink failures
 
@@ -218,6 +230,8 @@ Extract the archive into a read-only directory, change working directories and p
 ### Track the archive separately from the program
 
 Adding the MIT license changed our archive digest. The two packages had the same name. Their four executables, three grammars and third-party notices matched byte for byte. We kept the timing results attached to the [measured source](benchmarks/qualification/matrix-0bc1fe3/README.md), rebuilt from the licensed revision and repeated all six profiles on a fresh extraction. Verify the outer archive hash before extracting and check the source commit against an independent pin. A valid manifest from the wrong build will pass its own checks.
+
+Keep the build source separate from later evidence commits. For [0.0.2](docs/release-0.0.2.md), we froze source **C**, built the archive, independently reproduced its exact bytes, then committed receipts as **D** without changing the build input or artifact. `BUILD.txt` names C, and the release tag must name C too—not the newest receipt or integration commit. Review the receipts separately. Do not rebuild merely to put completed evidence into the frozen source, or silently transfer timings from a different executable that happens to report the same version.
 
 Recheck the working directory after testing. Our [preview check](tools/check-preview) builds with `--dev` when called without a binary. A successful `tools/check` left all four ordinary executable hashes different. Rebuilding with `tools/build` restored them. The extracted candidate stayed unchanged. Pass the absolute executable path to checks that accept one and keep timing inputs outside the build directory.
 
@@ -280,11 +294,19 @@ Use [three separate runs](benchmarks/qualification/check-encoder-builds) with em
 
 Verify optimized code at two levels. Compare the optimized and portable implementations component by component. Then inspect what the compiler actually emitted. Selecting an AVX-512 target still produced 256-bit arithmetic in an early trial. Keep the portable path available, record the compiler flags and do a paired end-to-end benchmark before publishing a speed claim.
 
+### Prove which backend executed and what it saved
+
+A requested GPU flag and matching suggestions are not enough. Warm hits may skip the new backend entirely. Our [native Metal checks](docs/encoder.md#rf-319-native-evidence) required real shader compilation and completed GPU work, then compared components, empty-note tails, saved session vectors and backend switches. A failed switch had to preserve the working state. Keep explicit-request failure separate from a portable CPU default: a Metal request must not silently fall back. The unavailable/nil-device Mac case remained unexercised.
+
+For the [larger candidate](docs/encoder.md#rf-320-larger-candidate-comparison), direct CPU/Metal comparisons covered ordered output, 42,288 semantic vectors, 42,288 saved-session vectors and 32,367 complete label rows. Normalize only the intentional `metal-v1/` signature prefix; do not erase path, policy, label or vector differences. Test cold work and cache transitions separately. This evidence covers that candidate and those devices, not every GPU or a later archive's performance.
+
 ## 7. Benchmark equivalent work
 
 Run paired cases with the same machine budget, inputs, prior history and model files. Alternate engine order. Separate initialization, first invocation, a fresh process reusing the same database, incremental edits and sustained use. Include startup for a CLI. Record cache policy, wall time, CPU, peak resident memory, storage, failures and work counts. Keep all observations. Choose the repetition count before timing and publish the spread. Three pairs gave us a median and a range. If the difference is small relative to run-to-run variation, collect more pairs or report the result as inconclusive.
 
-Report the absolute values alongside the ratios. Compute elapsed change as `100 × (port / reference − 1)` and speedup as `reference / port`. For an end-to-end number, add phases within each run before computing medians. Label unmatched or single-pair timings as diagnostic.
+Report the absolute values alongside the ratios. Compute elapsed change as `100 × (port / reference − 1)` and speedup as `reference / port`. For an end-to-end number, add phases within each run before computing medians. In the [Mac study](benchmarks/qualification/macos-arm64/missing-2027-01-02/README.md#candidate-process-costs), index + first preview with Metal at 4,096 notes was 35.407 seconds, not the 35.229 obtained by adding the displayed phase medians. Use the larger phase RSS within each pair before taking a median, not a sum of memory peaks. Label unmatched or single-pair timings as diagnostic.
+
+Acceleration can save process CPU time and lose elapsed time. The same-byte CPU/Metal candidate produced identical results, but Metal used less process CPU and had higher first-preview elapsed time at both larger sizes. Repeats reused embeddings and did not prove GPU work. These were sequential modes on a loaded desktop, not randomized reserved-host trials. Process RSS excluded GPU allocations; neither CPU time nor RSS established energy use or total backend memory. The [recorded metrics](README.md#historical-mac-cpumetal-candidate) identify the version-0.0.1 candidate explicitly; they are not timings of the published 0.0.2 archive.
 
 | Question to ask before publishing | What happened here |
 | --- | --- |
@@ -333,6 +355,18 @@ A byte-for-byte replay proves that the recorded data reproduce the calculation. 
 
 Our first checker rejected a damaged count in one repetition but accepted the same wrong count in every repetition. For a fixed workload, record the reference inventory independently and mutate all copies together. Include a case that swaps two generators' counts while preserving the total.
 
+### Test receipt labels as well as totals
+
+Our independent public-download check found a transposed summary: raw counts for Mara, density and Kepano were labeled 21/20/25 instead of the correct **25/21/20**. Both maps summed to 66; the aggregate 243 primary suggestions across three environments was still correct. Actual outputs and frozen fixtures already agreed. This was an evidence-label defect, not a binary defect.
+
+Derive keyed counts from the independent fixtures, not a handwritten summary or the tested program. The [receipt checker](benchmarks/qualification/macos-arm64-0.0.2/check.cjs) now reads all six raw/default fixture arrays from the frozen source and checks the profile map, array count and total. A same-total transposition must fail and the restored copy must pass. Keep the original diagnostic and review the correction without changing a correctly qualified archive. Likewise, [derive published metric rows](benchmarks/qualification/macos-arm64/metrics.cjs) from samples and test plausible numeric drift as well as malformed records.
+
+### Make the release harness fail on real failures
+
+A clean-Mac wrapper accepted a real `test-all` run followed by injected exit status 73 because its printed results still looked successful. The [repaired harness](docs/release-0.0.2.md#harness-sensitivity-and-clean-minimum-macos-runs) checks the process status as well as the expected successful/failed counts. Keep successful-output/nonzero-exit controls, not just empty-output failures.
+
+Ambient configuration is another input. Inherited `RF_METAL=1` and audit settings could turn a supposed CPU control into a GPU run. Set them deliberately in the parent environment, verify that the driver clears both before its ordinary calls, then remove that sanitization in a disposable control and require failure. Retain stderr per command; if a wrapper discards some diagnostics, state that limit rather than claiming every call had empty stderr.
+
 ### Try the failed and corrected records
 
 From the repository root with Node 24, run the following commands. They read committed evidence and mutate disposable copies in memory. They do not need either application or the model.
@@ -379,11 +413,17 @@ Ask a fresh reviewer to rerun the following checks from a clean checkout. Publis
 
 A useful release report names the exact revisions, what passed, what failed, what was skipped and why. Count tasks separately from tested behaviours. A completed implementation list cannot answer whether users can safely switch.
 
-For example, our [platform checks](docs/portability.md) exercised AArch64 under emulation. They leave native ARM performance and recovery open. An [independently built peer](benchmarks/portability/README.md) demonstrated specific extension contracts. A third-party plugin needs its own compatibility test.
+Our [earlier platform checks](docs/portability.md#earlier-checks-at-69c1035) exercised AArch64 under emulation; those results did not establish native ARM performance or recovery. Later [native ARM checks](docs/portability.md#native-arm-on-macos-and-linux) and [Mac archive qualification](benchmarks/qualification/macos-arm64-0.0.2/README.md) supplied separately scoped evidence. Do not leave an earlier gap labeled open after testing it, or turn later tests into universal platform coverage. An [independently built peer](benchmarks/portability/README.md) demonstrates specific extension contracts; a third-party plugin still needs its own compatibility test.
 
 ### Separate runtime requirements from verification requirements
 
 Our [Linux candidate](docs/release-0.0.1.md) requires x86-64-v3 and glibc 2.38 or newer. The [three-way encoder check](benchmarks/qualification/check-encoder-builds) also needs AVX-512 to exercise the optional acceleration path. A machine can run the application yet be unable to verify every build mode. Record the minimum runtime, the hardware used for each check and the configuration used for each published timing.
+
+### Discover virtual hardware instead of assuming it
+
+Our clean macOS 15.0 and 15.6.1 guests both exposed **AppleParavirtGPU**. They were not GPU-less controls. Explicit GPU requests completed, and guest CPU/GPU vectors matched, but that did not exercise an unavailable/nil-device Mac or every physical Apple GPU. The [clean-Mac record](benchmarks/qualification/macos-arm64-0.0.2/README.md#clean-minimum-os-evidence) names the devices and untested cases. Ask the environment what hardware exists, then prove which path ran.
+
+A clean guest without developer tools, a native machine, an emulated architecture and a browser download answer different questions. Neither transferring a local kit nor downloading with curl exercises a browser's Gatekeeper workflow. Keep those conclusions separate even when all executable bytes match.
 
 ### Verify what users can download
 
