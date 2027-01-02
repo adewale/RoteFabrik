@@ -1,0 +1,159 @@
+#!/bin/sh
+# Native RF-315 regression. Optional controls are a pre-fix probe and 0.0.1 CLI.
+set -eu
+cd "$(dirname "$0")/.."
+if [ "$(uname -s)" != Darwin ]; then
+    echo 'check-folders requires native macOS with hdiutil and diskutil.' >&2
+    exit 1
+fi
+if [ "$#" -gt 3 ]; then
+    echo 'usage: tools/check-folders [PROBE [PRE_FIX_PROBE [PRE_FIX_RF]]]' >&2
+    exit 2
+fi
+for executable in "$@"; do test -x "$executable"; done
+scratch=$(mktemp -d)
+scratch=$(cd "$scratch" && pwd -P)
+ci_mounted=
+cs_mounted=
+cleanup() {
+    status=$?
+    trap - EXIT HUP INT TERM
+    failed=false
+    if [ -n "$cs_mounted" ]; then hdiutil detach "$scratch/cs" >/dev/null || failed=true; fi
+    if [ -n "$ci_mounted" ]; then hdiutil detach "$scratch/ci" >/dev/null || failed=true; fi
+    if [ "$failed" = true ]; then
+        echo "Detach failed; retained own temporary resources at $scratch" >&2
+        exit 1
+    fi
+    rm -rf "$scratch"
+    exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+probe=${1:-"$scratch/folders-probe"}
+if [ "$#" -eq 0 ]; then
+    blood build --frozen rotefabrik.folders_probe.main -o "$probe"
+fi
+legacy=${2:-}
+old_rf=${3:-}
+if [ -n "$old_rf" ]; then command -v node >/dev/null; fi
+
+# These literals are the oracle, not results recovered from native lookup.
+cat > "$scratch/mixed" <<'PATHS'
+Geist Journal.md
+Geist Journal/Saved.md
+Idea.md
+projects/Plan.md
+templates.md
+templates/Example.md
+work/PRIVATE/Secret.md
+work/Privateer.md
+PATHS
+cat > "$scratch/ordinary" <<'PATHS'
+Geist Journal.md
+Idea.md
+projects/Plan.md
+templates.md
+work/Privateer.md
+PATHS
+cat > "$scratch/canonical" <<'PATHS'
+Templates/CanonicalTemplate.md
+Work/Private/CanonicalSecret.md
+geist journal/Canonical.md
+PATHS
+expected() {
+    sources=$1
+    visible=$2
+    printf 'sources:\n'
+    cat "$sources"
+    for layer in eligible boundary lexical; do
+        printf '%s:\n' "$layer"
+        cat "$visible"
+    done
+}
+manifest() {
+    find "$1" -type f -name '*.md' > "$scratch/manifest-paths"
+    while IFS= read -r path; do
+        shasum -a 256 "$path"
+    done < "$scratch/manifest-paths" > "$scratch/manifest-hashes"
+    LC_ALL=C sort "$scratch/manifest-hashes"
+}
+identity() { stat -f '%d:%i' "$1"; }
+
+for mode in ci cs; do
+    fs=APFS
+    personality=APFS
+    if [ "$mode" = cs ]; then
+        fs='Case-sensitive APFS'
+        personality='Case-sensitive APFS'
+    fi
+    hdiutil create -size 128m -fs "$fs" -volname "RF322-$mode" "$scratch/$mode.dmg" > "$scratch/$mode-create.log"
+    mkdir "$scratch/$mode"
+    # Mark before attach so even a partly successful attach cannot be erased.
+    if [ "$mode" = ci ]; then ci_mounted=yes; else cs_mounted=yes; fi
+    hdiutil attach -nobrowse -mountpoint "$scratch/$mode" -plist "$scratch/$mode.dmg" > "$scratch/$mode-attach.plist"
+    diskutil info -plist "$scratch/$mode" > "$scratch/$mode-info.plist"
+    actual=$(plutil -extract FilesystemName raw -o - "$scratch/$mode-info.plist")
+    test "$actual" = "$personality"
+    test "$(plutil -extract FilesystemType raw -o - "$scratch/$mode-info.plist")" = apfs
+    test "$(plutil -extract BusProtocol raw -o - "$scratch/$mode-info.plist")" = 'Disk Image'
+    echo "Mounted $mode: FilesystemName=$actual, FilesystemType=apfs, BusProtocol=Disk Image"
+    vault="$scratch/$mode/vault"
+    mkdir -p "$vault/Geist Journal" "$vault/templates" "$vault/work/PRIVATE" "$vault/projects"
+    cp "$scratch/mixed" "$scratch/$mode-sources"
+    cp "$scratch/ordinary" "$scratch/$mode-visible"
+    if [ "$mode" = cs ]; then
+        mkdir -p "$vault/geist journal" "$vault/Templates" "$vault/Work/Private"
+        cat "$scratch/mixed" "$scratch/canonical" | LC_ALL=C sort > "$scratch/$mode-sources"
+        cp "$scratch/mixed" "$scratch/$mode-visible"
+    fi
+    while IFS= read -r path; do
+        printf '# Native folder contract\n\nOrchards and gardens supply ordinary notes.\n' > "$vault/$path"
+    done < "$scratch/$mode-sources"
+    for pair in 'geist journal:Geist Journal' 'Templates:templates' 'Work/Private:work/PRIVATE'; do
+        configured=${pair%%:*}
+        stored=${pair#*:}
+        a=$(identity "$vault/$configured")
+        b=$(identity "$vault/$stored")
+        if [ "$mode" = ci ]; then test "$a" = "$b"; else test "$a" != "$b"; fi
+        echo "$mode identity $configured=$a; $stored=$b"
+    done
+    manifest "$vault" > "$scratch/$mode-before"
+    expected "$scratch/$mode-sources" "$scratch/$mode-visible" > "$scratch/$mode-want"
+    "$probe" "$vault" > "$scratch/$mode-got"
+    diff -u "$scratch/$mode-want" "$scratch/$mode-got"
+    echo "$mode current: exact discovery, eligibility, citation and repeated lexical paths passed."
+    if [ -n "$legacy" ]; then
+        "$legacy" "$vault" > "$scratch/$mode-old"
+        if [ "$mode" = ci ]; then
+            expected "$scratch/mixed" "$scratch/mixed" > "$scratch/$mode-old-want"
+            diff -u "$scratch/$mode-old-want" "$scratch/$mode-old"
+            if cmp -s "$scratch/$mode-want" "$scratch/$mode-old"; then
+                echo 'Pre-fix probe unexpectedly satisfied the insensitive contract.' >&2
+                exit 1
+            fi
+            echo 'ci pre-fix: failed the contract by admitting Saved, Example and Secret in all three layers.'
+        else
+            diff -u "$scratch/$mode-want" "$scratch/$mode-old"
+            echo 'cs pre-fix: exact distinct-sibling positive control passed.'
+        fi
+    fi
+    if [ -n "$old_rf" ]; then
+        "$old_rf" init "$vault" --exclude Work/Private/ --json > "$scratch/$mode-old-cli.json"
+        node -e '
+            const fs = require("node:fs");
+            const [path, mode] = process.argv.slice(1);
+            const result = JSON.parse(fs.readFileSync(path, "utf8"));
+            const notes = mode === "ci" ? 8 : 11;
+            if (result.notes !== notes || result.eligible !== 8) process.exit(1);
+            console.log(`${mode} 0.0.1 CLI: notes=${result.notes}, eligible=${result.eligible}; contract expected ${mode === "ci" ? 5 : 8}.`);
+        ' "$scratch/$mode-old-cli.json" "$mode"
+    fi
+    # Check the current build again after legacy readers touched managed state.
+    "$probe" "$vault" > "$scratch/$mode-repeat"
+    diff -u "$scratch/$mode-want" "$scratch/$mode-repeat"
+    manifest "$vault" > "$scratch/$mode-after"
+    cmp "$scratch/$mode-before" "$scratch/$mode-after"
+    echo "$mode source preservation: every Markdown path and SHA-256 unchanged."
+done
+echo 'Native APFS insensitive and sensitive folder contracts passed.'
