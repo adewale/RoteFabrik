@@ -8,6 +8,8 @@ The historical [archive checksum](RoteFabrik-0.0.1-macos-arm64.tar.gz.sha256) ab
 
 The published archive's [build record](published-0.0.1.BUILD.txt) names source `377d849a5526834d5f937c8e880539b748486fff`, not historical source `4a9c3f72d4a28b63ba8246ecf092f646590c4019`. Its [file manifest](published-0.0.1.SHA256SUMS) differs from the historical manifest only in `BUILD.txt` and the packaged `README.md`; every extracted manifest entry verifies. All executable and grammar hashes are unchanged, including `rf` at `f7049f6b3ed7d98af11f6cb8b00d14aceee2e31dc8275abc6f6e212f115c4b95`. This establishes the same executables, not identical archive bytes or identical packaging metadata.
 
+The offline receipt tests pin the captured release checksum independently of this page and the checksum receipt. They also hash `git show 377d849a5526834d5f937c8e880539b748486fff:docs/distribution-macos.md` to verify the packaged `README.md` entry, so a full clone with that source history is required. Negative controls corrupt that entry, replace the archive digest in both the receipt and this page, and alter the recorded build source; each must fail, followed by a passing restored control.
+
 ## What passed
 
 All of these used the extracted, read-only archive on an Apple M2 Ultra with macOS 27.0.1, except `tools/qualify`, which builds and tests the same source.
