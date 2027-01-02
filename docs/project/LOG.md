@@ -461,3 +461,5 @@ RF-306 rejected at aef7a7e. The reviewer reproduced every recorded pass but foun
 RF-308 claimed by coordinator on `rf/308-symlink-message`, stacked on `rf/306-macos-arm`. Own `src/config/config.blood`, its tests and `src/cli/cli.blood`. The refusal itself stays. Next check-in after the focused tests.
 
 RF-306 and RF-308 entered review together at b9d9fe5 on `rf/308-symlink-message`. tools/qualify exited 0 on macOS ARM and on Debian 13 ARM in a virtual machine, with 250 native tests and no skips. On macOS the six corpus profiles, five scale replays, the feature pair and the burst pair also passed.
+
+RF-306 and RF-308 rejected at b9d9fe5. The portability notes missed scripts outside tools/check, and temporal-snapshot refused a symlinked vault without naming the real path. The repair at 51761fb covers every command and ports seven more scripts. The rest are listed with what they need. Both tasks stay in review for a check of the repair.
