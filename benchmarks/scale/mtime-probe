@@ -17,8 +17,8 @@ export GEISTFABRIK_OFFLINE=1 HF_HUB_OFFLINE=1 PYTHONHASHSEED=0 BLOOD_OFFLINE=1
 mkdir "$out/gf" "$out/rf"
 printf '%s\n' '---' 'created: 2025-02-01' '---' 'The community garden needs a shared water tank.' > "$out/body"
 for engine in gf rf; do
-    for i in {001..200}; do
-        cp "$out/body" "$out/$engine/N$i.md"
+    for i in {1..200}; do
+        cp "$out/body" "$out/$engine/N$(printf %03d "$i").md"
     done
     touch -d 2026-01-05T09:00:00Z "$out/$engine/"*.md
     touch -d 2026-01-05T19:00:00Z "$out/$engine/N200.md"

@@ -20,6 +20,11 @@ for linked in "$d/alias/vault" "$d/alias/vault/"; do
     fail 1 "$rf" init "$linked"
     grep -Fqx "The vault path goes through a symlink. Use its real path: $d/real/vault" "$d/err"
 done
+RF_BENCHMARK_VAULT="$d/alias/vault" fail 1 "$rf" temporal-snapshot "$d/alias/vault" 2024-01-31 lexical
+grep -Fqx "The vault path goes through a symlink. Use its real path: $d/real/vault" "$d/err"
+fail 1 "$rf" init "$d/missing"
+grep -Fqx "The vault path does not exist: $d/missing" "$d/err"
+test ! -e "$d/missing"
 echo text >"$d/plain"
 fail 1 "$rf" init "$d/plain"
 grep -Fqx "The vault path is not a folder: $d/plain" "$d/err"

@@ -2,6 +2,7 @@
 # Replay a historical matrix workload on a candidate. No timings or speed claims.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+root=$PWD
 if (( $# < 2 || $# > 3 )); then
     echo "usage: tools/check-scale-replay RF SIZE [archived-gf-post-timing.db]" >&2
     exit 2
@@ -19,12 +20,7 @@ mkdir "$v/.obsidian"
 measure_inputs() (
     cd "$v"
     find . -type f -name '*.md' -print0 |sort -z |xargs -0 sha256sum >"$out/input.sha256"
-    # Same bytes as GNU find's -printf '%P\t%T@\n'. The recorded digest covers them.
-    find . -name '*.md' -type f -exec node -e '
-        for (const file of process.argv.slice(1)) {
-            const ns = require("node:fs").statSync(file, {bigint: true}).mtimeNs
-            console.log(file.slice(2) + "\t" + ns / 1000000000n + "." + String(ns % 1000000000n).padStart(9, "0") + "0")
-        }' -- {} + >"$out/order"
+    find . -name '*.md' -type f -exec node "$root/tools/note-times.cjs" {} + >"$out/order"
 )
 measure_inputs
 sha256sum "$out/input.sha256" "$out/order" >"$out/start"

@@ -16,6 +16,8 @@ validateRegistry(registry)
 const text = file=>readFileSync(join(dir,file),'utf8')
 const sha = value=>createHash('sha256').update(value).digest('hex')
 assert.equal(sha(text('input.sha256')),input,'Source contents')
+// tools/scale-vault stamps every note at noon UTC on 2026-01-31.
+for (const line of text('order').trimEnd().split('\n')) assert(line.endsWith('\t1769860800.0000000000'),line)
 // The recorded order belongs to a Linux filesystem. APFS lists the same files in
 // another order. Report that, and still require every ordered result to match.
 const recordedOrder = sha(text('order'))===discovery

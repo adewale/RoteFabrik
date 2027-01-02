@@ -361,6 +361,28 @@ fn execute(input: Options) -> u8
     0
 }
 
+/// Explain why a vault path is refused. A symlink is never followed, so name
+/// the real path the user can pass instead.
+fn usable_root(root: str) -> bool needs { std.sys.Fs, std.sys.Stdio }
+    fails { std.sys.IoError, rotefabrik.config.Error } {
+    let refused = try { rotefabrik.config.check_root(root)?; false } catch {
+        rotefabrik.config.Error.UnsafePath => true
+        std.sys.IoError { kind: .NotFound, .. } => {
+            std.sys.Stdio.eprintln("The vault path does not exist: $root")
+            return false
+        }
+        _ => ?
+    }
+    if !refused { return true }
+    let real = std.sys.Fs.resolve(root)?
+    if std.sys.Fs.lstat(real)?.kind is .Dir {
+        std.sys.Stdio.eprintln("The vault path goes through a symlink. Use its real path: $real")
+    } else {
+        std.sys.Stdio.eprintln("The vault path is not a folder: $root")
+    }
+    false
+}
+
 pub fn main() -> u8
     fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid, rotefabrik.journal.Error, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector, rotefabrik.history_import.Error, rotefabrik.config.Error, rotefabrik.burst.Error, std.DivByZero, rotefabrik.lexical.Error, rotefabrik.clusters.Invalid, rotefabrik.tracery.Error } {
     provide { std.sys.Host, std.os.Libc, std.tasks.PoolTasks } {
@@ -391,19 +413,7 @@ pub fn main() -> u8
             }
             opts.root = move root
         }
-        let direct = try { rotefabrik.config.check_root(opts.root)?; true } catch {
-            rotefabrik.config.Error.UnsafePath => false
-            _ => ?
-        }
-        if !direct {
-            let real = std.sys.Fs.resolve(opts.root)?
-            if std.sys.Fs.lstat(real)?.kind is .Dir {
-                std.sys.Stdio.eprintln("The vault path goes through a symlink. Use its real path: $real")
-            } else {
-                std.sys.Stdio.eprintln("The vault path is not a folder: ${opts.root}")
-            }
-            return 1
-        }
+        if !usable_root(opts.root)? { return 1 }
         execute(opts)?
     }
 }

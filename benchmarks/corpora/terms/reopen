@@ -8,16 +8,16 @@ if [[ $# != 4 ]]; then
 fi
 unset RF_MODEL RF_OBSERVED_DAY
 export TZ=UTC BLOOD_OFFLINE=1 LC_ALL=C.UTF-8
-here=$(dirname "$(realpath -e "$0")")
-rf=$(realpath -e "$1")
-notes=$(realpath -e "$2")
-gf=$(realpath -e "$3")
+here=$(dirname "$(realpath "$0")")
+rf=$(realpath "$1")
+notes=$(realpath "$2")
+gf=$(realpath "$3")
 mkdir -- "$4"
 cd "$4"
 node "$here/check.cjs" prepare "$notes" "$gf"
 sha256sum "$rf" >binary.sha256
 cp -a "$notes" vault
-touch -d '2026-10-11 12:00 UTC' vault/*.md
+touch -d 2026-10-11T12:00:00Z vault/*.md
 "$rf" init vault >init.txt 2>init.err
 grep -q '^10000 files, 10000 notes, 10000 eligible$' init.txt
 test ! -s init.err
