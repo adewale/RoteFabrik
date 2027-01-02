@@ -1,9 +1,13 @@
 #!/bin/sh
-# macOS ships bash 3.2, where a false [[ ]] or (( )) on a line of its own does
-# not stop a script under set -e. Require an explicit || on every such line.
+# macOS ships bash 3.2, where a false [[ ]] or (( )) that is not part of an if,
+# while, && or || does not stop a script under set -e. Require an explicit || on
+# any line where one of them is the last command. This reads lines, not syntax.
 set -eu
 cd "${1:-$(dirname "$0")/..}"
-found=$(grep -rnE '^[[:space:]]*(\[\[.*\]\]|\(\(.*\)\))[[:space:]]*$' tools benchmarks verification tests || true)
+found=$(grep -rlE '^#!.*(bash|sh)' tools benchmarks verification tests |
+    while IFS= read -r file; do
+        grep -nHE '(^|[[:space:];])(\[\[ .*\]\]|\(\( .*\)\))[[:space:]]*;?[[:space:]]*((fi|done|\})[[:space:]]*)?(#.*)?$' "$file" || true
+    done)
 if [ -n "$found" ]; then
     echo "$found"
     echo 'These checks are ignored by the bash on macOS. Add || and an error.' >&2

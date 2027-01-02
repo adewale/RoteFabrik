@@ -100,7 +100,9 @@ const macRun = verifyCandidate(mac)
 const macFiles = read(mac+'/SHA256SUMS').split('\n')
 const {execFileSync} = require('node:child_process')
 for (const [input,file] of [['LICENSE','LICENSE'],['docs/distribution-macos.md','README.md']]) {
-    const packaged = execFileSync('git',['show',macRun.source+':'+input])
+    let packaged
+    try { packaged = execFileSync('git',['show',macRun.source+':'+input],{stdio:['ignore','pipe','ignore']}) }
+    catch { throw new Error('The macOS receipts need commit '+macRun.source+'. Use a full clone with its history.') }
     const digest = createHash('sha256').update(packaged).digest('hex')
     assert(macFiles.includes(digest+'  ./'+file),file+' in macOS package')
 }

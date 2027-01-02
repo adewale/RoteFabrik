@@ -65,7 +65,7 @@ Put [settings](config.md) in `_rotefabrik/config.yaml`. For instance, set an ID 
 - **Build an extension.** Write linked Blood code or use the [compiled plugin protocol](sdk.md). With `--geist link_density_analyser`, use `--plugin PATH` for the standalone generator. For `hub_explorer`, `--metadata-plugin PATH` supplies word counts and `--vault-plugin PATH` selects hubs. Use trusted absolute paths. [Plugins](extensions.md) run with your permissions and the metadata provider receives eligible note bodies.
 - **Verify a change.** [Local checks](testing.md) cover examples, generated cases, stored results and live sessions. [EveryState](audits.md) checks recovery and timeout models. For [corpus tests](../benchmarks/corpora/README.md), `rf temporal-snapshot VAULT DATE lexical` or `rf temporal-snapshot VAULT DATE semantic` uses fixed settings and **writes history**. Set `RF_BENCHMARK_VAULT` to that disposable vault. Semantic mode also needs `RF_MODEL`.
 
-The [tested Linux package](release-0.0.1.md) needs x86-64-v3 and glibc 2.38 or newer. Keep the executables and grammars together. Optional `RF_AVX512=1` acceleration needs a compatible processor. Native ARM, other operating systems and arbitrary third-party plugins need separate checks.
+The [macOS archive](distribution-macos.md) needs Apple silicon and macOS 15 or newer. On Linux, [build from source](../README.md#build) for an x86-64-v3 processor. Optional `RF_AVX512=1` acceleration needs a compatible Linux build and processor. Keep the executables and grammars together. [Other systems](portability.md#targets-not-fully-tested) and arbitrary third-party plugins need separate checks.
 
 ## Choose a geist
 

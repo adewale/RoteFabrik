@@ -1,6 +1,6 @@
 # RoteFabrik 0.0.1 release checklist
 
-**Unpublished.** 0.0.1 ships one archive, for macOS on Apple silicon. It [passed its checks](../benchmarks/qualification/macos-arm64/README.md), including clean virtual machines on macOS 15.0 and 15.6.1.
+0.0.1 ships one archive, for macOS on Apple silicon. Its source is the commit tagged `v0.0.1`, and its checksum is attached to the [release](https://github.com/adewale/RoteFabrik/releases). It [passed its checks](../benchmarks/qualification/macos-arm64/README.md), including clean virtual machines on macOS 15.0 and 15.6.1.
 
 **No Linux archive in this release.** The [archive already checked](../benchmarks/qualification/matrix-0bc1fe3/README.md) came from [8ea8f85](https://github.com/adewale/RoteFabrik/tree/8ea8f8593222dad0a2ef4364834bda303e5d02a7), before the clearer symlink message. Replacing it needs an x86-64 machine with AVX-512, which was not available on 2 January 2027. Linux users can [build from source](../README.md#build).
 
@@ -92,5 +92,5 @@ On a Mac, `RF_AVX512` has no effect. Also run [`tools/check-clean-mac`](../tools
 - [x] Verify Mac support. The [macOS ARM archive](../benchmarks/qualification/macos-arm64/README.md) passed the candidate checks and clean macOS 15.0 and 15.6.1 virtual machines.
 - [ ] After this release, rebuild the Linux archive on x86-64 with AVX-512 and repeat [its checks](#recheck-a-final-archive).
 - [x] Signing. The owner decided on 2 January 2027 to ship 0.0.1 for macOS without an Apple signature or notarization. Browser downloads need the [manual step in the guide](distribution-macos.md).
-- [ ] Approve the exact archive and release notes. Keep the tested source revision distinct from later documentation commits. Rebuild and recheck the package if it changes.
-- [ ] Once approved, tag the source commit in the archive's `BUILD.txt` as `v0.0.1`. Attach the archive and checksum, download them again, verify the hashes and smoke test before linking the release.
+- [x] Approval. The owner authorised the macOS release on 2 January 2027, once the remaining problems were fixed.
+- [ ] Tag the source commit in the archive's `BUILD.txt` as `v0.0.1`. Attach the archive and checksum, download them again, verify the hashes and run `tools/check-clean-mac` on the download. The [log](project/LOG.md) records the result.

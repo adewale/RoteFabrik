@@ -1,6 +1,6 @@
 # RoteFabrik 0.0.1 for macOS ARM
 
-`RoteFabrik-0.0.1-macos-arm64.tar.gz` has SHA-256 `799e841e8138a6f62628069173b6c21f82251e8471cbbfeff851c36fe8e84449`. It was built from [fef8942](https://github.com/adewale/RoteFabrik/tree/fef89428acf0c050758dc440bb183fd71a6fc11b) with Blood 0.0.30 and Apple Clang 21. Two packaging runs in separate checkouts gave the same bytes. See the [build record](BUILD.txt) and [file hashes](SHA256SUMS).
+These receipts are for a build of [4a9c3f7](https://github.com/adewale/RoteFabrik/tree/4a9c3f72d4a28b63ba8246ecf092f646590c4019) with SHA-256 `1a4b83ccf5df456ccfc0bc1101fdb82faff969f18b1712f0b929615b899d2b36`, made with Blood 0.0.30 and Apple Clang 21. An archive cannot contain its own checksum, so the published one is attached to the release. It comes from the later commit tagged `v0.0.1`, which changed only documentation and checks. Two packaging runs in separate checkouts gave the same bytes. See the [build record](BUILD.txt) and [file hashes](SHA256SUMS).
 
 ## What passed
 

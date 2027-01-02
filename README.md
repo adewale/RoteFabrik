@@ -27,7 +27,7 @@ Download the archive for Apple silicon from the [releases page](https://github.c
 
 ## Build
 
-Install [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and Clang 16 or newer. We tested with Clang 19.
+Install [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and Clang 16 or newer. We tested with Clang 19 on Linux and Apple Clang 21 on a Mac.
 
 ```sh
 git clone https://github.com/adewale/RoteFabrik.git

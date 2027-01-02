@@ -2,7 +2,7 @@
 
 Each release lists what changed for people who use RoteFabrik. The [project log](docs/project/LOG.md) has the development history.
 
-## 0.0.1 (not yet released)
+## 0.0.1 (2 January 2027)
 
 The first release. RoteFabrik reads a folder of Markdown notes and suggests passages to revisit, questions to ask and links to explore. It is a [Blood](https://blood-lang.org/) port of [GeistFabrik 5466be6](https://github.com/adewale/geist_fabrik/tree/5466be6e710a17036e8c592317b383c2b4fb9643) and runs on your computer without Python or a network connection.
 
@@ -13,14 +13,14 @@ The first release. RoteFabrik reads a folder of Markdown notes and suggests pass
 - Choose which geists run, how suggestions are filtered and which folders are left out, using [settings](docs/config.md) that GeistFabrik also reads.
 - Find notes similar in meaning to one you pick, and see statistics about your vault.
 - [Import saved sessions](docs/import.md) from a closed copy of a GeistFabrik v15 database.
-- Write your own [plugins](docs/sdk.md) in Blood. Python geists need porting.
+- Replace the link density geist, or the word-count and hub data, with [your own Blood program](docs/plugins.md). You cannot add new geists yet, and GeistFabrik's Python geists do not run.
 
 ### Platforms
 
 - **macOS 15 or newer on Apple silicon.** Download the archive.
 - **Linux on x86-64-v3 processors.** [Build it from source](README.md#build). There is no Linux download in this release.
 
-Most geists compare meaning and need the [MiniLM model files](docs/weights.md), which are a separate download.
+A full preview needs the [MiniLM model files](docs/weights.md), a separate download. Without them, 24 of the 45 geists still run one at a time.
 
 ### Speed
 
