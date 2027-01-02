@@ -1,0 +1,106 @@
+{
+  "status": "PASS for fresh public bytes and clean-Mac execution",
+  "sourceC": "06a35f926aded231d89e1b7f5c7c8813809b805f",
+  "tag": {
+    "name": "v0.0.2",
+    "object": "1129acdad7b20e40ad0216c2229d7ba35a90aa8c",
+    "peeled": "06a35f926aded231d89e1b7f5c7c8813809b805f"
+  },
+  "release": {
+    "id": 507711099,
+    "url": "https://github.com/adewale/RoteFabrik/releases/tag/v0.0.2",
+    "publishedAt": "2027-01-02T14:37:28Z",
+    "draft": false,
+    "prerelease": false,
+    "latestAtVerification": true
+  },
+  "assets": [
+    {
+      "id": 990152103,
+      "name": "RoteFabrik-0.0.2-macos-arm64.tar.gz",
+      "bytes": 4145068,
+      "sha256": "da4962c03d59394a6cc6f744fbf762da4a378ef0f59056833011fd2f48e812dd"
+    },
+    {
+      "id": 990152102,
+      "name": "RoteFabrik-0.0.2-macos-arm64.tar.gz.sha256",
+      "bytes": 102,
+      "sha256": "8bcd446ec0744a9a1b57659759803614e32718f07c1310fb89fb82eed02e557e"
+    }
+  ],
+  "download": {
+    "freshUnauthenticatedOfficialUrls": true,
+    "bothByteIdenticalToQualifiedStore": true,
+    "archiveEntries": 26,
+    "regularFiles": 22,
+    "directories": 4,
+    "manifestPayloads": 21,
+    "frozenSourceFiles": 13,
+    "allFourArm64Min15StrictSignatures": true,
+    "systemOnlyDependencies": true,
+    "allFilesUnchangedAfterExecution": true
+  },
+  "cleanMac": {
+    "os": "15.0",
+    "build": "24A335",
+    "architecture": "arm64",
+    "freshPublicKit": true,
+    "freshProfiles": true,
+    "developerToolsAbsent": true,
+    "inheritedMetalFlagsCleared": true,
+    "driverStatus": 0,
+    "driverAssertions": 24,
+    "testAllRuns": 3,
+    "testAllSuccessEach": 45,
+    "testAllErrorsEach": 0,
+    "testAllStatusEach": 0,
+    "ordinaryFileComparisons": 26,
+    "peerFileComparisons": 10,
+    "ordinaryStderrEmpty": 12,
+    "peerStderrEmpty": 2,
+    "driverStderrEmpty": true
+  },
+  "oracle": {
+    "source": "Frozen C git blobs, recorded GeistFabrik CLI fixture captures",
+    "rawCounts": {
+      "mara-01": 25,
+      "density": 21,
+      "kepano": 20
+    },
+    "defaultCounts": {
+      "mara-01": 5,
+      "density": 5,
+      "kepano": 5
+    },
+    "primaryArrays": 6,
+    "primarySuggestions": 81,
+    "checks": 20,
+    "negativeControls": 2
+  },
+  "verificationChecks": 197,
+  "v001": {
+    "tagObject": "6d10b71a2c7db1871866311cd3df3edfb40209de",
+    "peeled": "377d849a5526834d5f937c8e880539b748486fff",
+    "allFourAssetMetadataAndFreshDownloadedDigestsUnchanged": true,
+    "releaseBodyUnchanged": true
+  },
+  "receiptRepair": {
+    "task": "RF-327",
+    "candidate": "ee3654fc5abe50f486099af961f854b66006986c",
+    "integration": "d3c3dfadaf7340dc3876e46e2663cea607c9102a",
+    "freshReview": "accepted",
+    "status": "resolved",
+    "applicationArchiveAndFixturesChanged": false
+  },
+  "captureScope": "Independent verifier initially held overall completion for transposed receipt labels, while public-byte and execution checks passed. RF-327 resolved that hold afterward; original raw report and incorrect summary remain retained for audit.",
+  "initiallyStoppedVMsRestoredStopped": true,
+  "limits": [
+    "Existing Lima VM on one host, not separate bare-metal Mac.",
+    "No browser Gatekeeper UX or quarantine clearing tested.",
+    "No new Metal execution/timing or unavailable/nil-device test.",
+    "No new 15.6.1 run; prior qualification applies only through exact downloaded bytes.",
+    "Unchanged driver discards write stderr.",
+    "Second-day output checked against native baseline, not independent second-day fixture.",
+    "Receipt checks establish consistency, not independent runtime or publication attestation; actual executions and fresh review provide that evidence."
+  ]
+}
