@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# One-time capture with a trusted external GeistFabrik CLI, outside the test suite.
+set -euo pipefail
+if [[ $# != 2 || ! -f $1 || ! -x $1 ]]; then
+    echo 'usage: tools/stage-mara-history /path/to/gf NEW_DIRECTORY' >&2
+    exit 2
+fi
+gf=$(realpath -e -- "$1")
+out=$(realpath -m -- "$2")
+cd "$(dirname "$0")/.."
+root=$(pwd -P)
+if [[ -e $out || -L $2 || $out == "$root"/* ]]; then
+    echo 'Choose a new output directory outside the checkout.' >&2
+    exit 2
+fi
+
+umask 077
+tools/check-fixtures
+work=$(mktemp -d -- "$(dirname "$out")/.mara.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+export TZ=UTC LC_ALL=C.UTF-8 GEISTFABRIK_OFFLINE=1 HF_HUB_OFFLINE=1 PYTHONHASHSEED=0
+tools/stage-sample mara-01 "$work/vault"
+(
+    cd "$work"
+    "$gf" init "$work/vault"
+    "$gf" invoke "$work/vault" --date 2024-01-31 --write
+)
+db="$work/vault/_geistfabrik/vault.db"
+[[ -s $db && ! -L $db && -s "$work/vault/geist journal/2024-01-31.md" ]]
+for suffix in -wal -shm -journal; do
+    if [[ -e $db$suffix || -L $db$suffix ]]; then
+        echo "Refusing to detach a database with a $suffix sidecar." >&2
+        exit 1
+    fi
+done
+
+# Validate a disposable copy against the existing oracle before publishing.
+cp -- "$db" "$work/check.db"
+node - "$work/check.db" <<'NODE'
+const assert = require('node:assert/strict')
+const {DatabaseSync} = require('node:sqlite')
+const expected = require('./tests/fixtures/import/mara-01-texts.json')
+const db = new DatabaseSync(process.argv[2], {readOnly:true})
+assert.equal(db.prepare('PRAGMA user_version').get().user_version, 15)
+assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok')
+assert.equal(db.prepare('SELECT count(*) n FROM notes').get().n, 21)
+assert.deepEqual(db.prepare('SELECT date FROM sessions').all().map(r=>r.date), ['2024-01-31'])
+const rows = db.prepare('SELECT session_date,geist_id,suggestion_text FROM session_suggestions ORDER BY block_id').all()
+assert.equal(rows.length, 5)
+assert.ok(rows.every(r=>r.session_date === '2024-01-31'))
+assert.equal(new Set(rows.map(r=>r.geist_id)).size, 3)
+assert.deepEqual(rows.map(r=>r.suggestion_text), expected)
+db.close()
+NODE
+cmp "$db" "$work/check.db"
+mkdir -- "$out"
+mv -- "$work/check.db" "$out/mara.db"
+echo 'Verified a single v15 session with five ordered suggestions from three geists.'
+sha256sum "$out/mara.db"
