@@ -20,10 +20,10 @@ mkdir "$v/.obsidian"
 measure_inputs() (
     cd "$v"
     find . -type f -name '*.md' -print0 |sort -z |xargs -0 sha256sum >"$out/input.sha256"
-    find . -name '*.md' -type f -exec node "$root/tools/note-times.cjs" {} + >"$out/order"
+    find . -name '*.md' -type f -exec node "$root/tools/note-times.cjs" {} + | LC_ALL=C sort >"$out/times"
 )
 measure_inputs
-sha256sum "$out/input.sha256" "$out/order" >"$out/start"
+sha256sum "$out/input.sha256" "$out/times" >"$out/start"
 run() {
     local phase=$1
     shift

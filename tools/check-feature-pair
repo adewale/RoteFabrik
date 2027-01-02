@@ -25,12 +25,12 @@ tools/stage-sample density "$out/source"
 mkdir "$out/source/.obsidian"
 echo 'default_geists: {what_if: true}' >"$out/partial.yaml"
 
-# Keep every source note, its modification time and directory order fixed.
+# Keep every source note and its modification time fixed.
 manifest() (
     cd "$1"
     sha256sum -- *.md
     node -e 'for (const f of process.argv.slice(1)) console.log(f, require("node:fs").statSync(f,{bigint:true}).mtimeNs)' -- *.md
-    find . -maxdepth 1 -name '*.md' -print
+    find . -maxdepth 1 -name '*.md' -print | sort
 )
 manifest "$out/source" >"$out/manifest"
 
