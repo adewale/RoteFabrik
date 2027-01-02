@@ -38,7 +38,14 @@ install -m644 docs/{ONEDNN-LICENSE,SCIKIT-LEARN-LICENSE} docs/notices/* tests/fi
 install -m644 grammars/{LICENSE,*.yaml} "$dir/grammars/"
 install -m644 "$guide" "$dir/README.md"
 install -m644 LICENSE "$dir/"
-export BLOOD_CPU=$cpu BLOOD_OFFLINE=1
+# A used compiler cache once produced a different executable from this source.
+# Start empty so the archive depends only on the commit and the toolchain.
+cache=$(realpath "$(mktemp -d)")
+trap 'rm -rf -- "$cache"' EXIT
+export BLOOD_CACHE_DIR=$cache BLOOD_CPU=$cpu
+unset BLOOD_OFFLINE BLOOD_OBJ_CACHE BLOOD_PKG_CACHE BLOOD_STD_STORE BLOOD_DB
+blood pkg fetch
+export BLOOD_OFFLINE=1
 blood pkg fetch --frozen
 tools/build $mode
 for exe in rf link_density_analyser words_1 hubs_1; do
