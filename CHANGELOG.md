@@ -18,19 +18,19 @@ The first release. RoteFabrik reads a folder of Markdown notes and suggests pass
 ### Platforms
 
 - **macOS 15 or newer on Apple silicon.** Download the archive.
-- **Linux on x86-64-v3 processors.** [Build it from source](README.md#build). There is no Linux download in this release.
+- **Linux on x86-64-v3 processors with glibc 2.38 or later.** The [Linux download](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1) was added after the Mac release, from the same tag. See the [Linux guide](docs/distribution.md).
 
 A full preview needs the [MiniLM model files](docs/weights.md), a separate download. Without them, 24 of the 45 geists still run one at a time with `--no-filter`.
 
 ### Speed
 
-Once a vault is indexed, a repeat preview takes a fraction of GeistFabrik's time. The first full preview has to process every note. It was faster than GeistFabrik on the [Linux test machine](benchmarks/qualification/matrix-0bc1fe3/README.md). On a [Mac](benchmarks/qualification/macos-arm64/README.md) with 5,001 notes it took about the same time, because GeistFabrik uses the GPU there and RoteFabrik uses only the CPU.
+Once a vault is indexed, a repeat preview takes a fraction of GeistFabrik's time. The first full preview has to process every note. An earlier candidate was faster than GeistFabrik on the [Linux test machine](benchmarks/qualification/matrix-0bc1fe3/README.md). On a [Mac](benchmarks/qualification/macos-arm64/README.md) with 5,001 notes it took about the same time, because GeistFabrik uses the GPU there and RoteFabrik uses only the CPU.
 
 ### Know before you start
 
 - Work on a copy of your vault first. RoteFabrik does not edit your notes, but it keeps private state in `_rotefabrik/`, which can contain note text.
 - `--write --force` replaces that day's journal, including anything you added to it.
 - Vaults reached through a symlink are refused. The message gives the real path to use.
-- On a Mac, a journal folder spelled with different capitals, such as `Geist Journal`, makes saved sessions come back as notes. Name it `geist journal`. GeistFabrik has the [same problem](https://github.com/adewale/geist_fabrik/issues/102).
+- On a Mac, a journal folder spelled with different capitals, such as `Geist Journal`, makes saved sessions come back as notes. Name it `geist journal`. The [folder fix](https://github.com/adewale/geist_fabrik/issues/102) came after 0.0.1.
 - The macOS programs are not notarized by Apple. The [guide in the archive](docs/distribution-macos.md) explains how to run them after a browser download.
 - Plugins run with your permissions. Install only ones you trust.

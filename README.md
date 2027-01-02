@@ -21,9 +21,14 @@ A default session filters out repetition and samples up to five suggestions. Tha
 
 RoteFabrik is a [Blood](https://blood-lang.org/) port of [GeistFabrik](https://github.com/adewale/geist_fabrik). The CLI and compiled plugins run locally without Python. It runs on Linux with an x86-64-v3 CPU and on Macs with Apple silicon and macOS 15 or newer. See the [changelog](CHANGELOG.md).
 
-## Install on a Mac
+## Install
 
-Download the archive for Apple silicon from the [releases page](https://github.com/adewale/RoteFabrik/releases) and follow [its guide](docs/distribution-macos.md). To run the examples below, build from source.
+Download the archive and matching `.sha256` file from [release 0.0.1](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1). Keep the four programs and `grammars/` together.
+
+- [Apple silicon](docs/distribution-macos.md) requires macOS 15 or later. The programs are not notarized.
+- [Linux x86-64-v3](docs/distribution.md) requires glibc 2.38 or later. AVX-512 is optional.
+
+Run `./rf --version` in the extracted folder. The examples below use a source checkout and its sample notes.
 
 ## Build
 
@@ -85,6 +90,6 @@ All 45 geists ran and all 1,353 ordered results matched, including repeats. At 1
 
 [All phases, CPU, memory and disk](benchmarks/qualification/matrix-0bc1fe3/metrics.md) · [Method and raw data](benchmarks/qualification/matrix-0bc1fe3/README.md)
 
-We compared GF `5466be6` and RF `0bc1fe3` on the same four Linux CPUs using the candidate’s [optional AVX-512 projections](docs/encoder.md#optional-avx-512-projections).
+We compared GF `5466be6` and RF `0bc1fe3` on the same four Linux CPUs using the candidate’s [optional AVX-512 projections](docs/encoder.md#optional-avx-512-projections). The [published Linux archive](benchmarks/qualification/linux-x86_64-v3/README.md) passed separate compatibility checks.
 
 [User guide](docs/README.md) · [Dependencies](docs/dependencies.md) · [Report a bug](https://github.com/adewale/RoteFabrik/issues/new/choose) · [Contribute](.github/CONTRIBUTING.md) · [Porting lessons](Porting_lessons.md) · [Release checklist](docs/release-0.0.1.md) · [MIT license](LICENSE) · [Notices](docs/README.md#attribution)
