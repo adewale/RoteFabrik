@@ -119,7 +119,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-318 | done | coordinator | RF-316 | Build and check a Linux archive from a released commit. Needs an x86-64 machine with AVX-512. |
 | RF-319 | done | coordinator | RF-316 | Opt in to Apple GPU projection with a portable CPU fallback and numerical checks. |
 | RF-320 | blocked | macbench | RF-316,RF-325 | Extend native Mac paired measurements to 4,096 and 10,000 notes with correctness checks. |
-| RF-321 | active | coordinator | RF-318 | Attach the qualified Linux archive and its checksum to v0.0.1 and verify the download. Requires authenticated GitHub release uploads. |
+| RF-321 | review | coordinator | RF-318 | Attach the qualified Linux archive and its checksum to v0.0.1 and verify the download. Requires authenticated GitHub release uploads. |
 | RF-322 | done | coordinator | RF-315 | Verify journal and template folder exclusions on native case-insensitive and case-sensitive APFS, with a failing pre-fix control. |
 | RF-323 | todo | - | RF-319,RF-320,RF-321,RF-322,RF-325 | Prepare 0.0.2 from the integrated changes, qualify extracted archives and independently review release evidence. |
 | RF-324 | todo | - | RF-323 | Tag and publish 0.0.2, download and verify its assets, and record the supported platform scope. |
