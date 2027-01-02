@@ -1,0 +1,63 @@
+{
+  "source": "06a35f926aded231d89e1b7f5c7c8813809b805f",
+  "host": {
+    "chip": "Apple M2 Ultra",
+    "os": "27.0.1",
+    "build": "26A434"
+  },
+  "sourceChecks": {
+    "qualify": 0,
+    "vmFixed": 193,
+    "nativeFixed": 257,
+    "fixedSkipped": 0,
+    "properties": 22,
+    "seedsPerProperty": 1000,
+    "realMaraImport": 0,
+    "importNativeTests": 6,
+    "lexical": 0,
+    "sync": 0,
+    "lint": 0,
+    "lintWarnings": 0,
+    "lintAdvice": 35,
+    "verdictCacheDisabled": true
+  },
+  "extractedChecks": {
+    "cli": 0,
+    "realMaraImport": true,
+    "stats": 0,
+    "nested": 0,
+    "metal": 0,
+    "folders": 0
+  },
+  "metal": {
+    "semanticVectors": 30,
+    "semanticComponents": 11520,
+    "emptyNoteRows": 1,
+    "savedSessionVectors": 60,
+    "negativeControlsRejected": 4,
+    "orderedRawEqual": true,
+    "realColdCompletions": true,
+    "failedSwitchPreservesVectors": true,
+    "modelFreeWarmHits": true,
+    "deviceLossInjected": false,
+    "nilDeviceInjected": false
+  },
+  "apfs": {
+    "ci": {
+      "notes": 8,
+      "eligible": 5
+    },
+    "cs": {
+      "notes": 11,
+      "eligible": 8
+    },
+    "positiveChecksPerVolume": 2,
+    "legacyProbeControls": true,
+    "legacyCliControls": true,
+    "oldCliAsCurrentStatus": 1,
+    "oldCliAsCurrentMismatch": "8 !== 5",
+    "sourceMarkdownUnchanged": true,
+    "ownImagesDetached": true
+  },
+  "scope": "Source checks and actual read-only extracted-binary host checks. No exact final-binary timings, unavailable-device injection or publication approval."
+}

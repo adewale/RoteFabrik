@@ -1,0 +1,280 @@
+{
+  "task": "RF323 actual-archive clean-Mac functional qualification",
+  "status": "passed-with-scope-limits",
+  "publicationApproval": false,
+  "sourceC": "06a35f926aded231d89e1b7f5c7c8813809b805f",
+  "archive": {
+    "sha256": "da4962c03d59394a6cc6f744fbf762da4a378ef0f59056833011fd2f48e812dd",
+    "bytes": 4145068,
+    "version": "0.0.2",
+    "inventoryEntries": 26,
+    "manifestPayloadFiles": 21,
+    "regularFilesIncludingManifest": 22,
+    "allManifestChecksPassedBeforeAndAfter": true,
+    "allRegularFileHashesUnchangedAfterAllExecution": true,
+    "reuseScope": "Only this exact new archive identity; not older v1."
+  },
+  "modelSha256": {
+    "model.safetensors": "1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac",
+    "tokenizer.json": "4084ce5afffa730ba5697e3e81ec5707e14b13ad1bace0cc43bb0bdb411cfdcf"
+  },
+  "driverSha256": "bec0bfe487cf0d77c95dad53a1a01f703fe99ffcf9762b2693d583d13e013ebb",
+  "executableSha256": {
+    "rf": "6cbecd803ef7aef799696d6fd2ecdef82e8dfb4e7a0f080a587bb24c67d91e53",
+    "link_density_analyser": "43f93ebe24007b990bbce99028ae6b7b28456c37b08e26c8c69f2019bb47c195",
+    "words_1": "fe578abde59c86ff5cc85df2532b23b12d461194bec52bbdcd3c4eada4987328",
+    "hubs_1": "69cd23cc970890623ca9543430aef088628df949b7220a1190af400c33978c0b"
+  },
+  "allFourExecutables": {
+    "architecture": "arm64 thin Mach-O",
+    "platform": "macOS",
+    "minimumOS": "15.0.0",
+    "strictSignatureVerificationBeforeAndAfter": "passed",
+    "signature": "ad hoc, linker signed, no TeamIdentifier",
+    "identitiesUnchangedBeforeAndAfter": true
+  },
+  "executionConditions": {
+    "cwd": "/",
+    "freshProfilesAndXdgAndTmpDirectories": true,
+    "freshFixtureVaults": true,
+    "readOnlyExtractedPackage": true,
+    "ordinaryInheritedRF_METAL": "1",
+    "ordinaryInheritedRF_METAL_AUDIT": "1",
+    "ordinaryDriverUnsetsBothFlags": true,
+    "repositoryOrExecutableEdits": false,
+    "buildsOrInstallsOrUploadsOrTagsOrStaging": false,
+    "timingsCollected": false
+  },
+  "environments": [
+    {
+      "name": "native-final",
+      "os": "macOS 27.0.1",
+      "build": "26A434",
+      "architecture": "arm64",
+      "cleanDeveloperToolFreeEvidence": false,
+      "ordinaryStatus": 0,
+      "driverAssertionsPassed": 24,
+      "testAllStatuses": [
+        0,
+        0,
+        0
+      ],
+      "testAllSuccessCounts": [
+        45,
+        45,
+        45
+      ],
+      "testAllErrorCounts": [
+        0,
+        0,
+        0
+      ],
+      "artifactPath": "native-final/"
+    },
+    {
+      "name": "rf-mac150",
+      "os": "macOS 15.0",
+      "build": "24A335",
+      "architecture": "arm64",
+      "xcodeSelectStatus": 2,
+      "xcodeOrCommandLineToolsDirectoriesPresent": false,
+      "xcodeOrCLToolsReceiptsPresent": false,
+      "bloodOrNodeOnPath": false,
+      "appleDeveloperStubsPresentButNotInvoked": [
+        "clang",
+        "python3",
+        "otool"
+      ],
+      "ordinaryStatus": 0,
+      "driverAssertionsPassed": 24,
+      "testAllStatuses": [
+        0,
+        0,
+        0
+      ],
+      "testAllSuccessCounts": [
+        45,
+        45,
+        45
+      ],
+      "testAllErrorCounts": [
+        0,
+        0,
+        0
+      ],
+      "artifactPath": "rf-mac150-final/results/",
+      "vmLeftRunning": true
+    },
+    {
+      "name": "rf-mac15",
+      "os": "macOS 15.6.1",
+      "build": "24G90",
+      "architecture": "arm64",
+      "xcodeSelectStatus": 2,
+      "xcodeOrCommandLineToolsDirectoriesPresent": false,
+      "xcodeOrCLToolsReceiptsPresent": false,
+      "bloodOrNodeOnPath": false,
+      "appleDeveloperStubsPresentButNotInvoked": [
+        "clang",
+        "python3",
+        "otool"
+      ],
+      "ordinaryStatus": 0,
+      "driverAssertionsPassed": 24,
+      "testAllStatuses": [
+        0,
+        0,
+        0
+      ],
+      "testAllSuccessCounts": [
+        45,
+        45,
+        45
+      ],
+      "testAllErrorCounts": [
+        0,
+        0,
+        0
+      ],
+      "artifactPath": "rf-mac15-final/results/",
+      "vmLeftRunning": true
+    }
+  ],
+  "comparisons": {
+    "ordinaryFilesPerEnvironment": 27,
+    "ordinaryExclusions": [
+      "os"
+    ],
+    "ordinaryFilesComparedPerGuestAgainstNative": 26,
+    "ordinaryFileComparisonsPassed": 52,
+    "ordinaryMissingOrExtraFiles": 0,
+    "supplementFilesComparedPerGuestAgainstNative": 10,
+    "supplementFileComparisonsPassed": 20,
+    "additionalDriverCaptureComparisonsPassed": 6,
+    "independentFixtureComparatorStatus": 0,
+    "independentFixtureAssertionsPassedIncludingNegativeControls": 60,
+    "negativeControlsPassed": 2,
+    "primarySuggestionArraysCompared": 18,
+    "primarySuggestionsCompared": 243,
+    "rawCountsPerEnvironment": {
+      "mara-01": 21,
+      "density": 20,
+      "kepano": 25
+    },
+    "defaultCountsPerEnvironment": {
+      "mara-01": 5,
+      "density": 5,
+      "kepano": 5
+    },
+    "additionalIsolatedPluginSuggestionsCompared": 9,
+    "additionalPeerSuggestionsCompared": 6,
+    "additionalNoModelSuggestionsCompared": 3,
+    "additionalWritePreviewSuggestionsCompared": 15,
+    "additionalJournalSuggestionsCompared": 15,
+    "additionalExplicitCpuAndGpuSuggestionsCompared": 84,
+    "secondDayIndependentFixtureOracleClaimed": false,
+    "fixtureProvenance": "Recorded GeistFabrik 03ead346 CLI captures in tests/fixtures/invocations and isolated plugin expected.json; never regenerated from tested archive."
+  },
+  "stderrReview": {
+    "ordinaryAndPeerFilesReviewed": 42,
+    "allReviewedOrdinaryAndPeerFilesEmpty": true,
+    "hiddenMetalOrGpuRequestsOrCompletionsDetected": false,
+    "defaultAndTestAllStderrRetained": true,
+    "writeStderrRetainedByUnchangedDriver": false
+  },
+  "gpu": {
+    "actualDeviceAvailableInBothVMs": true,
+    "device": "AppleParavirtGPU",
+    "metalPlugin": "AppleParavirtGPUMetalIOGPUFamily",
+    "metalPluginClass": "AppleParavirtDevice",
+    "systemProfilerDisplayReportEmpty": true,
+    "availabilityEvidence": "Active ioreg device plus actual fresh GPU completion audit, not an assumption from system_profiler.",
+    "cpuControlStatuses": [
+      0,
+      0
+    ],
+    "gpuStatuses": [
+      0,
+      0
+    ],
+    "cpuControlStderrEmpty": true,
+    "gpuStderrExactLineEachVM": "RF_METAL completed rows=21",
+    "freshVaultsWithRealModel": true,
+    "cpuGpuOutputByteParityEachVM": true,
+    "nativeCpuVmGpuOutputByteParityEachVM": true,
+    "independentRecordedSuggestionFixtureParity": true,
+    "unavailableOrNilDeviceCaseExercised": false,
+    "hostCheckMetalOwnedByCoordinator": true
+  },
+  "readonlyVectorFollowUp": {
+    "guestNativeSqlite3": "/usr/bin/sqlite3",
+    "sqlite3Version": "3.43.2",
+    "readonlyQueriesOnly": true,
+    "newInferenceOrBuildRequired": false,
+    "semanticRowsPerBackendPerVM": 21,
+    "semanticComponentsPerRow": 384,
+    "semanticBytesPerRow": 1536,
+    "semanticBytesComparedPerVM": 32256,
+    "semanticComponentComparisonsPerVM": 8064,
+    "semanticComponentComparisonsAcrossBothVMs": 16128,
+    "sessionRowsPerBackendPerVM": 21,
+    "sessionDay": "2024-01-31",
+    "sessionComponentsPerRow": 387,
+    "sessionBytesPerRow": 1548,
+    "sessionBytesComparedPerVM": 32508,
+    "sessionComponentComparisonsPerVM": 8127,
+    "sessionComponentComparisonsAcrossBothVMs": 16254,
+    "allOrderedSemanticBytesEqualCpuGpuEachVM": true,
+    "allOrderedCombinedSessionBytesEqualCpuGpuEachVM": true,
+    "schemaCountsAndDaysEqual": true,
+    "gpuStoredSignaturesAllHaveMetalPrefix": true,
+    "cpuStoredSignaturesAllLackMetalPrefix": true,
+    "onlySignatureNormalization": "Remove literal leading metal-v1/; vector bytes exclude nothing.",
+    "sourceAndPinnedModelSignatureChecksPassed": 84,
+    "allQueryAndComparisonStatusesZero": true,
+    "all24QueryStderrFilesEmpty": true,
+    "entireVectorEvidenceFilesComparedAcrossVMs": 55,
+    "entireVectorEvidenceCrossVmByteParity": true,
+    "nativeHostVectorComparisonPerformed": false,
+    "nativeHostVectorComparisonLimit": "Unchanged native driver removed its transient vault; no extra native inference added."
+  },
+  "quarantine": {
+    "instructionsReviewedAndConsistentWithAdHocSignature": true,
+    "guestExtractedPackageXattrsEmpty": true,
+    "nativeProvenanceXattrPresent": true,
+    "quarantineAttributePresent": false,
+    "browserDownloadGatekeeperFlowTested": false,
+    "quarantineSynthesizedOrCleared": false
+  },
+  "residualRisks": [
+    "Clean evidence is two existing Lima macOS VMs on one physical host, not separate bare-metal Macs.",
+    "Local kit transfer did not exercise public download identity or browser Gatekeeper/quarantine UX.",
+    "Ad hoc signatures are neither Developer ID signatures nor Apple notarization.",
+    "Actual VM Metal was available; no unavailable/nil-device GPU rejection path was exercised.",
+    "Bounded 21-note vector parity does not replace coordinator's broader host check-metal/cache-transition validation and makes no timing claim.",
+    "Native-host vector-state parity was not measured; native ordinary suggestion parity was.",
+    "Unchanged driver discards write stderr; retained raw/default/test-all and peer stderr were reviewed.",
+    "Only this exact archive SHA-256 is qualified; no old v1 identity reuse or publication approval."
+  ],
+  "keyArtifacts": [
+    "RESULTS.md",
+    "COMMANDS.md",
+    "run-final-qualification.sh",
+    "run-supplement.sh",
+    "run-vector-check.sh",
+    "compare-fixtures.js",
+    "comparisons.txt",
+    "fixture-comparison.json",
+    "stderr-review.txt",
+    "gpu-review.txt",
+    "vector-review.txt",
+    "final-source-and-input-checks.txt",
+    "native-final/",
+    "rf-mac150-final/results/",
+    "rf-mac15-final/results/",
+    "rf-mac150-final-results.tgz",
+    "rf-mac15-final-results.tgz",
+    "rf-mac150-vector-check.tgz",
+    "rf-mac15-vector-check.tgz"
+  ]
+}

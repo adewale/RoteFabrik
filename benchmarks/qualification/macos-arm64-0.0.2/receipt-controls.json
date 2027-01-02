@@ -1,0 +1,19 @@
+{
+  "rejected": [
+    "wrong archive checksum",
+    "empty manifest",
+    "missing payload entry",
+    "extra archive inventory entry",
+    "different self-consistent build source",
+    "wrong corpus executable",
+    "wrong live command count",
+    "wrong scale output count",
+    "host OS substituted for minimum guest OS",
+    "string instead of actual vector-parity verdict",
+    "invented unavailable-device coverage",
+    "empty native GPU component comparison",
+    "missing independent identity receipt"
+  ],
+  "restored": true,
+  "scope": "Receipt-verifier sensitivity only; no runtime or archive mutation."
+}
