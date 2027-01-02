@@ -2,6 +2,14 @@
 
 These receipts are for a build of [4a9c3f7](https://github.com/adewale/RoteFabrik/tree/4a9c3f72d4a28b63ba8246ecf092f646590c4019) with SHA-256 `1a4b83ccf5df456ccfc0bc1101fdb82faff969f18b1712f0b929615b899d2b36`, made with Blood 0.0.30 and Apple Clang 21. An archive cannot contain its own checksum, so the published one is attached to the release. It comes from the later commit tagged `v0.0.1`, which changed only documentation and checks. Two packaging runs in separate checkouts gave the same bytes. See the [build record](BUILD.txt) and [file hashes](SHA256SUMS).
 
+### Archive identities
+
+The historical [archive checksum](RoteFabrik-0.0.1-macos-arm64.tar.gz.sha256) above is not the checksum of the asset currently attached to `v0.0.1`. The [published archive checksum](published-0.0.1-macos-arm64.tar.gz.sha256) is `a4ccababda922672d33d379b38c0f6bc9325e679d134dba5c6d662193cc01c60`, verified against both the [release checksum asset](https://github.com/adewale/RoteFabrik/releases/download/v0.0.1/RoteFabrik-0.0.1-macos-arm64.tar.gz.sha256) and GitHub's release asset digest during RF-320 preparation. Keep these archive identities separate; no new timing was collected during preparation.
+
+The published archive's [build record](published-0.0.1.BUILD.txt) names source `377d849a5526834d5f937c8e880539b748486fff`, not historical source `4a9c3f72d4a28b63ba8246ecf092f646590c4019`. Its [file manifest](published-0.0.1.SHA256SUMS) differs from the historical manifest only in `BUILD.txt` and the packaged `README.md`; every extracted manifest entry verifies. All executable and grammar hashes are unchanged, including `rf` at `f7049f6b3ed7d98af11f6cb8b00d14aceee2e31dc8275abc6f6e212f115c4b95`. This establishes the same executables, not identical archive bytes or identical packaging metadata.
+
+The offline receipt tests pin the captured release checksum independently of this page and the checksum receipt. They also hash `git show 377d849a5526834d5f937c8e880539b748486fff:docs/distribution-macos.md` to verify the packaged `README.md` entry, so a full clone with that source history is required. Negative controls corrupt that entry, replace the archive digest in both the receipt and this page, and alter the recorded build source; each must fail, followed by a passing restored control.
+
 ## What passed
 
 All of these used the extracted, read-only archive on an Apple M2 Ultra with macOS 27.0.1, except `tools/qualify`, which builds and tests the same source.
@@ -48,9 +56,13 @@ Treat these as indicative. This was a desktop Mac with other programs running. T
 
 The outputs matched in order except for `cluster_mirror`. GeistFabrik [clusters differently on a Mac](../../../docs/portability.md#geistfabrik-on-a-mac-is-not-the-recorded-reference). RoteFabrik still matched the recorded x86 output for that generator.
 
+## Completed missing-size measurements
+
+The [RF-320 study](missing-2027-01-02/README.md) now records 4,096 and 10,000 notes for the public 0.0.1 executable and the exact same candidate binary in CPU and Metal modes. All three series are complete diagnostic comparisons: live GF differs in `cluster_mirror` and stored label groups, so no GF speedups are claimed. Direct candidate CPU/Metal rows, vector bytes and persisted labels match exactly. Metal was slower in elapsed time in these sequential desktop runs. The original table and receipts above remain unchanged.
+
 ## Measure the two missing sizes on a Mac
 
-The 4,096- and 10,000-note replays above checked output only. **Neither size has a Mac timing yet.** Run the following from a clean RoteFabrik checkout on a quiet Apple silicon Mac. Use native Node 24, Git LFS, uv, GNU coreutils and GNU time (`brew install coreutils gnu-time`). Allow several GB of scratch space. Download and [verify the 0.0.1 archive](../../../docs/distribution-macos.md) first.
+The earlier 4,096- and 10,000-note replays above checked output only; the linked RF-320 study adds separate native timings. To reproduce the protocol, run the following from a clean RoteFabrik checkout on a quiet Apple silicon Mac. Use native Node 24, Git LFS, uv, GNU coreutils and GNU time (`brew install coreutils gnu-time`). Allow several GB of scratch space. Download and [verify the 0.0.1 archive](../../../docs/distribution-macos.md) first, using the published checksum above rather than the historical archive receipt. The runner requires the original executable digest in either archive.
 
 Set up an isolated reference installation. Keep the reference commit and its frozen lockfile fixed, including PyTorch and scikit-learn. The runner checks `uv sync --check --frozen --offline` before collection and after each pair, and uses the two [pinned MiniLM files](../../../docs/weights.md) in that checkout for both programs.
 

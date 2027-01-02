@@ -1,0 +1,271 @@
+{
+  "rf": "c77ac05ee8cbd115a8ce718e24742dae88ae2d09f602232b016943e00f99ef04",
+  "runner": "f844ca26cb5c264eac71632ea117e3a0258444c3",
+  "weights": "1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac",
+  "tokenizer": "4084ce5afffa730ba5697e3e81ec5707e14b13ad1bace0cc43bb0bdb411cfdcf",
+  "manifestSha256": "7ab1f5685a7039d3975db1a679211d97a0a39e8b79fb7e6f6e91439ea670d6a5",
+  "identityLogSha256": "8d529f0a36bfcc59312caf72acc0ac90caf4e968a8e1e054c8c809fe8401978d",
+  "excludedDifference": "Exactly one metal-v1/ prefix on Metal vector_cache.signature; no other stored fields excluded.",
+  "retrospectiveIdentityLimit": "Retrospective supplementary attestation, not extra fields recorded by run.cjs. Raw build.json independently records RF, density peer and model digests; words_1, hubs_1 and grammar identities rely on the common manifest and before/after shell checks.",
+  "audits": [
+    {
+      "n": 4096,
+      "device": "mps",
+      "rep": 1,
+      "first": "gf",
+      "input": "a94093619b42af96a1f82e6cb6e25077447ed136a7ba91c3e0ef8df789334d95",
+      "rows": {
+        "cold": {
+          "rows": 5,
+          "sha256": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6"
+        },
+        "repeat": {
+          "rows": 5,
+          "sha256": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6"
+        },
+        "raw": {
+          "rows": 50,
+          "sha256": "b183b0fd478be1d099798f5795191143b6150310b261248a0235f908f5d9f91f"
+        },
+        "full": {
+          "rows": 33,
+          "sha256": "044e51b9ea839dbf191886c4a46bfe1221b34ecac92737ef456d638d40031c68"
+        },
+        "graph": {
+          "rows": 3,
+          "sha256": "7f5f983b5291105c13659fe564cf6885f2a15348f8b28a3d202c4916f511e746"
+        }
+      },
+      "semantic": {
+        "rows": 4096,
+        "sha256": "40b49b6a90257c87c314c69b6b57aabfc607cfcd3ef31bd17236e84e50722899"
+      },
+      "session": {
+        "rows": 4096,
+        "sha256": "ed68d18a82d2457859f6c1da9511fcbad99a40068b224cbbd8f41d1a535e2381"
+      },
+      "labels": {
+        "rows": 3190,
+        "sha256": "c48638891079268c38eb570c28d81f05fbc7a3218066411109e5c71cb0cd785a"
+      },
+      "metalRows": 4096,
+      "equal": true
+    },
+    {
+      "n": 4096,
+      "device": "mps",
+      "rep": 2,
+      "first": "rf",
+      "input": "a94093619b42af96a1f82e6cb6e25077447ed136a7ba91c3e0ef8df789334d95",
+      "rows": {
+        "cold": {
+          "rows": 5,
+          "sha256": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6"
+        },
+        "repeat": {
+          "rows": 5,
+          "sha256": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6"
+        },
+        "raw": {
+          "rows": 50,
+          "sha256": "b183b0fd478be1d099798f5795191143b6150310b261248a0235f908f5d9f91f"
+        },
+        "full": {
+          "rows": 33,
+          "sha256": "044e51b9ea839dbf191886c4a46bfe1221b34ecac92737ef456d638d40031c68"
+        },
+        "graph": {
+          "rows": 3,
+          "sha256": "7f5f983b5291105c13659fe564cf6885f2a15348f8b28a3d202c4916f511e746"
+        }
+      },
+      "semantic": {
+        "rows": 4096,
+        "sha256": "40b49b6a90257c87c314c69b6b57aabfc607cfcd3ef31bd17236e84e50722899"
+      },
+      "session": {
+        "rows": 4096,
+        "sha256": "ed68d18a82d2457859f6c1da9511fcbad99a40068b224cbbd8f41d1a535e2381"
+      },
+      "labels": {
+        "rows": 3190,
+        "sha256": "c48638891079268c38eb570c28d81f05fbc7a3218066411109e5c71cb0cd785a"
+      },
+      "metalRows": 4096,
+      "equal": true
+    },
+    {
+      "n": 4096,
+      "device": "mps",
+      "rep": 3,
+      "first": "gf",
+      "input": "a94093619b42af96a1f82e6cb6e25077447ed136a7ba91c3e0ef8df789334d95",
+      "rows": {
+        "cold": {
+          "rows": 5,
+          "sha256": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6"
+        },
+        "repeat": {
+          "rows": 5,
+          "sha256": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6"
+        },
+        "raw": {
+          "rows": 50,
+          "sha256": "b183b0fd478be1d099798f5795191143b6150310b261248a0235f908f5d9f91f"
+        },
+        "full": {
+          "rows": 33,
+          "sha256": "044e51b9ea839dbf191886c4a46bfe1221b34ecac92737ef456d638d40031c68"
+        },
+        "graph": {
+          "rows": 3,
+          "sha256": "7f5f983b5291105c13659fe564cf6885f2a15348f8b28a3d202c4916f511e746"
+        }
+      },
+      "semantic": {
+        "rows": 4096,
+        "sha256": "40b49b6a90257c87c314c69b6b57aabfc607cfcd3ef31bd17236e84e50722899"
+      },
+      "session": {
+        "rows": 4096,
+        "sha256": "ed68d18a82d2457859f6c1da9511fcbad99a40068b224cbbd8f41d1a535e2381"
+      },
+      "labels": {
+        "rows": 3190,
+        "sha256": "c48638891079268c38eb570c28d81f05fbc7a3218066411109e5c71cb0cd785a"
+      },
+      "metalRows": 4096,
+      "equal": true
+    },
+    {
+      "n": 10000,
+      "device": "mps",
+      "rep": 1,
+      "first": "gf",
+      "input": "fd6dc1b31c60b5eef3e1aff4a546d57ff21d19a75c9b4bc35111615a0c63cc7e",
+      "rows": {
+        "cold": {
+          "rows": 5,
+          "sha256": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c"
+        },
+        "repeat": {
+          "rows": 5,
+          "sha256": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c"
+        },
+        "raw": {
+          "rows": 50,
+          "sha256": "190b1f74e13694623ff6881d75e4cd8d979a2a773b4883c0451723ea0a168ace"
+        },
+        "full": {
+          "rows": 32,
+          "sha256": "21e8db2eff4667f81a7e212f7ba2ae00239eb6b6aeae4ac82c706606f588e34e"
+        },
+        "graph": {
+          "rows": 3,
+          "sha256": "db116e7a83239f1f5da9e9605a44515181bd2b1181e7e4bffdb127a26c5aa584"
+        }
+      },
+      "semantic": {
+        "rows": 10000,
+        "sha256": "eb4189e39659ef42e1885b81510511db8dab7bcd643c664616acaaa54c7710bb"
+      },
+      "session": {
+        "rows": 10000,
+        "sha256": "04216fea7da05518d9127b3d8eb8da21efa76af98c6a9fdcc65e0daf5277863f"
+      },
+      "labels": {
+        "rows": 7599,
+        "sha256": "84abecb567c594abc0c488eb7e91c626db6178b4485eb64c6ad6026dc8a3f03a"
+      },
+      "metalRows": 10000,
+      "equal": true
+    },
+    {
+      "n": 10000,
+      "device": "mps",
+      "rep": 2,
+      "first": "rf",
+      "input": "fd6dc1b31c60b5eef3e1aff4a546d57ff21d19a75c9b4bc35111615a0c63cc7e",
+      "rows": {
+        "cold": {
+          "rows": 5,
+          "sha256": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c"
+        },
+        "repeat": {
+          "rows": 5,
+          "sha256": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c"
+        },
+        "raw": {
+          "rows": 50,
+          "sha256": "190b1f74e13694623ff6881d75e4cd8d979a2a773b4883c0451723ea0a168ace"
+        },
+        "full": {
+          "rows": 32,
+          "sha256": "21e8db2eff4667f81a7e212f7ba2ae00239eb6b6aeae4ac82c706606f588e34e"
+        },
+        "graph": {
+          "rows": 3,
+          "sha256": "db116e7a83239f1f5da9e9605a44515181bd2b1181e7e4bffdb127a26c5aa584"
+        }
+      },
+      "semantic": {
+        "rows": 10000,
+        "sha256": "eb4189e39659ef42e1885b81510511db8dab7bcd643c664616acaaa54c7710bb"
+      },
+      "session": {
+        "rows": 10000,
+        "sha256": "04216fea7da05518d9127b3d8eb8da21efa76af98c6a9fdcc65e0daf5277863f"
+      },
+      "labels": {
+        "rows": 7599,
+        "sha256": "84abecb567c594abc0c488eb7e91c626db6178b4485eb64c6ad6026dc8a3f03a"
+      },
+      "metalRows": 10000,
+      "equal": true
+    },
+    {
+      "n": 10000,
+      "device": "mps",
+      "rep": 3,
+      "first": "gf",
+      "input": "fd6dc1b31c60b5eef3e1aff4a546d57ff21d19a75c9b4bc35111615a0c63cc7e",
+      "rows": {
+        "cold": {
+          "rows": 5,
+          "sha256": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c"
+        },
+        "repeat": {
+          "rows": 5,
+          "sha256": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c"
+        },
+        "raw": {
+          "rows": 50,
+          "sha256": "190b1f74e13694623ff6881d75e4cd8d979a2a773b4883c0451723ea0a168ace"
+        },
+        "full": {
+          "rows": 32,
+          "sha256": "21e8db2eff4667f81a7e212f7ba2ae00239eb6b6aeae4ac82c706606f588e34e"
+        },
+        "graph": {
+          "rows": 3,
+          "sha256": "db116e7a83239f1f5da9e9605a44515181bd2b1181e7e4bffdb127a26c5aa584"
+        }
+      },
+      "semantic": {
+        "rows": 10000,
+        "sha256": "eb4189e39659ef42e1885b81510511db8dab7bcd643c664616acaaa54c7710bb"
+      },
+      "session": {
+        "rows": 10000,
+        "sha256": "04216fea7da05518d9127b3d8eb8da21efa76af98c6a9fdcc65e0daf5277863f"
+      },
+      "labels": {
+        "rows": 7599,
+        "sha256": "84abecb567c594abc0c488eb7e91c626db6178b4485eb64c6ad6026dc8a3f03a"
+      },
+      "metalRows": 10000,
+      "equal": true
+    }
+  ],
+  "equal": true
+}

@@ -117,9 +117,14 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-316 | done | coordinator | RF-312,RF-314 | Build a macOS ARM archive and pass the candidate checks on the extracted files, including a clean virtual machine on the oldest supported macOS. |
 | RF-317 | done | coordinator | RF-307,RF-312 | Capture the Mara v15 database on a Mac with the published helper. |
 | RF-318 | done | coordinator | RF-316 | Build and check a Linux archive from a released commit. Needs an x86-64 machine with AVX-512. |
-| RF-319 | blocked | metal | RF-316 | Opt in to Apple GPU projection with a portable CPU fallback and numerical checks. |
-| RF-320 | blocked | macbench | RF-316 | Extend native Mac paired measurements to 4,096 and 10,000 notes with correctness checks. |
-| RF-321 | blocked | coordinator | RF-318 | Attach the qualified Linux archive and its checksum to v0.0.1 and verify the download. Requires authenticated GitHub release uploads. |
+| RF-319 | done | coordinator | RF-316 | Opt in to Apple GPU projection with a portable CPU fallback and numerical checks. |
+| RF-320 | done | macbench | RF-316,RF-325 | Extend native Mac paired measurements to 4,096 and 10,000 notes with correctness checks. |
+| RF-321 | done | coordinator | RF-318 | Attach the qualified Linux archive and its checksum to v0.0.1 and verify the download. Requires authenticated GitHub release uploads. |
+| RF-322 | done | coordinator | RF-315 | Verify journal and template folder exclusions on native case-insensitive and case-sensitive APFS, with a failing pre-fix control. |
+| RF-323 | done | release-coordinator | RF-319,RF-320,RF-321,RF-322,RF-325,RF-326 | Qualify the 0.0.2 extracted archive and independently review source, platform scope and release evidence. |
+| RF-324 | active | publisher | RF-323 | Tag and publish 0.0.2, download and verify its assets, and record the supported platform scope. |
+| RF-325 | done | coordinator | RF-319 | Remove conditional-assert warnings from native Metal tests without silent platform passes, preserve real GPU assertions and pass frozen lint. |
+| RF-326 | done | release-prep | RF-319,RF-322,RF-325 | Prepare consistent 0.0.2 versions and platform documentation; strengthen clean-Mac and packaged APFS CLI gates without weakening historical checks. |
 
 ## Release evidence
 

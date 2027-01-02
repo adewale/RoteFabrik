@@ -68,6 +68,25 @@ const readme = read('README.md')
 // A release without an entry for its version is easy to miss.
 const version = read('package.blood').match(/^    version: "([^"]+)"/m)[1]
 assert(read('CHANGELOG.md').includes('\n## '+version+' ('),'CHANGELOG.md has no entry for '+version)
+// Current source/download identity. Actual archive receipts are checked below;
+// the frozen build source retains its honest pre-build checklist snapshot.
+assert.equal(version,'0.0.2')
+assert(read('src/cli/cli.blood').includes('"RoteFabrik '+version+'\\n"'),
+    'CLI --version must agree with package.blood')
+const currentChecklist = 'docs/release-'+version+'.md'
+assert(tracked.has(currentChecklist),'Track the current release checklist')
+const preparation = read(currentChecklist)
+assert(preparation.startsWith('# RoteFabrik '+version+' release checklist\n'))
+assert(readme.includes('https://github.com/adewale/RoteFabrik/releases/tag/v'+version))
+assert(readme.includes('['+'Mac '+version+']'))
+assert(readme.includes('[Linux 0.0.1]'))
+assert(readme.includes('('+currentChecklist+')'))
+assert(read('docs/README.md').includes('(release-'+version+'.md)'))
+assert(preparation.includes('RoteFabrik-'+version+'-macos-arm64.tar.gz'))
+assert(preparation.includes('No Linux '+version+' archive or qualification is claimed.'))
+assert(!preparation.includes('Source commit: **pending**'))
+assert(!preparation.includes('Archive SHA-256: **pending**'))
+console.log('Checked current package/CLI version, download scope and recorded release checklist.')
 const study = 'benchmarks/qualification/matrix-0bc1fe3'
 const report = file => read(path.join(study,file))
 // Match the licensed repack to the timed program. Keep both sets of receipts.
@@ -189,3 +208,12 @@ for (const notes of [128,1024,4096,5001,10000]) {
     assert(readme.split('\n').includes(line),line)
 }
 console.log('Verified all five README rows against the paired process samples.')
+// Additive 0.0.2 evidence: preserve every historical 0.0.1 assertion above.
+const currentMac='benchmarks/qualification/macos-arm64-0.0.2'
+const verifiedMac=require('../'+currentMac+'/check.cjs')(currentMac)
+assert(preparation.includes('Source commit: **'+verifiedMac.source+'**'))
+assert(preparation.includes('Archive SHA-256: **'+verifiedMac.archive+'**'))
+assert(preparation.includes('(../'+currentMac+'/README.md)'))
+const receiptControls=require('../'+currentMac+'/check-tests.cjs')()
+assert.deepEqual(receiptControls,JSON.parse(read(currentMac+'/receipt-controls.json')))
+console.log('Verified exact 0.0.2 archive, complete inventory, six profiles, live/scale, bounded host/clean-Mac receipts and 13 corruption controls.')

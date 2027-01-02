@@ -1,0 +1,106 @@
+{
+  "runner": "f844ca26cb5c264eac71632ea117e3a0258444c3",
+  "candidate": {
+    "source": "8a908569400b88ea0747c338d326f24d19f96cf3",
+    "rfSha256": "c77ac05ee8cbd115a8ce718e24742dae88ae2d09f602232b016943e00f99ef04",
+    "manifestSha256": "7ab1f5685a7039d3975db1a679211d97a0a39e8b79fb7e6f6e91439ea670d6a5",
+    "buildEnvironmentProvidedByCoordinator": {
+      "BLOOD_CPU": "apple-m1",
+      "MACOSX_DEPLOYMENT_TARGET": "15.0",
+      "BLOOD_OBJ_CACHE": "0"
+    },
+    "metalGateProvidedByCoordinator": "Same candidate passed strengthened tools/check-metal before collection: 30 embeddings, 11520 components, empty-note tail, model-free hits, backend cache switches, failed-switch preservation and 60 saved session vectors.",
+    "rebuiltDuringStudy": false
+  },
+  "release": {
+    "packagingSource": "377d849a5526834d5f937c8e880539b748486fff",
+    "archiveSha256": "a4ccababda922672d33d379b38c0f6bc9325e679d134dba5c6d662193cc01c60",
+    "rfSha256": "f7049f6b3ed7d98af11f6cb8b00d14aceee2e31dc8275abc6f6e212f115c4b95",
+    "historicalArchiveSha256": "1a4b83ccf5df456ccfc0bc1101fdb82faff969f18b1712f0b929615b899d2b36",
+    "historicalBuildSource": "4a9c3f72d4a28b63ba8246ecf092f646590c4019"
+  },
+  "reference": {
+    "source": "5466be6e710a17036e8c592317b383c2b4fb9643",
+    "python": "3.12.16",
+    "uv": "0.13.8",
+    "torch": "2.9.0",
+    "scikitLearn": "1.7.2",
+    "uvLockSha256": "4b3db16a8ef8005d8ace8a36cb4d26863d98e0e18e91a80d92d0c83894bfd502",
+    "pyprojectSha256": "98ff315dc01d09631d1029ad97fa3bafa756065ef80c722db07a8969a86b9765",
+    "weightsSha256": "1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac",
+    "tokenizerSha256": "4084ce5afffa730ba5697e3e81ec5707e14b13ad1bace0cc43bb0bdb411cfdcf",
+    "frozenOfflineChecks": "Before collection, after every pair, and after all three modes; no dependency/source/model changes."
+  },
+  "host": {
+    "chip": "Apple M2 Ultra",
+    "os": "27.0.1",
+    "node": "v24.22.3",
+    "gnuTime": "1.10",
+    "oneMinuteLoad": [
+      {
+        "mode": "release",
+        "min": 6.767578125,
+        "max": 17.1484375
+      },
+      {
+        "mode": "cpu",
+        "min": 7.6328125,
+        "max": 14.05029296875
+      },
+      {
+        "mode": "metal",
+        "min": 5.02685546875,
+        "max": 13.40185546875
+      }
+    ],
+    "limitations": "Desktop host, no reserved CPUs. Own builds, VMs and containers stopped for the granted slot; unrelated desktop activity remained. Modes ran sequentially release, CPU, Metal, not randomized CPU/Metal trials. RSS excludes GPU memory."
+  },
+  "collection": {
+    "modes": [
+      {
+        "mode": "release",
+        "startedUtc": "2027-01-02T11:53:39Z",
+        "finishedUtc": "2027-01-02T12:18:46Z",
+        "collectStatus": 1,
+        "checkStatus": 1
+      },
+      {
+        "mode": "cpu",
+        "startedUtc": "2027-01-02T12:18:46Z",
+        "finishedUtc": "2027-01-02T12:45:15Z",
+        "collectStatus": 1,
+        "checkStatus": 1
+      },
+      {
+        "mode": "metal",
+        "startedUtc": "2027-01-02T12:45:15Z",
+        "finishedUtc": "2027-01-02T13:11:31Z",
+        "collectStatus": 1,
+        "checkStatus": 1
+      }
+    ],
+    "notes": [
+      4096,
+      10000
+    ],
+    "pairsPerSizePerMode": 3,
+    "engineFirstOrder": [
+      "gf",
+      "rf",
+      "gf"
+    ],
+    "timedProcessSamples": 216,
+    "diagnostics": "GF cold includes --verbose; Metal cold includes RF_METAL_AUDIT=1. Reports are separate from the older audited-mode table.",
+    "collectionLogSha256": "0842a6b1de95b9d6f16bf4b48ca70a6bb34d0b7f95ec52736fd96f05bb91e47d"
+  },
+  "verdict": {
+    "allFixedRfRowsMatchRecordedX86": true,
+    "indexAndVectorChecksPassed": true,
+    "liveGfDifference": "cluster_mirror in raw/full, plus persisted label groups, at both sizes in every pair.",
+    "gfSpeedupsWithheld": true,
+    "candidateCpuMetalExactParity": true,
+    "semanticAndSessionRowsCompared": 42288,
+    "persistedLabelRowsCompared": 32367,
+    "corruptionControlsRejected": 9
+  }
+}

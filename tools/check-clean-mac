@@ -5,6 +5,8 @@
 # tests/fixtures, and model/ with the two MiniLM files. Run it on a second Mac
 # too. Everything in the two output directories except os should match.
 set -u
+# Ordinary clean-Mac qualification must not inherit an experimental GPU request.
+unset RF_METAL RF_METAL_AUDIT
 [ $# = 2 ] && [ ! -e "$2" ] || { echo "usage: check-clean-mac KIT_DIR NEW_OUTPUT_DIR" >&2; exit 2; }
 failed=0
 kit=$(cd "$1" && pwd -P); mkdir "$2"; out=$(cd "$2" && pwd -P); export TZ=UTC
@@ -29,8 +31,9 @@ export RF_MODEL="$kit/model"
 for s in mara-01 density kepano; do
   stage $s "$w/$s"
   $rf invoke "$w/$s" --date 2024-01-31 --no-filter --json > "$out/$s-raw" 2>"$out/$s-raw.err"; ok $? 0 $s-raw
-  $rf invoke "$w/$s" --date 2024-01-31 --json > "$out/$s-default" 2>/dev/null; ok $? 0 $s-default
-  $rf test-all "$w/$s" --date 2024-01-31 > "$out/$s-all" 2>/dev/null; echo "$?" >> "$out/$s-all"
+  $rf invoke "$w/$s" --date 2024-01-31 --json > "$out/$s-default" 2>"$out/$s-default.err"; ok $? 0 $s-default
+  $rf test-all "$w/$s" --date 2024-01-31 > "$out/$s-all" 2>"$out/$s-all.err"; status=$?
+  echo "$status" >> "$out/$s-all"; ok "$status" 0 $s-all
 done
 $rf invoke "$w/density" --date 2024-01-31 --geist link_density_analyser --plugin "$(dirname $rf)/link_density_analyser" --no-filter --json > "$out/plugin" 2>"$out/plugin.err"; ok $? 0 plugin
 $rf invoke "$v" --date 2024-01-31 --write > "$out/write" 2>/dev/null; ok $? 0 write

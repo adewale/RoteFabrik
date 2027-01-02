@@ -1,0 +1,507 @@
+{
+  "build": {
+    "scope": "missing",
+    "mode": "metal",
+    "host": "darwin-arm64",
+    "os": "27.0.1",
+    "chip": "Apple M2 Ultra",
+    "node": "v24.22.3",
+    "gf": "5466be6e710a17036e8c592317b383c2b4fb9643",
+    "launcher": "15a9c7328039797e6aa1cfba4e7b4e4f0762acc6f8bdd0873c48615b2538f6c4",
+    "weights": "1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac",
+    "tokenizer": "4084ce5afffa730ba5697e3e81ec5707e14b13ad1bace0cc43bb0bdb411cfdcf",
+    "rf": "c77ac05ee8cbd115a8ce718e24742dae88ae2d09f602232b016943e00f99ef04",
+    "density": "43f93ebe24007b990bbce99028ae6b7b28456c37b08e26c8c69f2019bb47c195",
+    "runner": "f844ca26cb5c264eac71632ea117e3a0258444c3"
+  },
+  "samples": "2d5bd6271a4db29d1c49f6bfdd78743621f90ee13231b8e17d3620cb41fbb483",
+  "conditions": "b88cc92ca8b045fb23300795c994902d710032a7be508c75e1e2f0340c79db28",
+  "audits": [
+    {
+      "n": 4096,
+      "device": "mps",
+      "rep": 1,
+      "first": "gf",
+      "input": "a94093619b42af96a1f82e6cb6e25077447ed136a7ba91c3e0ef8df789334d95",
+      "backend": "mps",
+      "metalRows": 4096,
+      "stages": [
+        {
+          "name": "boundary",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "quality",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "novelty",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "diversity",
+          "input": 50,
+          "output": 33,
+          "rejected": 17
+        }
+      ],
+      "rows": {
+        "cold": {
+          "expected": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6",
+          "live": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6",
+          "equal": true,
+          "differing": []
+        },
+        "repeat": {
+          "expected": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6",
+          "live": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6",
+          "equal": true,
+          "differing": []
+        },
+        "raw": {
+          "expected": "b183b0fd478be1d099798f5795191143b6150310b261248a0235f908f5d9f91f",
+          "live": "a7a86c9680b97d738ba0c86c84e71afdd9b6ca835418898a3e9369c7db87ad64",
+          "equal": false,
+          "differing": [
+            "cluster_mirror"
+          ]
+        },
+        "full": {
+          "expected": "044e51b9ea839dbf191886c4a46bfe1221b34ecac92737ef456d638d40031c68",
+          "live": "c45a3a08fea6e65bb78c916a5376b055115a19da3baa5a794ff464ef6e456908",
+          "equal": false,
+          "differing": [
+            "cluster_mirror"
+          ]
+        },
+        "graph": {
+          "expected": "7f5f983b5291105c13659fe564cf6885f2a15348f8b28a3d202c4916f511e746",
+          "live": "7f5f983b5291105c13659fe564cf6885f2a15348f8b28a3d202c4916f511e746",
+          "equal": true,
+          "differing": []
+        }
+      },
+      "groups": {
+        "gf": 98,
+        "rf": 99,
+        "gfAssigned": 3188,
+        "rfAssigned": 3190,
+        "sameMembers": 87,
+        "sameMembersAndLabel": 42,
+        "equal": false
+      },
+      "maxAbsError": 3.559721840733221e-7
+    },
+    {
+      "n": 4096,
+      "device": "mps",
+      "rep": 2,
+      "first": "rf",
+      "input": "a94093619b42af96a1f82e6cb6e25077447ed136a7ba91c3e0ef8df789334d95",
+      "backend": "mps",
+      "metalRows": 4096,
+      "stages": [
+        {
+          "name": "boundary",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "quality",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "novelty",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "diversity",
+          "input": 50,
+          "output": 33,
+          "rejected": 17
+        }
+      ],
+      "rows": {
+        "cold": {
+          "expected": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6",
+          "live": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6",
+          "equal": true,
+          "differing": []
+        },
+        "repeat": {
+          "expected": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6",
+          "live": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6",
+          "equal": true,
+          "differing": []
+        },
+        "raw": {
+          "expected": "b183b0fd478be1d099798f5795191143b6150310b261248a0235f908f5d9f91f",
+          "live": "a7a86c9680b97d738ba0c86c84e71afdd9b6ca835418898a3e9369c7db87ad64",
+          "equal": false,
+          "differing": [
+            "cluster_mirror"
+          ]
+        },
+        "full": {
+          "expected": "044e51b9ea839dbf191886c4a46bfe1221b34ecac92737ef456d638d40031c68",
+          "live": "c45a3a08fea6e65bb78c916a5376b055115a19da3baa5a794ff464ef6e456908",
+          "equal": false,
+          "differing": [
+            "cluster_mirror"
+          ]
+        },
+        "graph": {
+          "expected": "7f5f983b5291105c13659fe564cf6885f2a15348f8b28a3d202c4916f511e746",
+          "live": "7f5f983b5291105c13659fe564cf6885f2a15348f8b28a3d202c4916f511e746",
+          "equal": true,
+          "differing": []
+        }
+      },
+      "groups": {
+        "gf": 98,
+        "rf": 99,
+        "gfAssigned": 3188,
+        "rfAssigned": 3190,
+        "sameMembers": 87,
+        "sameMembersAndLabel": 42,
+        "equal": false
+      },
+      "maxAbsError": 3.559721840733221e-7
+    },
+    {
+      "n": 4096,
+      "device": "mps",
+      "rep": 3,
+      "first": "gf",
+      "input": "a94093619b42af96a1f82e6cb6e25077447ed136a7ba91c3e0ef8df789334d95",
+      "backend": "mps",
+      "metalRows": 4096,
+      "stages": [
+        {
+          "name": "boundary",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "quality",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "novelty",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "diversity",
+          "input": 50,
+          "output": 33,
+          "rejected": 17
+        }
+      ],
+      "rows": {
+        "cold": {
+          "expected": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6",
+          "live": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6",
+          "equal": true,
+          "differing": []
+        },
+        "repeat": {
+          "expected": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6",
+          "live": "6b7aaeb28e0e0ef5923de360958f2bb153d94874a71afc75ec2859ba9c15ecd6",
+          "equal": true,
+          "differing": []
+        },
+        "raw": {
+          "expected": "b183b0fd478be1d099798f5795191143b6150310b261248a0235f908f5d9f91f",
+          "live": "a7a86c9680b97d738ba0c86c84e71afdd9b6ca835418898a3e9369c7db87ad64",
+          "equal": false,
+          "differing": [
+            "cluster_mirror"
+          ]
+        },
+        "full": {
+          "expected": "044e51b9ea839dbf191886c4a46bfe1221b34ecac92737ef456d638d40031c68",
+          "live": "c45a3a08fea6e65bb78c916a5376b055115a19da3baa5a794ff464ef6e456908",
+          "equal": false,
+          "differing": [
+            "cluster_mirror"
+          ]
+        },
+        "graph": {
+          "expected": "7f5f983b5291105c13659fe564cf6885f2a15348f8b28a3d202c4916f511e746",
+          "live": "7f5f983b5291105c13659fe564cf6885f2a15348f8b28a3d202c4916f511e746",
+          "equal": true,
+          "differing": []
+        }
+      },
+      "groups": {
+        "gf": 98,
+        "rf": 99,
+        "gfAssigned": 3188,
+        "rfAssigned": 3190,
+        "sameMembers": 87,
+        "sameMembersAndLabel": 42,
+        "equal": false
+      },
+      "maxAbsError": 3.559721840733221e-7
+    },
+    {
+      "n": 10000,
+      "device": "mps",
+      "rep": 1,
+      "first": "gf",
+      "input": "fd6dc1b31c60b5eef3e1aff4a546d57ff21d19a75c9b4bc35111615a0c63cc7e",
+      "backend": "mps",
+      "metalRows": 10000,
+      "stages": [
+        {
+          "name": "boundary",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "quality",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "novelty",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "diversity",
+          "input": 50,
+          "output": 32,
+          "rejected": 18
+        }
+      ],
+      "rows": {
+        "cold": {
+          "expected": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c",
+          "live": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c",
+          "equal": true,
+          "differing": []
+        },
+        "repeat": {
+          "expected": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c",
+          "live": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c",
+          "equal": true,
+          "differing": []
+        },
+        "raw": {
+          "expected": "190b1f74e13694623ff6881d75e4cd8d979a2a773b4883c0451723ea0a168ace",
+          "live": "219d1e1717a1f73cd555e1fd55b676712c354e74cc2c3dda61c7ef1d872bafaf",
+          "equal": false,
+          "differing": [
+            "cluster_mirror"
+          ]
+        },
+        "full": {
+          "expected": "21e8db2eff4667f81a7e212f7ba2ae00239eb6b6aeae4ac82c706606f588e34e",
+          "live": "8dc944bbe29f80ef824f74f699ef1e9f72cbf2dd013bc3c4069ba460b913f3d1",
+          "equal": false,
+          "differing": [
+            "cluster_mirror"
+          ]
+        },
+        "graph": {
+          "expected": "db116e7a83239f1f5da9e9605a44515181bd2b1181e7e4bffdb127a26c5aa584",
+          "live": "db116e7a83239f1f5da9e9605a44515181bd2b1181e7e4bffdb127a26c5aa584",
+          "equal": true,
+          "differing": []
+        }
+      },
+      "groups": {
+        "gf": 292,
+        "rf": 290,
+        "gfAssigned": 7621,
+        "rfAssigned": 7599,
+        "sameMembers": 253,
+        "sameMembersAndLabel": 83,
+        "equal": false
+      },
+      "maxAbsError": 3.559721840733221e-7
+    },
+    {
+      "n": 10000,
+      "device": "mps",
+      "rep": 2,
+      "first": "rf",
+      "input": "fd6dc1b31c60b5eef3e1aff4a546d57ff21d19a75c9b4bc35111615a0c63cc7e",
+      "backend": "mps",
+      "metalRows": 10000,
+      "stages": [
+        {
+          "name": "boundary",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "quality",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "novelty",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "diversity",
+          "input": 50,
+          "output": 32,
+          "rejected": 18
+        }
+      ],
+      "rows": {
+        "cold": {
+          "expected": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c",
+          "live": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c",
+          "equal": true,
+          "differing": []
+        },
+        "repeat": {
+          "expected": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c",
+          "live": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c",
+          "equal": true,
+          "differing": []
+        },
+        "raw": {
+          "expected": "190b1f74e13694623ff6881d75e4cd8d979a2a773b4883c0451723ea0a168ace",
+          "live": "219d1e1717a1f73cd555e1fd55b676712c354e74cc2c3dda61c7ef1d872bafaf",
+          "equal": false,
+          "differing": [
+            "cluster_mirror"
+          ]
+        },
+        "full": {
+          "expected": "21e8db2eff4667f81a7e212f7ba2ae00239eb6b6aeae4ac82c706606f588e34e",
+          "live": "8dc944bbe29f80ef824f74f699ef1e9f72cbf2dd013bc3c4069ba460b913f3d1",
+          "equal": false,
+          "differing": [
+            "cluster_mirror"
+          ]
+        },
+        "graph": {
+          "expected": "db116e7a83239f1f5da9e9605a44515181bd2b1181e7e4bffdb127a26c5aa584",
+          "live": "db116e7a83239f1f5da9e9605a44515181bd2b1181e7e4bffdb127a26c5aa584",
+          "equal": true,
+          "differing": []
+        }
+      },
+      "groups": {
+        "gf": 292,
+        "rf": 290,
+        "gfAssigned": 7621,
+        "rfAssigned": 7599,
+        "sameMembers": 253,
+        "sameMembersAndLabel": 83,
+        "equal": false
+      },
+      "maxAbsError": 3.559721840733221e-7
+    },
+    {
+      "n": 10000,
+      "device": "mps",
+      "rep": 3,
+      "first": "gf",
+      "input": "fd6dc1b31c60b5eef3e1aff4a546d57ff21d19a75c9b4bc35111615a0c63cc7e",
+      "backend": "mps",
+      "metalRows": 10000,
+      "stages": [
+        {
+          "name": "boundary",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "quality",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "novelty",
+          "input": 50,
+          "output": 50,
+          "rejected": 0
+        },
+        {
+          "name": "diversity",
+          "input": 50,
+          "output": 32,
+          "rejected": 18
+        }
+      ],
+      "rows": {
+        "cold": {
+          "expected": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c",
+          "live": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c",
+          "equal": true,
+          "differing": []
+        },
+        "repeat": {
+          "expected": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c",
+          "live": "1d555843d5df6b43ed254835a04c83c507f41ee591f5c0c367cf0883eda7374c",
+          "equal": true,
+          "differing": []
+        },
+        "raw": {
+          "expected": "190b1f74e13694623ff6881d75e4cd8d979a2a773b4883c0451723ea0a168ace",
+          "live": "219d1e1717a1f73cd555e1fd55b676712c354e74cc2c3dda61c7ef1d872bafaf",
+          "equal": false,
+          "differing": [
+            "cluster_mirror"
+          ]
+        },
+        "full": {
+          "expected": "21e8db2eff4667f81a7e212f7ba2ae00239eb6b6aeae4ac82c706606f588e34e",
+          "live": "8dc944bbe29f80ef824f74f699ef1e9f72cbf2dd013bc3c4069ba460b913f3d1",
+          "equal": false,
+          "differing": [
+            "cluster_mirror"
+          ]
+        },
+        "graph": {
+          "expected": "db116e7a83239f1f5da9e9605a44515181bd2b1181e7e4bffdb127a26c5aa584",
+          "live": "db116e7a83239f1f5da9e9605a44515181bd2b1181e7e4bffdb127a26c5aa584",
+          "equal": true,
+          "differing": []
+        }
+      },
+      "groups": {
+        "gf": 292,
+        "rf": 290,
+        "gfAssigned": 7621,
+        "rfAssigned": 7599,
+        "sameMembers": 253,
+        "sameMembersAndLabel": 83,
+        "equal": false
+      },
+      "maxAbsError": 3.559721840733221e-7
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+namespace rotefabrik.folders_probe
+
+// Use real directory identities and the same exclusion expansion as the CLI.
+// tools/check-folders supplies independent, exact path expectations.
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env }
+    fails { std.sys.IoError, std.Malformed, rotefabrik.notes.Limit, bsqlite.Error,
+            std.json.Bad, rotefabrik.lexical.Error } {
+    let args = std.os.args()
+    if args.len() != 1 { return 2 }
+    let root = args[0]
+    let excluded: Vec<str> = ["Work/Private/"]
+    let protected = excluded.clone()
+    protected.push("geist journal/")
+    protected.push("Templates/")
+    for alias in rotefabrik.notes.folder_aliases(root,protected)? { excluded.push(alias.clone()) }
+    let notes = rotefabrik.notes.read(root)?
+    std.sys.Stdio.write_out("sources:\n")?
+    for note in notes { std.sys.Stdio.write_out("${note.path}\n")? }
+    let graph = rotefabrik.resolved.build(notes,excluded)
+    std.sys.Stdio.write_out("eligible:\n")?
+    for id in graph.eligible { std.sys.Stdio.write_out("${notes[id].path}\n")? }
+    let items: Vec<rotefabrik.sdk.Suggestion> = []
+    for note in notes {
+        items.push(rotefabrik.sdk.Suggestion { geist_id: "folders", text: note.path.clone(),
+            notes: [rotefabrik.notes.stem(note.path)] })
+    }
+    std.sys.Stdio.write_out("boundary:\n")?
+    for item in rotefabrik.resolved.boundary(notes,excluded,items) {
+        std.sys.Stdio.write_out("${item.text}\n")?
+    }
+    let policy = rotefabrik.lexical.Policy { excluded }
+    let first = rotefabrik.lexical.observe(root,"2027-01-02",policy)?
+    let second = rotefabrik.lexical.observe(root,"2027-01-02",policy)?
+    if first.current != second.current { return 1 }
+    std.sys.Stdio.write_out("lexical:\n")?
+    for document in second.current { std.sys.Stdio.write_out("${document.path}\n")? }
+    0
+}

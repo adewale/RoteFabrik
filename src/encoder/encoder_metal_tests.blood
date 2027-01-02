@@ -32,3 +32,89 @@ test "Metal projection batches preserve independent sentence attention" {
         assert y[i] == 7.0 && y[D+i] == 3.0 && y[2*D+i] == 3.0
     }
 }
+
+@tag("native")
+test "Metal dispatch matches a scalar FMA oracle at row and partial boundaries" {
+    if std.os.target() is .MacOs {
+        provide { Metal } {
+            let scope = make_pool()?
+            defer Metal.drain(scope)
+            let gpu = compute()?
+            // Cover partial four-row tiles, all model projection dimensions,
+            // four 384-term partial sums, and the maximum token chunk.
+            for shape in [[1u64,384,4], [2u64,1536,4], [3u64,384,48],
+                [4u64,384,1536], [5u64,1536,384], [2048u64,384,4]] {
+                let rows = shape[0]
+                let inputs = shape[1]
+                let outputs = shape[2]
+                let x: Vec<f32> = [(i%37).to_f32()/17.0 - 1.0 for i in 0..rows*inputs]
+                let weights: Vec<f32> = [(i%29).to_f32()/13.0 - 1.0 for i in 0..outputs*inputs]
+                let bias: Vec<f32> = [j.to_f32()/9.0 for j in 0..outputs]
+                let values = column_weights(weights, bias)
+                let kernel = retained(Metal.upload(gpu.device, values, values.len()*4, 0), "test weights")?
+                let layer = MetalAffine { kernel, inputs, outputs }
+                let got = metal_dense(gpu, layer, x)?
+                assert got.len() == rows*outputs
+                // No CPU projection or packing helper computes the expectation.
+                for i in 0..rows {
+                    for j in 0..outputs {
+                        let expected = bias[j]
+                        for start in 0..inputs/384 {
+                            let partial = 0.0f32
+                            for k in start*384..(start+1)*384 {
+                                partial = std.f32.fma(x[i*inputs+k], weights[j*inputs+k], partial)
+                            }
+                            expected += partial
+                        }
+                        assert got[i*outputs+j].to_bits() == expected.to_bits()
+                    }
+                }
+            }
+        }
+    } else {
+        provide { std.sim.SimEnvStore, std.sim.SimSysEnv, std.sys.Stdio.Capture } {
+            std.sim.Env.set_var("RF_METAL", "1")
+            let rejected = try metal_mode()
+            assert rejected is .Err(std.sys.IoError {kind: .Invalid, path: "RF_METAL"})
+            assert std.sys.Stdio.Capture.stderr_text()? == "RF_METAL requires macOS. Unset RF_METAL to use the CPU.\n"
+        }
+    }
+}
+
+@tag("native")
+test "Metal rejects a shader compile failure and malformed dispatch inputs explicitly" {
+    if std.os.target() is .MacOs {
+        provide { Metal } {
+            let scope = make_pool()?
+            defer Metal.drain(scope)
+            let gpu = compute()?
+            let options = retained(Metal.make(Metal.options_class()), "test options")?
+            Metal.fast_math(options, false)
+            let .Some(source) = Metal.text(Metal.string_class(), c"this is not a Metal shader") else { assert false; return }
+            let broken = try retained(Metal.library(gpu.device, source, options, .None), "compile library")
+            assert broken is .Err(std.sys.IoError {kind: .Invalid, path: "RF_METAL failed: compile library"})
+            let values = Vec.filled<f32>(385*4, 0.0)
+            let kernel = retained(Metal.upload(gpu.device, values, values.len()*4, 0), "test weights")?
+            let layer = MetalAffine { kernel, inputs:384, outputs:4 }
+            for size in [0u64,383u64,385u64,2049*384] {
+                let bad = try metal_dense(gpu, layer, Vec.filled<f32>(size, 1.0))
+                assert bad is .Err(std.sys.IoError {kind: .Invalid, path: "RF_METAL input shape"})
+            }
+            // Failure must not poison the next valid command or its pool.
+            assert metal_dense(gpu, layer, Vec.filled<f32>(384, 1.0))? == Vec.filled<f32>(4, 0.0)
+        }
+    } else {
+        provide { std.sim.SimEnvStore, std.sim.SimSysEnv, std.sys.Stdio.Capture } {
+            // Audit must not bypass platform rejection; disabling Metal recovers CPU mode.
+            std.sim.Env.set_var("RF_METAL", "1")
+            std.sim.Env.set_var("RF_METAL_AUDIT", "1")
+            let rejected = try metal_mode()
+            assert rejected is .Err(std.sys.IoError {kind: .Invalid, path: "RF_METAL"})
+            assert std.sys.Stdio.Capture.stderr_text()? == "RF_METAL requires macOS. Unset RF_METAL to use the CPU.\n"
+            std.sys.Stdio.Capture.clear_stderr()
+            std.sim.Env.set_var("RF_METAL", "0")
+            assert metal_mode()? is .Off
+            assert std.sys.Stdio.Capture.stderr_text()?.is_empty()
+        }
+    }
+}
