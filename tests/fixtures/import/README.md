@@ -4,7 +4,9 @@ The [sample notebook](../mara-01/input/) is enough for normal use. `rf init` cre
 
 ## Generate a fresh snapshot
 
-Start in a [prepared RoteFabrik checkout](../../README.md#run-a-small-test-first) on Linux. Use Bash, GNU coreutils, jq and Node.js 24. The one-time capture uses a trusted external [GeistFabrik ca5ffd26](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae) installation with its model files. If you already have that installation, set `GF_MARA` to the absolute path of its `gf` executable and skip the setup block.
+Start in a [prepared RoteFabrik checkout](../../README.md#run-a-small-test-first) on Linux. Use Bash, GNU coreutils, jq and Node.js 24. The one-time capture uses a trusted external [GeistFabrik ca5ffd26](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae) installation with its model files.
+
+If you already have that installation, set `GF_MARA` to the absolute path of its `gf` executable and export `RF_MODEL` with the absolute path of its `models/all-MiniLM-L6-v2` directory. Skip the setup block and verify the files below.
 
 For a fresh reference installation, use Git LFS and [uv](https://docs.astral.sh/uv/). Allow several GB for the external environment. These commands download the reference and its dependencies outside the RoteFabrik checkout.
 
@@ -20,7 +22,18 @@ GF_MARA="$ref/.venv/bin/gf"
 export RF_MODEL="$ref/models/all-MiniLM-L6-v2"
 ```
 
-Check the [MiniLM file hashes](../../../docs/weights.md#set-up-the-model) before capture. From the same shell, run the [capture helper](../../../tools/stage-mara-history) on the tracked fictional sample. It has no option to read a personal vault.
+Verify the [two MiniLM checksums](https://github.com/adewale/RoteFabrik/blob/9226a80a59e8e07848c0d84b885de7b8189e25f5/docs/weights.md#L22-L28) in place. You can skip the separate clone in the model guide.
+
+```sh
+set -eu
+(cd "$RF_MODEL" && sha256sum --check <<'EOF'
+1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac  model.safetensors
+4084ce5afffa730ba5697e3e81ec5707e14b13ad1bace0cc43bb0bdb411cfdcf  tokenizer.json
+EOF
+)
+```
+
+From the same shell, run the [capture helper](../../../tools/stage-mara-history) on the tracked fictional sample. It has no option to read a personal vault.
 
 ```sh
 set -eu
