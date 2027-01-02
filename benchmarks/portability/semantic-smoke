@@ -5,11 +5,12 @@ umask 077
 [[ $# -ge 2 && $1 == /* && -x $1 ]]
 : "${RF_MODEL:?Set RF_MODEL to the absolute path of the pinned MiniLM model}"
 cli=$1
-out=$(realpath -m "$2")
+out=$2
 shift 2
 export TZ=UTC LC_ALL=C.UTF-8 BLOOD_OFFLINE=1
 unset RF_AVX512 RF_OBSERVED_DAY
 mkdir -- "$out"
+out=$(realpath "$out")
 sha256sum "$cli" >"$out/binary.sha256"
 tools/check-fixtures
 (cd tests/fixtures/embeddings && sha256sum --check --quiet SHA256SUMS)
@@ -17,7 +18,7 @@ v=$out/vault
 mkdir -p "$v/Learning"
 for path in Journal.md "Learning/Permission to stop.md" "Learning/Waiting time.md"; do
     cp -- "tests/fixtures/mara-01/input/$path" "$v/$path"
-    touch -d '2024-01-31 12:00 UTC' "$v/$path"
+    touch -d 2024-01-31T12:00:00Z "$v/$path"
 done
 rf=("$@" "$cli")
 query() {

@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-dir=$(mktemp -d)
+dir=$(realpath "$(mktemp -d)")
 trap 'rm -f "$dir/plugin" "$dir/probe" "$dir/log"; rmdir "$dir"' EXIT
 blood build rotefabrik.graph_plugin.main -o "$dir/plugin"
 blood build rotefabrik.probe.main -o "$dir/probe"

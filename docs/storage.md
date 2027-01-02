@@ -7,7 +7,7 @@ Use a separate `rote.db` inside a host-validated managed directory. Keep GeistFa
 The [storage package](../storage/package.blood) pins [bsqlite at Blood v0.0.30](https://github.com/anomalyco/blood/tree/v0.0.30/pkg/bsqlite) by commit and content hash. It uses pure Blood with no native SQLite library. From the repository root, populate the dependency cache once, then run the offline checks.
 
 ```sh
-(cd storage && blood pkg fetch --frozen)
+(cd storage && blood pkg fetch)
 tools/check-storage
 ```
 

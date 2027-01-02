@@ -7,7 +7,7 @@ namespace rotefabrik.cli
 struct TemporalResult { id: str, items: Vec<rotefabrik.sdk.Suggestion> }
 
 fn temporal_snapshot(root: str, date: str, kind: str) -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.tasks.Tasks }
-    fails { rotefabrik.clusters.Invalid, bsqlite.Error, std.sys.IoError, std.Malformed,
+    fails { rotefabrik.config.Error, rotefabrik.clusters.Invalid, bsqlite.Error, std.sys.IoError, std.Malformed,
             std.json.Bad, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.notes.Limit,
             rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding,
             rotefabrik.semantic.InvalidVector, rotefabrik.burst.Error, std.DivByZero, rotefabrik.lexical.Error } {
@@ -20,6 +20,7 @@ fn temporal_snapshot(root: str, date: str, kind: str) -> u8 needs { std.sys.Stdi
     if semantic && model.is_empty() { return 2 }
     let .Ok(day) = try std.time.parse_date(date) else { return 2 }
     if day.year < 1 || day.year > 9999 { return 2 }
+    if !usable_root(root)? { return 1 }
     let rng = rotefabrik.rng.seeded(rotefabrik.session_seed(day))
     let policy = rotefabrik.lexical.Policy { ngram_max: if semantic { 2 } else { 3 }, excluded: ["Templates/"] }
     let dates = rotefabrik.notes.DatePolicy {}

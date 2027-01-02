@@ -6,7 +6,7 @@ rf=${1:-"$PWD/build/rf"}
 [[ $rf = /* && -x $rf ]] || { echo "Supply an absolute path to rf" >&2; exit 2; }
 export BLOOD_OFFLINE=1 TZ=UTC LC_ALL=C.UTF-8
 unset RF_TEST_FAULT RF_MODEL RF_OBSERVED_DAY
-d=$(mktemp -d)
+d=$(realpath "$(mktemp -d)")
 trap 'rm -rf "$d"' EXIT
 mkdir "$d/package" "$d/source" "$d/source/Private"
 cp benchmarks/portability/{main,main_tests,package}.blood "$d/package/"
@@ -70,7 +70,7 @@ echo "Unsupported IDs, mixed plugin mode, invalid replies, per-ID disablement an
 # Sixteen plain ASCII bodies, with two brackets, 32 quotes and 15 commas.
 # Count serialized request bytes. There is no newline or JSON escaping here.
 mkdir "$d/large"
-for note in {01..15}; do
+for note in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15; do
     head -c 262144 /dev/zero | tr '\0' a > "$d/large/$note.md"
 done
 head -c 262095 "$d/large/01.md" > "$d/large/16.md"

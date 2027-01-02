@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 rf=$PWD/build/rf
 if [[ $# == 1 ]]; then rf=$(realpath "$1"); fi
 : "${RF_MODEL:?Supply the verified local MiniLM model}"
-d=$(mktemp -d)
+d=$(realpath "$(mktemp -d)")
 trap 'rm -rf "$d"' EXIT
 export TZ=UTC
 reject() {
@@ -49,7 +49,8 @@ for i in {1..404}; do
     printf '%s\n' '---' "created: 2024-01-$day" '---' 'A sample note.' >"$v/$i.md"
 done
 for n in 100 101 102; do
-    sed -i 's/01-02/01-01/' "$v/$n.md"
+    sed 's/01-02/01-01/' "$v/$n.md" >"$d/edited"
+    cp "$d/edited" "$v/$n.md"
     RF_MODEL= "$rf" invoke "$v" --date 2024-01-31 --geists contradictor,creation_burst --no-filter --json >"$d/out" 2>"$d/status"
     jq -e 'any(.geist_id=="contradictor")' "$d/out" >/dev/null
     test ! -s "$d/status"

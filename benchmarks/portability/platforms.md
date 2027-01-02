@@ -68,7 +68,7 @@ benchmarks/portability/check "$out/rf" "$PWD/build/link_density_analyser"
 
 ## Limits
 
-See the [Blood build targets](https://github.com/anomalyco/blood/blob/v0.0.30/docs/targets.md) for other toolchain arrangements. User-mode emulation uses the Linux host kernel. This exercise establishes a narrow functional result. Native ARM timing, full semantic inference, the full large-vault pipeline on these targets, native ARM plugin execution and other operating systems remain unverified.
+See the [Blood build targets](https://github.com/anomalyco/blood/blob/v0.0.30/docs/targets.md) for other toolchain arrangements. User-mode emulation uses the Linux host kernel. This exercise establishes a narrow functional result. These emulated runs did not cover native ARM. See the later [native ARM results](../../docs/portability.md#native-arm-on-macos-and-linux). ARM timing remains unmeasured.
 
 ## Semantic smoke test
 

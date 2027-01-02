@@ -5,7 +5,7 @@ Run commands from the repository root. Start with the [build prerequisites](../R
 ## Run a small test first
 
 ```sh
-blood pkg fetch --frozen
+blood pkg fetch
 export BLOOD_OFFLINE=1
 blood test --frozen --engine native src/config/config_tests.blood
 tools/check

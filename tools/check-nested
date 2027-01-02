@@ -7,7 +7,7 @@ if [[ $# != 1 || ! -x $1 ]]; then
 fi
 cli=$1
 export TZ=UTC LC_ALL=C.UTF-8
-scratch=$(mktemp -d)
+scratch=$(realpath "$(mktemp -d)")
 trap 'rm -rf "$scratch"' EXIT
 
 # The complete path is the sort key. Basenames, directory traversal,

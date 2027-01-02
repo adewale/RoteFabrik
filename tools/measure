@@ -8,12 +8,13 @@ if [ "$#" != 2 ] || [[ "$1" != /* ]] || [[ "$2" != /* ]]; then
 fi
 program=$1
 out=$2
-timer=${TIME_BIN:-/usr/bin/time}
+timer=${TIME_BIN:-$(type -P gtime || echo /usr/bin/time)}
 test -x "$program" && test -x "$timer" || exit 2
+"$timer" --version >/dev/null 2>&1 || { echo "GNU time is required. Install it or set TIME_BIN." >&2; exit 2; }
 mkdir "$out"
 cd "$(dirname "$0")/.."
 export TZ=UTC LC_ALL=C.UTF-8
-temp=$(mktemp -d)
+temp=$(realpath "$(mktemp -d)")
 trap 'rm -rf "$temp"' EXIT
 echo sample,run,phase,wall_ms,rss_kib > "$out/measure.csv"
 measure() {
@@ -33,7 +34,7 @@ for rep in 1 2 3; do
         for phase in cold repeat graph; do
             flags=()
             if [ "$phase" = graph ]; then flags+=(--geist link_density_analyser --no-filter); fi
-            measure "$phase" invoke "$vault" --date 2024-01-31 "${flags[@]}"
+            measure "$phase" invoke "$vault" --date 2024-01-31 ${flags[@]+"${flags[@]}"}
             file="$out/$sample-$rep-$phase"
             # Ignore program banners. Keep all suggestion headings, text, references and ordering.
             node benchmarks/scale/rows.cjs "$file.txt" "$phase" > "$file.rows"
@@ -44,6 +45,6 @@ for rep in 1 2 3; do
             fi
         done
         diff -r -x _geistfabrik -x _rotefabrik "tests/fixtures/$sample/input" "$vault"
-        du -b "$vault"/_*fabrik/*.db | cut -f1 > "$out/$sample-$rep.dbsize"
+        for db in "$vault"/_*fabrik/*.db; do wc -c <"$db" | tr -d " "; done > "$out/$sample-$rep.dbsize"
     done
 done

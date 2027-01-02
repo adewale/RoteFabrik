@@ -9,7 +9,7 @@ jq -e '.snapshot.files | to_entries | all(
     (.value|test("^[0-9a-f]{64}$")))' manifest.json >/dev/null
 test -z "$(find input -type l -print)"
 test "$(find input -type f | wc -l)" -eq 21
-jq -r '(.snapshot.files|to_entries[]|"\(.value)  input/\(.key)"), "\(.expected_sha256)  expected.json"' manifest.json | sha256sum --check --quiet
+jq -r '(.snapshot.files|to_entries[]|"\(.value)  input/\(.key)"), "\(.expected_sha256)  expected.json"' manifest.json | sha256sum --check --quiet -
 jq -e --slurpfile m manifest.json '.date == $m[0].snapshot.date and .exit_code==0 and
     .journal_written and .saved_count==(.selected|length) and
     (.execution_log|map(.geist_id)|sort)==($m[0].config.default_geists|keys) and

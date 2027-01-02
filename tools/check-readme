@@ -5,9 +5,9 @@ cd "$(dirname "$0")/.."
 git ls-files -z | node tests/docs.cjs
 if [[ ${1:-} == --docs-only ]]; then exit 0; fi
 : "${RF_MODEL:?Point RF_MODEL at the materialized MiniLM files}"
-model=$(realpath -e "$RF_MODEL")
-program=$(realpath -e "${1:-build/rf}")
-work=$(mktemp -d)
+model=$(realpath "$RF_MODEL")
+program=$(realpath "${1:-build/rf}")
+work=$(realpath "$(mktemp -d)")
 trap 'rm -rf -- "$work"' EXIT
 export HOME="$work/home" TZ=UTC TMPDIR="$work" BLOOD_OFFLINE=1
 unset RF_MODEL RF_AUDIT_GEISTS RF_OBSERVED_DAY

@@ -81,6 +81,6 @@ node tools/check-feature-controls.cjs "$out/pair" >"$out/controls.json"
 ## Before publication
 
 - [x] Verify [distribution contents and notices](#distribution-review) against the licensed archive.
-- [ ] Approve a Linux-only preview or finish [RF-266 and RF-270](project/ROADMAP.md). Native ARM, other operating systems and recovery on those hosts remain unverified.
+- [ ] Approve a Linux-only preview or finish [RF-266 and RF-270](project/ROADMAP.md). Later source passed [qualification on macOS and Linux ARM](portability.md#native-arm-on-macos-and-linux). No ARM archive exists.
 - [ ] Approve the exact archive and release notes. Keep the tested source revision distinct from later documentation commits. Rebuild and recheck the package if it changes.
 - [ ] Once approved, tag `8ea8f85` as `v0.0.1` for this archive. Attach the archive and checksums, download them again, verify the hashes and smoke test before linking the release.

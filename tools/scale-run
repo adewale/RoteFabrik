@@ -10,8 +10,10 @@ export TZ=UTC LC_ALL=C.UTF-8 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_TH
 unset RF_AUDIT_GEISTS RF_OBSERVED_DAY
 export GEISTFABRIK_OFFLINE=1 HF_HUB_OFFLINE=1 PYTHONHASHSEED=0
 gf=$1 rf=$2 sample=$3 rep=$4 first=$5 mode=$6
-timer=${TIME_BIN:-/usr/bin/time}
+timer=${TIME_BIN:-$(type -P gtime || echo /usr/bin/time)}
 test -x "$gf" && test -x "$rf" && test -x "$timer" || exit 2
+"$timer" --version >/dev/null 2>&1 || { echo "GNU time is required. Install it or set TIME_BIN." >&2; exit 2; }
+tools=$(cd "$(dirname "$0")" && pwd)
 mkdir -- "$OUT"
 out=$(realpath "$OUT")
 src="$out/source"
@@ -37,9 +39,9 @@ fi
 # Keep the vault path identical across engines. Store the first copy after use.
 v="$out/vault"
 manifest() {
-    (cd "$1"; find . -name '*.md' -type f -printf '%P\t%T@\n')
+    (cd "$1"; find . -name '*.md' -type f -exec node "$tools/note-times.cjs" {} +)
 }
-notes=$(manifest "$src" | wc -l)
+notes=$(manifest "$src" | wc -l | tr -d " ")
 (cd "$src"; find . -type f -print0 | sort -z | xargs -0 sha256sum) >"$out/input.sha256"
 if [[ $sample == narrative ]]; then
     echo "b10ea189d8f23c325507f8fac7f53d2b6c357933cf1de9a930fb70bdf2f87dbe  $out/input.sha256" | sha256sum -c --quiet -

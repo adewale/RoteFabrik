@@ -1,12 +1,49 @@
 # What runs outside the primary environment
 
+## Native ARM on macOS and Linux
+
+Both runs used one Apple M2 Ultra and Blood 0.0.30. macOS 27.0.1 ran directly with Apple Clang 21. Linux ran in an ARM virtual machine under Docker, using Debian 13, glibc 2.41 and Clang 19.1.7. The builds are portable releases without AVX-512.
+
+| Check | macOS ARM | Linux ARM |
+| --- | --- | --- |
+| `tools/qualify` | Passed. 190 VM tests, 250 native tests and 22 properties with 1,000 seeds each. Nothing skipped. | Passed with the same counts. |
+| Recorded embeddings | Zero absolute error on all 21 | Passed |
+| [Six corpus profiles](../benchmarks/corpora/README.md) | All 1,180 comparisons matched | Not run |
+| `tools/check-scale-replay` at 128, 1,024, 4,096, 5,001 and 10,000 notes | All ordered rows matched | Needs the recorded directory order, see below |
+| `tools/check-feature-pair` and `tools/check-burst-pair` against GeistFabrik 5466be6 | Passed | Not run |
+
+No timing comparison was made on either system.
+
+### What differs on a Mac
+
+- **Symlinked vault paths.** RoteFabrik refuses a vault reached through a symlink, including a symlinked parent, and prints the real path to use. This applies on every system. The default macOS temporary directory is below `/var`, a symlink to `/private/var`. Use `realpath "$(mktemp -d)"` for a scratch vault. Apple's `mktemp -d` ignores `TMPDIR`.
+- **Directory order.** `tools/check-scale-replay` pins the order in which the recorded Linux filesystem listed its files. APFS lists them differently, so on macOS the script reports `recordedOrder: false`, checks every timestamp and still requires every ordered row to match. On Linux it stops if the order differs. It did so at 128 notes in the ARM container, whose filesystem is not the recorded one.
+- **Names that differ only in case or Unicode form.** A link resolves only if its characters match the file name exactly. `[[alpha]]` does not find `Alpha.md`, and a composed `é` does not find a decomposed one. GeistFabrik 5466be6 gave the same graph on the same files. A case-only rename is picked up on the next refresh.
+- **Checksums.** Apple's `sha256sum --check` accepts an empty list. An emptied `SHA256SUMS` would pass on macOS and fail on Linux.
+
+### GeistFabrik on a Mac is not the recorded reference
+
+GeistFabrik's own embeddings on this Mac differ from the recorded x86 values by up to 2.3 × 10⁻⁷, with its locked packages and with the recorded package versions. Its Mara `cluster_mirror` also finds clusters where the recorded run found none, even when given the recorded embeddings. [Tied distances](clusters.md#numerical-contract) are sorted differently there. Keep using the recorded x86 outputs as the reference for semantic results.
+
+`tools/check-import` needs a v15 database containing the recorded Mara session. We captured one on the Mac with GeistFabrik 5466be6 and the recorded package versions, after setting `cluster_mirror: false` in the scratch vault. It held the five recorded texts. See the [import fixture](../tests/fixtures/import/README.md).
+
+### Scripts that do not run on macOS
+
+| Script | Needs |
+| --- | --- |
+| `tools/package-rc`, `tools/check-candidate`, `tools/build --guarded`, `benchmarks/qualification/check-encoder-builds` | Linux on x86-64. There is no macOS package. |
+| `benchmarks/qualification/paired` and `test-paired` | `taskset` or `/proc`. `test-paired` passed on Linux ARM. |
+| `benchmarks/qualification/replay-scale` and `collect-large` | GNU `realpath` and `mv`. `replay-scale` also needs the archived directory order. |
+
+`tools/measure` and `tools/scale-run` need GNU time. On macOS, install `gnu-time` with Homebrew. `benchmarks/corpora/terms/reopen` no longer uses GNU-only options, but has not been run on macOS because its 10,000-file corpus and reference database are not in the repository.
+
 ## Follow-up at 5344ba5
 
 The [new checks](../benchmarks/portability/abi-report.json) repeat the 45-ID registry, indexing, validation, statistics and suggestion cases below. Both the **static x86-64 musl** executable and the **AArch64 glibc executable under QEMU** passed. They used generic CPU targets and development builds. The external density peer ran on the x86-64 glibc host.
 
 Each build also matched six ordered neighbours on three Mara notes. All 1,152 semantic components passed the pinned tolerance. The largest absolute error was 1.155 × 10⁻⁷. A second query used the stored vectors with the model path unavailable. Both builds returned identical query transcripts and stored vector bytes. The native x86-64 glibc candidate passed the same three-note check. See [reproduction steps](../benchmarks/portability/platforms.md#semantic-smoke-test).
 
-This adds a small inference and cache check. Native ARM hardware, other operating systems, full recovery on both additional Linux targets and performance outside native x86-64 glibc remain open.
+This adds a small inference and cache check. At that point native ARM hardware, other operating systems and full recovery on both additional Linux targets were open. The section above covers macOS and glibc Linux on ARM.
 
 ## Earlier checks at 69c1035
 
@@ -32,7 +69,7 @@ runs under QEMU. The 1,024-note check exercises linked code.
 
 There is no native ARM latency result here. Neither additional build went
 through the full semantic, journal or crash matrix. Both use the same host
-kernel. macOS and Windows still need their own builds and runs. In particular,
+kernel. Windows still needs its own build and run. See the macOS results above. In particular,
 test directory enumeration, symlinks in temporary paths, executable naming,
 hard links, renames and directory durability on each target filesystem.
 

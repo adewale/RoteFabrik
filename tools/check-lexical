@@ -7,7 +7,7 @@ blood test --frozen --engine native src/lexical/lexical_tests.blood
 
 # Reopen one real database in three processes. The two terms require two
 # passes at a budget of one column. Only the third may use the cached result.
-work=$(mktemp -d)
+work=$(realpath "$(mktemp -d)")
 trap 'rm -rf -- "$work"' EXIT
 mkdir "$work/vault"
 for day in 01-05 01-12 01-19 01-26 02-02 02-09 02-16 02-23; do

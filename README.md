@@ -15,7 +15,7 @@ Install [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) 
 ```sh
 git clone https://github.com/adewale/RoteFabrik.git
 cd RoteFabrik
-blood pkg fetch --frozen
+blood pkg fetch
 export BLOOD_OFFLINE=1
 tools/build
 ```
@@ -25,7 +25,7 @@ tools/build
 Reproduce Mara’s question on a temporary copy of her 21 files. This example runs just the claim harvester and needs no model.
 
 ```sh
-vault=$(mktemp -d)/vault
+vault=$(realpath "$(mktemp -d)")/vault
 tools/stage-sample mara-01 "$vault"
 build/rf init "$vault"
 build/rf invoke "$vault" --date 2024-01-31 --geist claim_harvester --no-filter

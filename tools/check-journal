@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 export BLOOD_OFFLINE=1
-work=$(mktemp -d)
+work=$(realpath "$(mktemp -d)")
 holder=
 cleanup() {
     if [ -n "$holder" ]; then

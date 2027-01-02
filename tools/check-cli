@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 rf=${1:-"$PWD/build/rf"}
-temp=$(mktemp -d)
+temp=$(realpath "$(mktemp -d)")
 trap 'rm -rf "$temp"' EXIT
 vault="$temp/vault"
 cp -R tests/fixtures/density/input "$vault"
