@@ -21,6 +21,81 @@ The [macOS archive report](../benchmarks/qualification/macos-arm64/README.md) co
 - **Folder names that differ in case.** If `Geist Journal` and `geist journal` identify the same directory, the source build keeps saved sessions out of suggestions under either spelling. The same applies to `Templates/` and literal directories in configured exclusions. On a case-sensitive volume the two directories are distinct. Symlinks do not create aliases. Note identities keep their original spelling in the index. The [0.0.1 archive](release-0.0.1.md) and GeistFabrik 5466be6 predate this fix. With those versions use the exact names `geist journal` and `Templates`. See [GeistFabrik issue 102](https://github.com/adewale/geist_fabrik/issues/102).
 - **Checksums.** Apple's `sha256sum --check` accepts an empty list. An emptied `SHA256SUMS` would pass on macOS and fail on Linux.
 
+### Native APFS folder regression (RF-322)
+
+The RF-315 folder fix passed on an Apple M2 Ultra running macOS 27.0.1
+(build 26A434), with Blood 0.0.30 (`#76630ce8`). This was a native run, not
+`MemFs` or a case-folding simulation. `hdiutil` created and mounted two disposable
+128 MiB disk images without administrator privileges. `diskutil info -plist`
+reported `FilesystemType=apfs` and `BusProtocol=Disk Image` for both:
+
+| Mounted `FilesystemName` | Native identity check | Current discovery, graph, citation boundary and lexical results |
+| --- | --- | --- |
+| `APFS` | Each configured/stored spelling had the same device and inode: `geist journal` / `Geist Journal`, `Templates` / `templates`, `Work/Private` / `work/PRIVATE` | Eight source notes retained their listed spelling; five eligible notes. Saved sessions, templates and the configured private folder were excluded. |
+| `Case-sensitive APFS` | All three spelling pairs existed as separate directories with different inodes | Eleven source notes; eight eligible. The exact configured directories were excluded, while the three differently cased siblings remained ordinary notes. |
+
+The [Blood probe](../verification/folders_probe.blood) uses the real filesystem,
+reader, exclusion expansion, graph, citation boundary and persisted lexical
+observation APIs. The [runner](../tools/check-folders) compares exact ordered
+paths against handwritten expectations. Ordinary `Idea.md`, `projects/Plan.md`,
+`Geist Journal.md`, `templates.md` and `work/Privateer.md` are positive controls:
+exclusion must not swallow similarly named files. Repeated observations and a
+rerun after the legacy controls must agree. Every Markdown path and SHA-256
+must remain unchanged. The runner detaches its images before deleting its own
+temporary directory; a detach failure retains the directory for recovery.
+
+The same probe built against pre-RF-315 commit
+`7c59d9087385ff9ed6dc86ce5957c0c0efb0f5f2` failed the insensitive contract:
+`Geist Journal/Saved.md`, `templates/Example.md` and `work/PRIVATE/Secret.md`
+appeared in all three visible projections. That build uses an explicit no-op
+adapter for the then-absent `folder_aliases` API, reproducing the old CLI's lack
+of exclusion expansion; the reader, graph, boundary and lexical code are from
+the old commit. Its case-sensitive positive control passed.
+
+Separately, the unmodified published Mac 0.0.1 executable (source `377d849`,
+archive SHA-256
+`a4ccababda922672d33d379b38c0f6bc9325e679d134dba5c6d662193cc01c60`)
+returned **eight eligible instead of five** from `init --exclude Work/Private/
+--json` on the insensitive fixture. It correctly returned eight of eleven on
+the sensitive fixture. Thus the negative control includes a real old CLI build,
+not just the probe's adapter. The current check is focused API evidence, not a
+new full CLI or release qualification.
+
+Run the current check with locked dependencies already fetched:
+
+```sh
+BLOOD_OFFLINE=1 BLOOD_JOBS=2 tools/check-folders
+```
+
+To repeat the before/after controls, run from the repository root with
+`RF_001` set to the absolute path of the unpacked published 0.0.1 Mac executable.
+The optional CLI control also needs Node.js 24 on `PATH`. No model is needed.
+All old-source edits below are confined to a disposable copy:
+
+```sh
+work=$(mktemp -d)
+work=$(cd "$work" && pwd -P)
+mkdir "$work/before"
+git archive 7c59d9087385ff9ed6dc86ce5957c0c0efb0f5f2 | tar -x -C "$work/before"
+cp verification/folders_probe.blood "$work/before/verification/"
+cat > "$work/before/src/vault/folder_aliases.blood" <<'BLOOD'
+namespace rotefabrik.notes
+// The pre-fix CLI did not expand folder exclusions.
+pub fn folder_aliases(root: str, prefixes: Vec<str>) -> Vec<str>
+    needs { std.sys.Fs } fails { std.sys.IoError } { [] }
+BLOOD
+(cd "$work/before" && BLOOD_OFFLINE=1 BLOOD_JOBS=2 blood build --frozen \
+    rotefabrik.folders_probe.main -o "$work/before-probe")
+BLOOD_OFFLINE=1 BLOOD_JOBS=2 blood build --frozen \
+    rotefabrik.folders_probe.main -o "$work/current-probe"
+tools/check-folders "$work/current-probe" "$work/before-probe" "$RF_001"
+rm -rf "$work"
+```
+
+This check deliberately does not cover alternate spellings of managed-state
+directories or literal directory names containing wildcard characters. Those
+scanner and pattern boundaries are separate from RF-315.
+
 ### Targets not fully tested
 
 | Target | Status |
