@@ -459,3 +459,5 @@ RF-306 entered review at aef7a7e. On native macOS ARM tools/check passed (190 VM
 RF-306 rejected at aef7a7e. The reviewer reproduced every recorded pass but found six failing checks that the portability notes omitted. The task is active again. The repair ports the scripts instead of listing them as failures. Next check-in after a native Linux run of the edited scripts.
 
 RF-308 claimed by coordinator on `rf/308-symlink-message`, stacked on `rf/306-macos-arm`. Own `src/config/config.blood`, its tests and `src/cli/cli.blood`. The refusal itself stays. Next check-in after the focused tests.
+
+RF-306 and RF-308 entered review together at b9d9fe5 on `rf/308-symlink-message`. tools/qualify exited 0 on macOS ARM and on Debian 13 ARM in a virtual machine, with 250 native tests and no skips. On macOS the six corpus profiles, five scale replays, the feature pair and the burst pair also passed.
