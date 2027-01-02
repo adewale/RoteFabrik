@@ -467,3 +467,5 @@ RF-308 claimed by inventory from 9226a80 on `rf/308-features`. Own `docs/feature
 RF-308 entered review at 8b9c348. The feature guide covers 45 unique registry IDs in seven groups. Local links and README metadata passed on the worker branch.
 
 RF-307 entered review at 0e978aa. A new capture from the original revision passed SQLite integrity checks with 21 notes and all five ordered texts. No database or sidecars are staged.
+
+RF-308 review follow-up at a37527e. Clarified disabled IDs and the semantic snapshots retained for a note.
