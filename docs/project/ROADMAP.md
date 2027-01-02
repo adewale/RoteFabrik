@@ -116,9 +116,10 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-315 | done | folders | RF-312 | Keep saved sessions and templates out of the notes when a case-insensitive filesystem holds their folder under different capitals. Match the outcome of [GeistFabrik issue 102](https://github.com/adewale/geist_fabrik/issues/102). |
 | RF-316 | done | coordinator | RF-312,RF-314 | Build a macOS ARM archive and pass the candidate checks on the extracted files, including a clean virtual machine on the oldest supported macOS. |
 | RF-317 | done | coordinator | RF-307,RF-312 | Capture the Mara v15 database on a Mac with the published helper. |
-| RF-318 | review | coordinator | RF-316 | Build and check a Linux archive from a released commit. Needs an x86-64 machine with AVX-512. |
+| RF-318 | done | coordinator | RF-316 | Build and check a Linux archive from a released commit. Needs an x86-64 machine with AVX-512. |
 | RF-319 | blocked | metal | RF-316 | Opt in to Apple GPU projection with a portable CPU fallback and numerical checks. |
 | RF-320 | blocked | macbench | RF-316 | Extend native Mac paired measurements to 4,096 and 10,000 notes with correctness checks. |
+| RF-321 | blocked | coordinator | RF-318 | Attach the qualified Linux archive and its checksum to v0.0.1 and verify the download. Requires authenticated GitHub release uploads. |
 
 ## Release evidence
 
@@ -132,6 +133,6 @@ The [feature review](../../benchmarks/qualification/features/README.md) covers t
 
 The [10,000-note full-registry runs](../../benchmarks/qualification/large/README.md) and [six upstream replays](../../benchmarks/qualification/minilm-v3/README.md) passed at dbde446 on Linux x86-64 with Blood 0.0.29 and Clang 19. All three pairs matched all measured outputs and saved assignments. The [earlier 4,096 and 5,001 runs](../../benchmarks/qualification/guarded/README.md) used 5344ba5. See the [failed 10,000-note run](../../benchmarks/qualification/large-v2/README.md), [test commands](../testing.md) and [task log](LOG.md) for the differences between checks.
 
-RF-270 covered [0.0.1](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1) for macOS on Apple silicon, published on 2 January 2027. The owner chose a macOS-only release on 2 January 2027, without an Apple signature, and authorised it once the remaining problems were fixed. RF-318 tracks the Linux archive. [Native ARM results](../portability.md#native-arm-on-macos-and-linux) list what was tested and what was not. Third-party executables can be assessed against the three defined contracts individually.
+RF-270 covered [0.0.1](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1) for macOS on Apple silicon, published on 2 January 2027. The owner chose a macOS-only release on 2 January 2027, without an Apple signature, and authorised it once the remaining problems were fixed. RF-318 covers the [Linux build](../../benchmarks/qualification/linux-x86_64-v3/README.md). RF-321 tracks publication. [Native ARM results](../portability.md#native-arm-on-macos-and-linux) list what was tested and what was not. Third-party executables can be assessed against the three defined contracts individually.
 
 The [earlier scale study](../scale.md) and [audit](../../benchmarks/scale/audit.md) retain the original failures for comparison. File new compatibility issues as separate rows with a reproducer and explicit dependencies.
