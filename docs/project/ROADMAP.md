@@ -124,7 +124,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-323 | todo | - | RF-319,RF-320,RF-321,RF-322,RF-325,RF-326 | Qualify the 0.0.2 extracted archive and independently review source, platform scope and release evidence. |
 | RF-324 | todo | - | RF-323 | Tag and publish 0.0.2, download and verify its assets, and record the supported platform scope. |
 | RF-325 | done | coordinator | RF-319 | Remove conditional-assert warnings from native Metal tests without silent platform passes, preserve real GPU assertions and pass frozen lint. |
-| RF-326 | blocked | release-prep | RF-319,RF-322,RF-325 | Prepare consistent 0.0.2 versions and platform documentation; strengthen clean-Mac and packaged APFS CLI gates without weakening historical checks. |
+| RF-326 | active | release-prep | RF-319,RF-322,RF-325 | Prepare consistent 0.0.2 versions and platform documentation; strengthen clean-Mac and packaged APFS CLI gates without weakening historical checks. |
 
 ## Release evidence
 
