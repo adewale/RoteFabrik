@@ -487,3 +487,7 @@ RF-309 in review at 1b46f6f75cba3f309b17d685782386f69c29d899. Two exports matche
 RF-309 passed independent review of content, offline use, registry IDs and link targets. Integrated at 7ad8a6a. The README check now has the previously missing HTML target.
 
 RF-310 in review at 18221fe3a055b133a5cfe7a92b71cfa8605418b5 on 7ad8a6a. The original 30-second Bloodshot MP4 matches the supplied file byte for byte. GitHub's Markdown renderer kept the linked animation and reduced-motion source, the inventory and the full Speaker Deck link. The animation has 360 frames covering 30,000 ms. All 946 local links passed with RF-309 present.
+
+RF-309 and RF-310 done on f242458 after independent review of the film, motion preference, inventory and links. The committed 1080p MP4 decoded in full. GitHub strips the video element from Markdown, so the README embeds the whole sequence as an animated WebP with a link to the original MP4 for sound. The HTML is a standalone download. Search, clear, no results and local links passed at 390 and 1,380 pixels wide. Regeneration left the file unchanged.
+
+The integrated tree passed the frozen check, six import tests with the Mara v15 database unchanged, tools/check (190 VM, 250 native and 22 properties with 1,000 seeds each), the release rebuild and the README examples against the licensed archive. All 946 local links, seven groups, 45 geists and five benchmark rows passed. No GitHub Actions or hosting changes.
