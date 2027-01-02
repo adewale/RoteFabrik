@@ -56,9 +56,13 @@ Treat these as indicative. This was a desktop Mac with other programs running. T
 
 The outputs matched in order except for `cluster_mirror`. GeistFabrik [clusters differently on a Mac](../../../docs/portability.md#geistfabrik-on-a-mac-is-not-the-recorded-reference). RoteFabrik still matched the recorded x86 output for that generator.
 
+## Completed missing-size measurements
+
+The [RF-320 study](missing-2027-01-02/README.md) now records 4,096 and 10,000 notes for the public 0.0.1 executable and the exact same candidate binary in CPU and Metal modes. All three series are complete diagnostic comparisons: live GF differs in `cluster_mirror` and stored label groups, so no GF speedups are claimed. Direct candidate CPU/Metal rows, vector bytes and persisted labels match exactly. Metal was slower in elapsed time in these sequential desktop runs. The original table and receipts above remain unchanged.
+
 ## Measure the two missing sizes on a Mac
 
-The 4,096- and 10,000-note replays above checked output only. **Neither size has a Mac timing yet.** Run the following from a clean RoteFabrik checkout on a quiet Apple silicon Mac. Use native Node 24, Git LFS, uv, GNU coreutils and GNU time (`brew install coreutils gnu-time`). Allow several GB of scratch space. Download and [verify the 0.0.1 archive](../../../docs/distribution-macos.md) first, using the published checksum above rather than the historical archive receipt. The runner requires the original executable digest in either archive.
+The earlier 4,096- and 10,000-note replays above checked output only; the linked RF-320 study adds separate native timings. To reproduce the protocol, run the following from a clean RoteFabrik checkout on a quiet Apple silicon Mac. Use native Node 24, Git LFS, uv, GNU coreutils and GNU time (`brew install coreutils gnu-time`). Allow several GB of scratch space. Download and [verify the 0.0.1 archive](../../../docs/distribution-macos.md) first, using the published checksum above rather than the historical archive receipt. The runner requires the original executable digest in either archive.
 
 Set up an isolated reference installation. Keep the reference commit and its frozen lockfile fixed, including PyTorch and scikit-learn. The runner checks `uv sync --check --frozen --offline` before collection and after each pair, and uses the two [pinned MiniLM files](../../../docs/weights.md) in that checkout for both programs.
 

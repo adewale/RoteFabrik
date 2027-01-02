@@ -1,0 +1,9 @@
+Ordered transcript corruption rejected; restored control passed.
+semantic bytes corruption rejected; restored control passed.
+session bytes corruption rejected; restored control passed.
+label text corruption rejected; restored control passed.
+label policy corruption rejected; restored control passed.
+label epoch corruption rejected; restored control passed.
+cache prefix corruption rejected; restored control passed.
+missing semantic row corruption rejected; restored control passed.
+empty labels corruption rejected; restored control passed.
