@@ -1,0 +1,59 @@
+namespace rotefabrik.notes
+
+@tag("native")
+test "case-insensitive directory lookups preserve the listed note names and exclude their sources" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/v")?
+        for dir in ["Geist Journal", "templates", "work", "work/PRIVATE"] {
+            std.sys.Fs.create_dir("/v/$dir")?
+        }
+        for file in ["Real.md", "Geist Journal/Session.md", "templates/Example.md", "work/PRIVATE/Secret.md"] {
+            std.sys.write_text("/v/$file", "A sentence about orchards.")?
+        }
+        // The filesystem accepts both spellings for stat but lists just one.
+        let aliases = aliases_for("/v", ["geist journal/", "Templates/", "Work/Private/"]) { path =>
+            let actual = path.replace("geist journal","Geist Journal").replace("Templates","templates")
+                .replace("Work","work").replace("Private","PRIVATE")
+            .Some(std.sys.Fs.lstat(actual)?)
+        }?
+        assert aliases.contains("Geist Journal/") && aliases.contains("templates/")
+        assert aliases.contains("work/PRIVATE/")
+        let ns = read("/v")?
+        assert ns.len() == 4
+        let g = rotefabrik.resolved.build(ns,aliases)
+        assert g.eligible.len() == 1 && ns[g.eligible[0]].path == "Real.md"
+        let items: Vec<rotefabrik.sdk.Suggestion> = [
+            rotefabrik.sdk.Suggestion { geist_id:"x", text:"An old session", notes:["Session"] },
+            rotefabrik.sdk.Suggestion { geist_id:"x", text:"A template", notes:["Example"] },
+            rotefabrik.sdk.Suggestion { geist_id:"x", text:"A real [[draft]]", notes:["Real"] }
+        ]
+        let kept = rotefabrik.resolved.boundary(ns,aliases,items,false)
+        assert kept.len() == 1 && kept[0].notes[0] == "Real"
+        assert rotefabrik.resolved.boundary(ns,aliases,items).is_empty()
+        let policy = rotefabrik.lexical.Policy { excluded: aliases.clone() }
+        let report = rotefabrik.lexical.observe("/v","2026-01-01",policy)?
+        assert report.current.len() == 1 && report.current[0].path == "Real.md"
+    }
+}
+
+@tag("native")
+test "distinct directory identities and prefixes keep their original case" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/v")?
+        std.sys.Fs.create_dir("/v/Geist Journal")?
+        std.sys.Fs.create_dir("/v/geist journal")?
+        std.sys.Fs.create_dir("/v/templates")?
+        std.sys.write_text("/v/Geist Journal/User.md", "A user's project")?
+        std.sys.write_text("/v/geist journal/Session.md", "A saved session")?
+        std.sys.write_text("/v/templates/Idea.md", "Another project")?
+        let aliases = folder_aliases("/v", ["geist journal/", "Templates/", "Missing/", "../private/"])?
+        assert aliases.is_empty()
+        let ns = read("/v")?
+        let g = rotefabrik.resolved.build(ns,aliases)
+        assert g.eligible.len() == 2
+        assert ns[g.eligible[0]].path == "Geist Journal/User.md"
+        assert ns[g.eligible[1]].path == "templates/Idea.md"
+        std.sys.Fs.symlink("/v/templates","/v/Templates")?
+        assert folder_aliases("/v",["Templates/"])?.is_empty()
+    }
+}
