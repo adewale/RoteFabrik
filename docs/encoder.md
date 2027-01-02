@@ -171,8 +171,9 @@ The test checks CPU flags and looks for wide fused multiply-add instructions wit
 
 The published 0.0.1 binaries predate this option. New macOS source builds can ask
 Metal to compute the six dense projections per MiniLM layer for uncached notes.
-CPU inference remains the default. The Metal path still needs native validation
-on Apple silicon. Its performance and compatibility there are unverified.
+CPU inference remains the default. RF-319 validated the native Metal path on
+an Apple M2 Ultra for the small checks below. Larger-vault and full-pipeline
+compatibility and native performance are not established by these checks.
 
 Start with a disposable copy of a vault and [set up the model](weights.md).
 Use an Apple silicon Mac running macOS 15 or later. Run the comparison before
@@ -184,13 +185,28 @@ tools/check-metal build/rf
 RF_METAL=1 RF_METAL_AUDIT=1 build/rf invoke "$vault"
 ```
 
-[The comparison](../tools/check-metal) uses separate fresh vaults, checks
-ordered suggestions and compares every stored embedding bit for bit. It also
-checks a warm repeat and switches back to the CPU. On Linux it checks only
-that a GPU request is rejected. A request that needs Metal and cannot use it
-fails. Unset `RF_METAL` to use the CPU again. The two modes use different
-cache signatures. Switching recomputes note embeddings and replaces the
-previous cache entries. Saved sessions remain in the vault.
+[The comparison](../tools/check-metal) uses separate fresh vaults containing
+the 21-note Mara fixture plus nine long synthetic notes that cross the
+2,048-token GPU chunk boundary. It compares all 11,520 semantic components,
+combined session vectors and ordered **raw** suggestions exactly. It also
+compares an empty note's two-delimiter tail against the CPU. This is not a
+full filtered-session or larger-vault parity claim.
+
+The check exercises cold inference, model-free warm hits, CPU/GPU/CPU/GPU
+cache switching and two days of saved vectors. CPU keys are checked against
+independently hashed source bytes; GPU keys must add exactly `metal-v1/`.
+Switching without model files must fail with exit 1 and `blood failure:
+std.sys.IoError`, emit no suggestions or GPU completion, and preserve the
+semantic cache and saved session bytes. Four negative controls require the
+verifier to reject a changed component, reordered rows, a CPU cache key on a
+GPU row and a changed saved vector. On Linux the script checks only that a
+GPU request is rejected.
+
+A request that needs Metal and cannot use it fails rather than silently
+falling back. Unset `RF_METAL` (or set it to `0`) to use the CPU again. The
+two modes use different cache signatures. Switching recomputes note
+embeddings and replaces the previous cache entries. Saved sessions remain
+in the vault.
 
 `RF_METAL_AUDIT=1` prints `RF_METAL completed rows=N` to stderr after
 a successful batch of N notes. A warm cache hit prints no such line.
@@ -206,3 +222,53 @@ before vectors can be published. This check alone cannot establish agreement
 on other inputs. Attention and pooling retain each note’s own boundaries.
 Tokenization, attention, normalization, GELU, pooling, labels and prompt
 filtering use the CPU.
+
+### RF-319 native evidence
+
+The baseline release already passed the original native comparison; no
+production arithmetic, cache format or lifecycle change was needed. The
+strengthened checks passed on a Mac Studio with Apple M2 Ultra (24 CPU and
+60 GPU cores, 128 GiB), macOS 27.0.1 build 26A434, Blood 0.0.30
+`#76630ce8` (store vintage `#0a10e4f8`) and Apple Clang 21.0.0
+`clang-2100.5.3.3`. Both model files matched the [pinned hashes](weights.md).
+Full build outputs and scratch databases were kept out of Git.
+
+```sh
+BLOOD_OFFLINE=1 BLOOD_OBJ_CACHE=0 tools/build
+RF_MODEL=/path/to/all-MiniLM-L6-v2 tools/check-metal build/rf
+BLOOD_OFFLINE=1 BLOOD_NO_VERDICT_CACHE=1 blood test --frozen --engine native src/encoder/encoder_metal_tests.blood
+```
+
+All three commands passed. The comparison recorded completions of 30 rows
+on each GPU cold/switch run and one row for the empty note; warm runs emitted
+none. These completions follow successful runtime shader compilation,
+pipeline creation and `MTLCommandBufferStatusCompleted` checks, not just a
+backend request. The standalone `xcrun metal` utility was absent on this
+host and is not used by the runtime path.
+
+The five adjacent tests include a real GPU projection check against an
+independent scalar FMA oracle on 16,412 outputs. Shapes cover one through
+five rows, the 2,048-row limit, 384/1,536 inputs, 4/48/384/1,536 outputs
+and four 384-term partial sums. A deliberately invalid shader must return
+an explicit compile error; malformed dispatch sizes must fail; a subsequent
+valid dispatch must still work. Temporarily initializing shader partial
+sums to one instead of zero made the oracle fail on component bits
+`3225780355 != 3229794375`; restoring zero restored all five passes. This
+is a test-sensitivity control, not an observed baseline product defect.
+Device loss and asynchronous GPU command failure were not fault-injected.
+
+SHA-256 of the checked release and compilers:
+
+| Artifact | SHA-256 |
+|---|---|
+| `build/rf` | `c77ac05ee8cbd115a8ce718e24742dae88ae2d09f602232b016943e00f99ef04` |
+| Blood executable | `f2e9986967b3ada0822e812c0e2bb3642258170ad10f06b35ed996df7ad625c8` |
+| Apple Clang executable | `47329d4bda4a5d8b231eafd906eb54d319e430157cd435bd89b7809cdbba70af` |
+
+The backend/cache lifecycle remains unchanged: a same-backend hit bypasses
+inference, a different-backend key requires fresh computation, and failed
+computation cannot reach vector publication. The tests compare semantic and
+saved-session state before and after both failed switches and successful
+switches. They do not model concurrent source edits or process crashes;
+those remain separate [audit](audits.md) scopes. No native benchmark or full
+`tools/check` run is included in this evidence.

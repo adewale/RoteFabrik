@@ -16,7 +16,37 @@ done
 cp -pR "$tmp/cpu" "$tmp/gpu"
 find "$tmp/cpu" "$tmp/gpu" -type f -exec touch -t 202401311200 {} +
 run() {
-    RF_METAL=$1 "$rf" invoke "$tmp/$2" --date 2024-01-31 --no-filter --json >"$tmp/$3.json" 2>"$tmp/$3.log"
+    RF_METAL=$1 "$rf" invoke "$tmp/$2" --date "${4:-2024-01-31}" --no-filter --json >"$tmp/$3.json" 2>"$tmp/$3.log"
+}
+no_completion() {
+    if grep -q 'RF_METAL completed' "$tmp/$1.log"; then
+        echo "Unexpected GPU completion in $1" >&2
+        exit 1
+    fi
+}
+snapshot() {
+    node --no-warnings - "$tmp/$1" >"$tmp/$2.state.json" <<'JS'
+const {DatabaseSync}=require('node:sqlite')
+const db=new DatabaseSync(process.argv[2]+'/_rotefabrik/rote.db',{readOnly:true})
+try {
+    const cache=db.prepare('SELECT path,hex(semantic) AS semantic,signature FROM vector_cache ORDER BY path').all()
+    const sessions=db.prepare('SELECT day,path,hex(combined) AS combined FROM session_vectors ORDER BY day,path').all()
+    console.log(JSON.stringify({cache,sessions}))
+} finally {db.close()}
+JS
+}
+missing_model() {
+    if RF_MODEL="$tmp/absent" run "$1" gpu "$2"; then
+        echo 'A backend switch silently accepted the other backend cache without a model.' >&2
+        exit 1
+    else
+        status=$?
+        test "$status" -eq 1
+    fi
+    grep -Fx 'blood failure: std.sys.IoError' "$tmp/$2.log"
+    test ! -s "$tmp/$2.json"
+    no_completion "$2"
+    snapshot gpu "$2"
 }
 if [[ $(uname -s) != Darwin ]]; then
     if run 1 gpu rejected; then echo "RF_METAL silently ran on another platform." >&2; exit 1; fi
@@ -24,37 +54,109 @@ if [[ $(uname -s) != Darwin ]]; then
     exit 0
 fi
 run 0 cpu cpu
+no_completion cpu
+snapshot cpu cpu
 run 1 gpu cold || { cat "$tmp/cold.log" >&2; exit 1; }
 grep -Ex 'RF_METAL completed rows=[1-9][0-9]*' "$tmp/cold.log"
-run 1 gpu repeat
-if grep -q 'RF_METAL completed' "$tmp/repeat.log"; then exit 1; fi
+snapshot gpu cold
+# A genuine cache hit needs neither the model nor a GPU completion.
+RF_MODEL="$tmp/absent" run 1 gpu repeat
+no_completion repeat
+snapshot gpu repeat
 cmp "$tmp/cpu.json" "$tmp/cold.json"
 cmp "$tmp/cold.json" "$tmp/repeat.json"
-node --no-warnings - "$tmp" <<'JS'
-const {DatabaseSync}=require('node:sqlite')
-const assert=require('node:assert/strict')
-function read(dir){
-    const db=new DatabaseSync(process.argv[2]+'/'+dir+'/_rotefabrik/rote.db',{readOnly:true})
-    try {return db.prepare('SELECT path,semantic,signature FROM vector_cache ORDER BY path').all()}
-    finally {db.close()}
-}
-const cpu=read('cpu'), gpu=read('gpu')
-assert(cpu.length>9)
-assert.equal(cpu.length,gpu.length)
-const audit=require('node:fs').readFileSync(process.argv[2]+'/cold.log','utf8')
-assert.deepEqual(audit.match(/^RF_METAL completed rows=.*$/gm), ['RF_METAL completed rows='+gpu.length])
-for(let i=0;i<cpu.length;i++){
-    assert.equal(cpu[i].path,gpu[i].path)
-    assert.notEqual(cpu[i].signature,gpu[i].signature)
-    assert.equal(cpu[i].semantic.length,384*4)
-    assert.deepEqual(cpu[i].semantic,gpu[i].semantic,cpu[i].path)
-}
-console.log('Metal matched '+cpu.length+' CPU embeddings bit for bit and reproduced the ordered suggestions.')
-JS
+# Keep a second day's vectors across both switches, not just the live cache.
+run 0 cpu cpu-history 2024-01-30
+run 1 gpu gpu-history 2024-01-30
+no_completion cpu-history
+no_completion gpu-history
+cmp "$tmp/cpu-history.json" "$tmp/gpu-history.json"
+snapshot cpu cpu-history
+snapshot gpu gpu-history
+missing_model 0 cpu-missing
 run 0 gpu switched
+no_completion switched
+snapshot gpu switched
 cmp "$tmp/cpu.json" "$tmp/switched.json"
+RF_MODEL="$tmp/absent" run 0 gpu cpu-repeat
+no_completion cpu-repeat
+snapshot gpu cpu-repeat
+missing_model 1 gpu-missing
+run 1 gpu reenabled || { cat "$tmp/reenabled.log" >&2; exit 1; }
+grep -Ex 'RF_METAL completed rows=[1-9][0-9]*' "$tmp/reenabled.log"
+snapshot gpu reenabled
+cmp "$tmp/cold.json" "$tmp/reenabled.json"
 # A single empty note encodes only two delimiters, half of a four-row tile.
-mkdir "$tmp/tail"
-touch -t 202401311200 "$tmp/tail/Empty.md"
+mkdir "$tmp/tail" "$tmp/tail-cpu"
+touch -t 202401311200 "$tmp/tail/Empty.md" "$tmp/tail-cpu/Empty.md"
+run 0 tail-cpu tail-cpu
 run 1 tail tail || { cat "$tmp/tail.log" >&2; exit 1; }
 grep -Fx 'RF_METAL completed rows=1' "$tmp/tail.log"
+no_completion tail-cpu
+snapshot tail-cpu tail-cpu
+snapshot tail tail
+cmp "$tmp/tail-cpu.json" "$tmp/tail.json"
+node --no-warnings - "$tmp" <<'JS'
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const {createHash}=require('node:crypto')
+const root=process.argv[2]
+const state=name=>JSON.parse(fs.readFileSync(root+'/'+name+'.state.json','utf8'))
+function parity(cpu,gpu){
+    assert.equal(cpu.cache.length,gpu.cache.length)
+    for(let i=0;i<cpu.cache.length;i++){
+        assert.equal(cpu.cache[i].path,gpu.cache[i].path)
+        assert.equal(gpu.cache[i].signature,'metal-v1/'+cpu.cache[i].signature)
+        assert.equal(cpu.cache[i].semantic.length,384*8)
+        assert.equal(cpu.cache[i].semantic,gpu.cache[i].semantic,cpu.cache[i].path)
+    }
+    assert.deepEqual(cpu.sessions,gpu.sessions)
+    for(const row of cpu.sessions) assert.equal(row.combined.length,387*8)
+}
+function completion(name,rows){
+    const audit=fs.readFileSync(root+'/'+name+'.log','utf8')
+    assert.deepEqual(audit.match(/^RF_METAL completed rows=.*$/gm),['RF_METAL completed rows='+rows])
+}
+const cpu=state('cpu'), gpu=state('cold')
+assert.equal(cpu.cache.length,30)
+const raw=JSON.parse(fs.readFileSync(root+'/cpu.json','utf8'))
+assert(Array.isArray(raw) && raw.length>0)
+// Pin the expected cache keys independently of the encoder implementation.
+for(const row of cpu.cache){
+    const text=fs.readFileSync(root+'/cpu/'+row.path)
+    const digest=createHash('sha256').update(text).digest('hex')
+    assert.equal(row.signature,'minilm-v3/1377e9af0ca0b016a9f2aa584d6fc71ab3ea6804fae21ef9fb1416e2944057ac/'+digest)
+}
+parity(cpu,gpu)
+completion('cold',30)
+assert.deepEqual(state('repeat'),gpu)
+const history=state('gpu-history'), cpuHistory=state('cpu-history')
+parity(cpuHistory,history)
+assert.equal(history.sessions.length,60)
+assert.deepEqual(history.cache,gpu.cache)
+assert.deepEqual(state('cpu-missing'),history)
+assert.deepEqual(state('switched'),cpuHistory)
+assert.deepEqual(state('cpu-repeat'),cpuHistory)
+assert.deepEqual(state('gpu-missing'),cpuHistory)
+assert.deepEqual(state('reenabled'),history)
+completion('reenabled',30)
+const tailCpu=state('tail-cpu'), tail=state('tail')
+assert.equal(tailCpu.cache.length,1)
+assert.equal(tailCpu.sessions.length,1)
+parity(tailCpu,tail)
+completion('tail',1)
+// Negative controls must fail even when counts and every other field match.
+const corrupt=hex=>(hex[0]==='0'?'1':'0')+hex.slice(1)
+for(const mutate of [
+    rows=>{rows.cache[0].semantic=corrupt(rows.cache[0].semantic)},
+    rows=>{[rows.cache[0],rows.cache[1]]=[rows.cache[1],rows.cache[0]]},
+    rows=>{rows.cache[0].signature=cpu.cache[0].signature},
+    rows=>{rows.sessions[0].combined=corrupt(rows.sessions[0].combined)}
+]){
+    const broken=structuredClone(gpu)
+    mutate(broken)
+    assert.throws(()=>parity(cpu,broken),assert.AssertionError)
+}
+console.log('Metal matched 30 CPU embeddings (11,520 components) and the empty-note tail bit for bit, with exact ordered raw suggestions.')
+console.log('Warm model-free hits, CPU/GPU/CPU/GPU cache isolation, failed-switch vector preservation and 60 saved session vectors passed; four negative controls rejected.')
+JS
