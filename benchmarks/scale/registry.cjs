@@ -165,7 +165,7 @@ function checkRegistry(dir) {
   return verify(name=>read(join(dir,name)))
 }
 
-module.exports = {ids,stageNames,validateRegistry,checkRegistry}
+module.exports = {ids,stageNames,validateRegistry,checkRegistry,explanation}
 
 // Tiny in-memory transcripts exercise the capture parser without either CLI.
 function selfTest() {
