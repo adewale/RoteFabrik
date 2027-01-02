@@ -463,3 +463,5 @@ The README demo builds a fresh index from 21 tracked files. Full qualification a
 RF-307 claimed by mara from 9226a80 on `rf/307-mara`. Own `tests/fixtures/import/README.md`, `docs/import.md`, `docs/testing.md`, `docs/release-0.0.1.md` and optional `tools/stage-mara-history`. Next check-in after a fresh, detached capture from the synthetic sample.
 
 RF-308 claimed by inventory from 9226a80 on `rf/308-features`. Own `docs/features.md`, `docs/README.md` and `README.md`. Next check-in after reconciling the list with the registry and CLI.
+
+RF-308 entered review at 8b9c348. The feature guide covers 45 unique registry IDs in seven groups. Local links and README metadata passed on the worker branch.
