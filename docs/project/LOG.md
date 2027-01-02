@@ -533,3 +533,27 @@ Owner decisions on 2 January 2027. 0.0.1 is for macOS only and is not signed by 
 RF-270 is done. [0.0.1](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1) was published on 2 January 2027 for macOS on Apple silicon, from 377d849 tagged `v0.0.1`. The archive has SHA-256 `a4ccababda922672d33d379b38c0f6bc9325e679d134dba5c6d662193cc01c60`. Before publication it passed tools/check-candidate with 1,180 corpus comparisons, tools/qualify, the live pairs and the five scale replays, and an independent review found it fit to publish. The public download then passed tools/check-clean-mac on macOS 27.0.1 and 15.0, and the published install steps worked on 15.0 with the browser mark set by hand.
 
 The tagged changelog omits that running geists without the model needs `--no-filter`. The release notes and main have the correction. RF-315 waits for GeistFabrik issue 102 and RF-318 for an x86-64 machine with AVX-512.
+
+RF-318 claimed by coordinator from c7f717f on `rf/318-linux`. Build a Linux archive at the published tag 377d849 and check it on this AVX-512 host. Own release evidence, distribution guidance and the release page. Next checkpoint after the candidate checks.
+
+RF-315 claimed by folders from c7f717f on `rf/315-folders`. Own note discovery and exclusions, related tests and folder guidance. Coordinate with GeistFabrik issue 102. Next checkpoint after reproducing the casing problem.
+
+RF-319 claimed by metal from c7f717f on `rf/319-metal`. Own encoder, opt-in Apple GPU support, its build hooks, tests and encoder documentation. Next checkpoint after the interface and fallback tests.
+
+RF-320 claimed by macbench from c7f717f on `rf/320-macbench`. Own the native timing runner, validation and macOS measurement documentation under benchmarks. Next checkpoint after testing both new sizes in the runner.
+
+RF-320 runner in review at 3b167a286ceb27417fecb40cb2d3079f320a8fb7. The tests detected a previously accepted duplicate repetition. Replaying 144 earlier Mac samples preserved the published medians. Native timings require an Apple silicon host. RF-318 built the Linux package at 377d849 and passed the read-only extraction, plugin and journal checks. The longer corpus and command checks are in progress.
+
+RF-320 returned to macbench. Review of 3b167a2 found three corrupted GeistFabrik records that still allowed speedups. Reject inconsistent filter stages, inflated generated counts and an error on stderr. Review the next candidate independently.
+
+RF-319 in review at 32ff64a6cc401eeca85c7ea3c77169b4119af964. The Linux test caught the previously ignored switch. Three layout and batching tests passed. The Darwin ARM build emitted LLVM IR. No on-device measurements or GPU execution have been reported.
+
+RF-320 back in review at c2a78a7c753de6e5528b2908ebbcc64e5a886eb8. Reproduced seven previously accepted corruptions on an adapted local pair. All were rejected after the fix, while the unchanged control still passed.
+
+RF-315 in review at 382ae7a925d054f8f302b59d2f93adb9e2b2ef7a alongside GeistFabrik 9e042ad0ed07e45ef896f5fff45c7285479cd1ce. Directory identity simulations reproduced the issue before both fixes. Separate case-sensitive directories stayed distinct on Linux.
+
+RF-319 and RF-320 passed independent review at 32ff64a and c2a78a7 and were integrated at 29847a7. The Mac checker rejected Linux and the corrupted results. Metal host code assembled for ARM64 Darwin. Native validation remains outstanding.
+
+RF-319 and RF-320 remain blocked on native Apple silicon. The experimental implementation is opt-in. CPU execution is the default, and asking for Metal on Linux fails explicitly. A Darwin ARM object verifies the host code can assemble. It cannot establish shader compilation or numerical agreement. Run [the encoder check](../../tools/check-metal) on macOS before benchmarking the same executable in CPU and GPU modes. Use the [Mac procedure](../../benchmarks/qualification/macos-arm64/README.md#measure-the-two-missing-sizes-on-a-mac) for the published archive as well. Keep the checks separate from the existing three-size table. Report no speedup for a size with different outputs.
+
+RF-319 and RF-320 integration at 6325126 passed `tools/check` on Linux with 193 VM tests, 253 native tests, 22 properties over seeds 0 through 999 and all three EveryState controls. Frozen lint reported no warnings. The non-Mac rejection check, registry mutations, recorded Mac samples and Markdown checks passed. The added setup step resolves the scratch directory before calling the CLI.

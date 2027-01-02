@@ -1,6 +1,6 @@
-# CPU MiniLM inference
+# MiniLM inference
 
-RF-080 encodes a batch of strings into 384-component semantic vectors. It runs entirely in Blood. The model directory must contain the materialized [weights](weights.md) and [tokenizer](tokenizer.md). No model files are checked in or downloaded.
+RF-080 encodes a batch of strings into 384-component semantic vectors. The default encoder runs entirely in Blood. The model directory must contain the materialized [weights](weights.md) and [tokenizer](tokenizer.md). No model files are checked in or downloaded.
 
 ```sh
 tools/check-encoder /path/to/all-MiniLM-L6-v2
@@ -166,3 +166,43 @@ benchmarks/qualification/check-encoder-builds build/rf build/rf-avx512 /path/to/
 ```
 
 The test checks CPU flags and looks for wide fused multiply-add instructions with GNU objdump. It compares 1,920 stored components across a portable run, an accelerated build with the switch off and the same build with the switch on. With an earlier v1 or v2 binary it also generates an earlier day's history. The next day's run must reproduce fresh embeddings, replace the five cache keys and preserve the old combined vectors byte for byte.
+
+## Experimental Apple GPU projections
+
+The published 0.0.1 binaries predate this option. New macOS source builds can ask
+Metal to compute the six dense projections per MiniLM layer for uncached notes.
+CPU inference remains the default. The Metal path still needs native validation
+on Apple silicon. Its performance and compatibility there are unverified.
+
+Start with a disposable copy of a vault and [set up the model](weights.md).
+Use an Apple silicon Mac running macOS 15 or later. Run the comparison before
+testing a vault.
+
+```sh
+tools/build
+tools/check-metal build/rf
+RF_METAL=1 RF_METAL_AUDIT=1 build/rf invoke "$vault"
+```
+
+[The comparison](../tools/check-metal) uses separate fresh vaults, checks
+ordered suggestions and compares every stored embedding bit for bit. It also
+checks a warm repeat and switches back to the CPU. On Linux it checks only
+that a GPU request is rejected. A request that needs Metal and cannot use it
+fails. Unset `RF_METAL` to use the CPU again. The two modes use different
+cache signatures. Switching recomputes note embeddings and replaces the
+previous cache entries. Saved sessions remain in the vault.
+
+`RF_METAL_AUDIT=1` prints `RF_METAL completed rows=N` to stderr after
+a successful batch of N notes. A warm cache hit prints no such line.
+Check the cold run for this evidence before comparing timings. A model-free
+command will never exercise this path.
+
+[Blood groups real tokens](../src/encoder/encoder_metal.blood) into batches
+of up to 2,048. A [Metal compute kernel](../src/encoder/metal.blood) uses
+explicit fused operations and the CPU projection’s 384-term partial sums
+with fast math disabled. There is one CPU reference embedding
+for the entire request. The first GPU embedding must match it bit for bit
+before vectors can be published. This check alone cannot establish agreement
+on other inputs. Attention and pooling retain each note’s own boundaries.
+Tokenization, attention, normalization, GELU, pooling, labels and prompt
+filtering use the CPU.

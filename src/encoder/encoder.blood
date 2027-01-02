@@ -504,9 +504,8 @@ priv fn input_rows(tok: rotefabrik.wordpiece.Tokenizer, texts: Vec<str>) -> Vec<
     rows
 }
 
-// Compute only real token states, retaining the batch width for softmax.
-priv fn sentence(w: rotefabrik.minilm.Weights, layers: Vec<Layer>, row: rotefabrik.wordpiece.Input, wide: bool) -> Vec<f32>
-    fails { std.NotFound, InvalidEmbedding } {
+priv fn initial_hidden(w: rotefabrik.minilm.Weights, row: rotefabrik.wordpiece.Input) -> Vec<f32>
+    fails { std.NotFound } {
     let n = attended(row)
     let word = w.tensor("embeddings.word_embeddings.weight")?
     let position = w.tensor("embeddings.position_embeddings.weight")?
@@ -519,6 +518,14 @@ priv fn sentence(w: rotefabrik.minilm.Weights, layers: Vec<Layer>, row: rotefabr
         }
     }
     residual(w, "embeddings", mut x.view_of_mut(), [])?
+    x
+}
+
+// Compute only real token states, retaining the batch width for softmax.
+priv fn sentence(w: rotefabrik.minilm.Weights, layers: Vec<Layer>, row: rotefabrik.wordpiece.Input, wide: bool) -> Vec<f32>
+    fails { std.NotFound, InvalidEmbedding } {
+    let n = attended(row)
+    let x = initial_hidden(w, row)?
     for i in 0..rotefabrik.minilm.LAYERS {
         x = block(w, layers[i], i, x, wide, row.ids.len())?
     }

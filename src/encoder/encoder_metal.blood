@@ -1,0 +1,115 @@
+namespace rotefabrik.encoder
+
+@derive(Copy)
+pub enum MetalMode { Off, On, Audit }
+
+pub fn metal_mode() -> MetalMode needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    if std.sys.Env.var_non_empty("RF_METAL") != .Some("1") { return .Off }
+    if !std.os.macos() {
+        std.sys.Stdio.eprintln("RF_METAL requires macOS. Unset RF_METAL to use the CPU.")
+        fail std.sys.io(.Invalid, "RF_METAL")
+    }
+    if std.sys.Env.var_non_empty("RF_METAL_AUDIT") == .Some("1") { .Audit } else { .On }
+}
+
+// Only projections can share a token matrix across notes. Attention and
+// pooling use the original sentence boundaries and padded softmax widths.
+@derive(Copy)
+priv struct Span { start: u64, end: u64, padded: u64 }
+
+priv fn spans(rows: Vec<rotefabrik.wordpiece.Input>, start: u64) -> Vec<Span> {
+    let chunk: Vec<Span> = []
+    let pos = 0u64
+    for i in start..rows.len() {
+        let end = pos + attended(rows[i])*D
+        if end > 2048*D { break }
+        chunk.push(Span { start: pos, end, padded: rows[i].ids.len() })
+        pos = end
+    }
+    chunk
+}
+
+priv fn contexts(chunk: Vec<Span>, q: [f32], k: [f32], v: [f32]) -> Vec<f32> {
+    let result = Vec.with_capacity<f32>(q.len())
+    for s in chunk {
+        let context = attention(q[s.start..s.end], k[s.start..s.end], v[s.start..s.end], s.padded)
+        for value in context { result.push(value) }
+    }
+    result
+}
+
+priv fn metal_block(gpu: Compute, w: rotefabrik.minilm.Weights, layers: Vec<MetalAffine>,
+    i: u64, chunk: Vec<Span>, x: [f32]) -> Vec<f32>
+    needs { Metal } fails { std.NotFound, std.sys.IoError } {
+    let name = "encoder.layer.$i"
+    let q = metal_dense(gpu, layers[6*i], x)?
+    let k = metal_dense(gpu, layers[6*i+1], x)?
+    let v = metal_dense(gpu, layers[6*i+2], x)?
+    let context = contexts(chunk, q, k, v)
+    let hidden = metal_dense(gpu, layers[6*i+3], context)?
+    residual(w, "${name}.attention.output", mut hidden.view_of_mut(), x)?
+    let ff = metal_dense(gpu, layers[6*i+4], hidden)?
+    for j in 0..ff.len() { ff[j] = gelu(ff[j]) }
+    let out = metal_dense(gpu, layers[6*i+5], ff)?
+    residual(w, "${name}.output", mut out.view_of_mut(), hidden)?
+    out
+}
+
+priv fn run_metal(w: rotefabrik.minilm.Weights, rows: Vec<rotefabrik.wordpiece.Input>) -> Vec<Vec<f32>>
+    needs { Metal } fails { std.NotFound, InvalidEmbedding, std.sys.IoError } {
+    // Independently compute the first real input with CPU projections.
+    // Reject a device that does not preserve its bits before caching any row.
+    let reference = sentence(w, pack_layers(w)?, rows[0], false)?
+    let scope = make_pool()?
+    defer Metal.drain(scope)
+    let gpu = compute()?
+    let layers: Vec<MetalAffine> = []
+    for i in 0..rotefabrik.minilm.LAYERS {
+        for suffix in ["attention.self.query", "attention.self.key", "attention.self.value",
+            "attention.output.dense", "intermediate.dense", "output.dense"] {
+            layers.push(upload_affine(gpu, w, "encoder.layer.${i}.$suffix")?)
+        }
+    }
+    let results = Vec.with_capacity<Vec<f32>>(rows.len())
+    while results.len() < rows.len() {
+        let chunk = spans(rows, results.len())
+        if chunk.is_empty() { fail std.sys.io(.Invalid, "RF_METAL sequence too long") }
+        let x = Vec.with_capacity<f32>(chunk[chunk.len()-1].end)
+        for j in 0..chunk.len() {
+            let initial = initial_hidden(w, rows[results.len()+j])?
+            for value in initial { x.push(value) }
+        }
+        for i in 0..rotefabrik.minilm.LAYERS { x = metal_block(gpu, w, layers, i, chunk, x)? }
+        for s in chunk {
+            let vector = pool(x.view_of()[s.start..s.end], (s.end-s.start)/D)?
+            if results.is_empty() {
+                for k in 0..D {
+                    if vector[k].to_bits() != reference[k].to_bits() {
+                        fail std.sys.io(.Invalid, "RF_METAL first embedding differs from CPU")
+                    }
+                }
+            }
+            results.push(move vector)
+        }
+    }
+    results
+}
+
+pub fn encode_metal(w: rotefabrik.minilm.Weights, tok: rotefabrik.wordpiece.Tokenizer,
+    texts: Vec<str>, mode: MetalMode) -> Vec<Vec<f32>>
+    needs { Metal, std.sys.Stdio } fails { std.NotFound, InvalidEmbedding, std.sys.IoError } {
+    if texts.is_empty() { return [] }
+    if std.os.target() is .MacOs {
+        let results = try { run_metal(w, input_rows(tok, texts))? } catch {
+            std.sys.IoError { kind: .Invalid, path } => {
+                std.sys.Stdio.eprintln(path)
+                fail std.sys.io(.Invalid, path)
+            }
+            _ => ?
+        }
+        if mode is .Audit { std.sys.Stdio.eprintln("RF_METAL completed rows=${results.len()}") }
+        results
+    } else {
+        fail std.sys.io(.Invalid, "RF_METAL requires macOS")
+    }
+}

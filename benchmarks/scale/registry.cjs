@@ -101,14 +101,18 @@ function survivors(before,after,sampled) {
   }
 }
 
+function checkProgress(text) {
+  for(const line of text.split(/[\r\n]/)) {
+    if(line) assert.match(line,/^Loading weights:\s+\d+%[|].+[|]\s+\d+\/\d+ \[.+\]$/,'Unexpected GeistFabrik diagnostic: '+line)
+  }
+}
+
 function verify(get) {
   assert.equal(get('rf-ids.txt'),roster,'Unexpected registry')
   assert.equal(get('rf-ids.err'),'')
   assert.equal(get('rf-init.err'),'')
   for(const phase of ['init','cold','repeat','raw','full','graph','audit']) {
-    for(const line of get('gf-'+phase+'.err').split(/[\r\n]/)) {
-      if(line) assert.match(line,/^Loading weights:\s+\d+%[|].+[|]\s+\d+\/\d+ \[.+\]$/,'Unexpected GeistFabrik diagnostic: '+line)
-    }
+    checkProgress(get('gf-'+phase+'.err'))
   }
   function session(engine,phase) {
     const result = parse(get(engine+'-'+phase+'.txt'),phase,engine)
@@ -165,7 +169,7 @@ function checkRegistry(dir) {
   return verify(name=>read(join(dir,name)))
 }
 
-module.exports = {ids,stageNames,validateRegistry,checkRegistry}
+module.exports = {ids,stageNames,validateRegistry,checkRegistry,explanation,checkSummary,checkProgress,survivors}
 
 // Tiny in-memory transcripts exercise the capture parser without either CLI.
 function selfTest() {

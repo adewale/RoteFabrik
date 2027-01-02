@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Compare actual, fresh inference with the same executable's CPU control.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+rf=$(realpath "${1:-build/rf}")
+: "${RF_MODEL:?Supply the pinned MiniLM directory}"
+export RF_METAL_AUDIT=1 TZ=UTC
+unset RF_AVX512 RF_OBSERVED_DAY
+tmp=$(realpath "$(mktemp -d)")
+trap 'rm -rf "$tmp"' EXIT
+tools/stage-sample mara-01 "$tmp/cpu"
+# Cross a GPU chunk boundary.
+for n in {1..9}; do
+    { printf '%s ' "$n"; printf 'idea %.0s' {1..256}; } >"$tmp/cpu/long-$n.md"
+done
+cp -pR "$tmp/cpu" "$tmp/gpu"
+find "$tmp/cpu" "$tmp/gpu" -type f -exec touch -t 202401311200 {} +
+run() {
+    RF_METAL=$1 "$rf" invoke "$tmp/$2" --date 2024-01-31 --no-filter --json >"$tmp/$3.json" 2>"$tmp/$3.log"
+}
+if [[ $(uname -s) != Darwin ]]; then
+    if run 1 gpu rejected; then echo "RF_METAL silently ran on another platform." >&2; exit 1; fi
+    grep -F 'RF_METAL requires macOS' "$tmp/rejected.log"
+    exit 0
+fi
+run 0 cpu cpu
+run 1 gpu cold || { cat "$tmp/cold.log" >&2; exit 1; }
+grep -Ex 'RF_METAL completed rows=[1-9][0-9]*' "$tmp/cold.log"
+run 1 gpu repeat
+if grep -q 'RF_METAL completed' "$tmp/repeat.log"; then exit 1; fi
+cmp "$tmp/cpu.json" "$tmp/cold.json"
+cmp "$tmp/cold.json" "$tmp/repeat.json"
+node --no-warnings - "$tmp" <<'JS'
+const {DatabaseSync}=require('node:sqlite')
+const assert=require('node:assert/strict')
+function read(dir){
+    const db=new DatabaseSync(process.argv[2]+'/'+dir+'/_rotefabrik/rote.db',{readOnly:true})
+    try {return db.prepare('SELECT path,semantic,signature FROM vector_cache ORDER BY path').all()}
+    finally {db.close()}
+}
+const cpu=read('cpu'), gpu=read('gpu')
+assert(cpu.length>9)
+assert.equal(cpu.length,gpu.length)
+const audit=require('node:fs').readFileSync(process.argv[2]+'/cold.log','utf8')
+assert.deepEqual(audit.match(/^RF_METAL completed rows=.*$/gm), ['RF_METAL completed rows='+gpu.length])
+for(let i=0;i<cpu.length;i++){
+    assert.equal(cpu[i].path,gpu[i].path)
+    assert.notEqual(cpu[i].signature,gpu[i].signature)
+    assert.equal(cpu[i].semantic.length,384*4)
+    assert.deepEqual(cpu[i].semantic,gpu[i].semantic,cpu[i].path)
+}
+console.log('Metal matched '+cpu.length+' CPU embeddings bit for bit and reproduced the ordered suggestions.')
+JS
+run 0 gpu switched
+cmp "$tmp/cpu.json" "$tmp/switched.json"
+# A single empty note encodes only two delimiters, half of a four-row tile.
+mkdir "$tmp/tail"
+touch -t 202401311200 "$tmp/tail/Empty.md"
+run 1 tail tail || { cat "$tmp/tail.log" >&2; exit 1; }
+grep -Fx 'RF_METAL completed rows=1' "$tmp/tail.log"

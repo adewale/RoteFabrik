@@ -212,7 +212,7 @@ fn generate(opts: Options, directory: str, snapshot: rotefabrik.sync.Snapshot,
     all
 }
 fn execute(input: Options) -> u8
-    needs { std.tasks.Tasks, std.os.Libc, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio, std.sys.Env }
+    needs { rotefabrik.encoder.Metal, std.tasks.Tasks, std.os.Libc, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio, std.sys.Env }
     fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid, rotefabrik.journal.Error, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector, rotefabrik.history_import.Error, rotefabrik.config.Error, rotefabrik.burst.Error, std.DivByZero, rotefabrik.lexical.Error, rotefabrik.clusters.Invalid, rotefabrik.tracery.Error } {
     let opts = input.clone()
     let cfg = rotefabrik.config.load(opts.root)?
@@ -305,7 +305,7 @@ fn execute(input: Options) -> u8
     let vectors: Vec<Vec<f32>> = []
     if !model.is_empty() {
         let wide = std.sys.Env.var_non_empty("RF_AVX512") == .Some("1")
-        let cached = rotefabrik.semantic.refresh(dir, opts.root, model, snapshot.notes, date, .Some(dates.clone()), cfg.retention, wide)?
+        let cached = rotefabrik.semantic.refresh(dir, opts.root, model, snapshot.notes, date, .Some(dates.clone()), cfg.retention, wide, rotefabrik.encoder.metal_mode()?)?
         vectors = move cached.vectors
     }
     // The reference still synchronizes a paused vault. A paused registry
@@ -385,7 +385,7 @@ fn usable_root(root: str) -> bool needs { std.sys.Fs, std.sys.Stdio }
 
 pub fn main() -> u8
     fails { std.sys.IoError, bsqlite.Error, std.Malformed, rotefabrik.notes.Limit, std.json.Bad, Invalid, rotefabrik.journal.Error, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding, rotefabrik.semantic.InvalidVector, rotefabrik.history_import.Error, rotefabrik.config.Error, rotefabrik.burst.Error, std.DivByZero, rotefabrik.lexical.Error, rotefabrik.clusters.Invalid, rotefabrik.tracery.Error } {
-    provide { std.sys.Host, std.os.Libc, std.tasks.PoolTasks } {
+    provide { std.sys.Host, std.os.Libc, std.tasks.PoolTasks, rotefabrik.encoder.Metal } {
         let args = std.os.args()
         if args.len() == 1 && args[0] == "--version" {
             std.sys.Stdio.write_out("RoteFabrik 0.0.1\n")?

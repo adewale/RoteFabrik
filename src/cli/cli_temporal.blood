@@ -6,7 +6,7 @@ namespace rotefabrik.cli
 @derive(std.Json)
 struct TemporalResult { id: str, items: Vec<rotefabrik.sdk.Suggestion> }
 
-fn temporal_snapshot(root: str, date: str, kind: str) -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.tasks.Tasks }
+fn temporal_snapshot(root: str, date: str, kind: str) -> u8 needs { rotefabrik.encoder.Metal, std.sys.Stdio, std.sys.Fs, std.sys.Env, std.tasks.Tasks }
     fails { rotefabrik.config.Error, rotefabrik.clusters.Invalid, bsqlite.Error, std.sys.IoError, std.Malformed,
             std.json.Bad, std.NotFound, rotefabrik.minilm.InvalidWeights, rotefabrik.notes.Limit,
             rotefabrik.wordpiece.InvalidTokenizer, rotefabrik.encoder.InvalidEmbedding,
@@ -39,7 +39,7 @@ fn temporal_snapshot(root: str, date: str, kind: str) -> u8 needs { std.sys.Stdi
         let dir = rotefabrik.sync.managed_dir(root)?
         let graph = rotefabrik.resolved.build(ns,[])
         let wide = std.sys.Env.var_non_empty("RF_AVX512") == .Some("1")
-        let cached = rotefabrik.semantic.refresh(dir,root,model,ns,day,.Some(dates),730,wide)?
+        let cached = rotefabrik.semantic.refresh(dir,root,model,ns,day,.Some(dates),730,wide, rotefabrik.encoder.metal_mode()?)?
         let index = rotefabrik.semantic.prepare(cached.vectors)?
         let prior = rotefabrik.temporal.load(dir,ns,graph,day)?
         for id in ["concept_drift","attention_shift","temporal_drift","recent_focus","seasonal_patterns",

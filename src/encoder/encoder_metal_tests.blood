@@ -1,0 +1,34 @@
+namespace rotefabrik.encoder
+
+test "Metal weight rows hold adjacent output columns followed by the bias" {
+    let weights: Vec<f32> = [1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0]
+    let bias: Vec<f32> = [-1.0,-2.0,-3.0,-4.0]
+    let expected: Vec<f32> = [1.0,4.0,7.0,10.0,2.0,5.0,8.0,11.0,3.0,6.0,9.0,12.0,-1.0,-2.0,-3.0,-4.0]
+    assert column_weights(weights, bias) == expected
+}
+
+test "Metal batches stop at 2048 real tokens without dropping the next note" {
+    let long = rotefabrik.wordpiece.Input { ids: Vec.filled<u64>(256,1), mask: Vec.filled<u64>(256,1) }
+    let rows = Vec.filled<rotefabrik.wordpiece.Input>(8, long)
+    rows.push(rotefabrik.wordpiece.Input { ids: [1,2,0], mask: [1,1,0] })
+    let first = spans(rows, 0)
+    let second = spans(rows, first.len())
+    assert first.len() == 8 && first[7].end == 2048*384
+    assert second.len() == 1 && second[0].start == 0
+    assert second[0].end == 2*384 && second[0].padded == 3
+}
+
+test "Metal projection batches preserve independent sentence attention" {
+    let chunk: Vec<Span> = [Span {start:0, end:D, padded:3}, Span {start:D, end:3*D, padded:4}]
+    let scores = Vec.filled<f32>(3*D, 0.0)
+    let values = Vec.filled<f32>(3*D, 1.0)
+    for i in 0..D {
+        values[i] = 7.0
+        values[2*D+i] = 5.0
+    }
+    let y = contexts(chunk, scores, scores, values)
+    assert y.len() == 3*D
+    for i in 0..D {
+        assert y[i] == 7.0 && y[D+i] == 3.0 && y[2*D+i] == 3.0
+    }
+}
