@@ -477,3 +477,7 @@ RF-307 and RF-308 completed together at 5a0d97e after independent review of c46c
 Generated two fresh Mara v15 snapshots from the tracked notebook, including a clean source export and a destination containing a space. Both used the pinned ca5ffd26 source with the existing external dependencies. The lockfile and both model hashes checked out. A new multi-GB dependency download was not exercised. The helper rejected existing and in-tree destinations, sidecars and a changed block order. Each good snapshot had one session and five ordered suggestions from three geists. All six import tests passed with a fresh snapshot. The packaged CLI imported the other one, inserted nothing on retry and left its bytes unchanged.
 
 The integrated tree passed the frozen check, tools/check (190 VM, 250 native and 22 properties with 1,000 seeds each), the release rebuild and README checks against the licensed archive. All 942 local documentation links and the five benchmark rows passed. No database, personal vault, model or generated journal is tracked.
+
+RF-309 claimed by inventory from 8e54970 on `rf/309-inventory`. Own `docs/features.html`, the optional offline exporter in `tools/`, `docs/README.md` and `tests/docs.cjs`. Next check-in after comparing the offline guide with the 45 generator descriptions.
+
+RF-310 claimed by coordinator from 8e54970 on `rf/310-film`. Own `README.md` and `docs/media/`. Next check-in after verifying the inline film and testing the rendered Markdown. Integrate with RF-309 before publication.
