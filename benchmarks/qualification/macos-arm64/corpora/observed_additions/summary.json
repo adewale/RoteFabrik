@@ -1,0 +1,37 @@
+{
+  "profile": "observed_additions",
+  "manifest": "4dfd127db8611992eed861f237f4a170a018c17dda4d94be39daa8a4c266424b",
+  "oracle": "7a8eba4c57da2d3f22aad0d29986969c06280cf3bd964b1d1bb86524bff93084",
+  "binary": "f7049f6b3ed7d98af11f6cb8b00d14aceee2e31dc8275abc6f6e212f115c4b95",
+  "days": 24,
+  "passed": 96,
+  "compared": 96,
+  "comparisons": {
+    "raw": {
+      "calls": 24,
+      "matched": 24,
+      "rows": 875,
+      "exact": 875
+    },
+    "filtered": {
+      "calls": 24,
+      "matched": 24,
+      "rows": 833,
+      "exact": 833
+    },
+    "selected": {
+      "calls": 24,
+      "matched": 24,
+      "rows": 120,
+      "exact": 120
+    },
+    "saved": {
+      "calls": 24,
+      "matched": 24,
+      "rows": 120,
+      "exact": 120
+    }
+  },
+  "failures": [],
+  "complete": true
+}

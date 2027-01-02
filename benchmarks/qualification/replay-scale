@@ -22,7 +22,7 @@ archive=$(realpath -e -- "$1")
 rf=$(realpath -e -- "$2")
 out=$(realpath -m -- "$3")
 here=$(dirname "$(realpath -e -- "$0")")
-[[ -x $rf && $out != "$archive" && $out != "$archive/"* ]]
+[[ -x $rf && $out != "$archive" && $out != "$archive/"* ]] || { echo "Supply an executable and a separate output directory." >&2; exit 1; }
 mkdir -m 700 -- "$out"
 sha256sum -- "$rf" > "$out/binary.sha256"
 
@@ -46,7 +46,7 @@ for block in 128-1-gf-all 512-1-rf-all 1024-1-gf-all 4096-3-gf-all narrative-1-r
     check_sources "$dest/rf"
     # Only the RF copy is invoked. Never open the archived SQLite databases.
     for db in "$dest/gf/_geistfabrik/vault.db" "$dest/rf/_rotefabrik/rote.db"; do
-        [[ -f $db && ! -e $db-wal && ! -e $db-shm && ! -e $db-journal ]]
+        [[ -f $db && ! -e $db-wal && ! -e $db-shm && ! -e $db-journal ]] || { echo "The database is missing or was left open." >&2; exit 1; }
     done
     cp -- "$dest/rf/_rotefabrik/rote.db" "$dest/before-init.db"
     if [[ $profile == fresh ]]; then

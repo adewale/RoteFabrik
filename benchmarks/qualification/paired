@@ -31,7 +31,7 @@ if (( large )); then
     ref=$(realpath -e "$GF_CHECKOUT")
     git -C "$ref" rev-parse HEAD >"$out/reference.commit"
     dirty=$(git -C "$ref" status --porcelain --untracked-files=all -- src)
-    [[ -z $dirty ]]
+    [[ -z $dirty ]] || { echo "Commit or discard local changes first." >&2; exit 1; }
     git -C "$ref" ls-files -z -- src >"$out/reference.files"
     test -s "$out/reference.files"
     while IFS= read -r -d '' file; do files+=("$ref/$file"); done <"$out/reference.files"

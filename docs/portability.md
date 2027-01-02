@@ -12,7 +12,7 @@ Both runs used one Apple M2 Ultra and Blood 0.0.30. macOS 27.0.1 ran directly wi
 | `tools/check-scale-replay` at 128, 1,024, 4,096, 5,001 and 10,000 notes | All ordered rows matched | All ordered rows matched |
 | `tools/check-feature-pair` and `tools/check-burst-pair` against GeistFabrik 5466be6 | Passed | Not run |
 
-No timing comparison was made on either system.
+The [macOS archive report](../benchmarks/qualification/macos-arm64/README.md) covers the packaged build, clean macOS 15.0 and 15.6.1 virtual machines and a timing comparison. Linux ARM was not timed.
 
 ### What differs on a Mac
 
@@ -26,6 +26,7 @@ No timing comparison was made on either system.
 | Target | Status |
 | --- | --- |
 | Windows | Not built or run. Blood 0.0.30 calls its Windows support experimental. |
+| macOS 26 | Not run. The archive passed on 15.0, 15.6.1 and 27.0.1. |
 | macOS on Intel | Not built or run. Blood can only cross-compile for it. |
 | Linux x86-64 with musl | Platform and small semantic checks only |
 | Linux ARM with musl | Not built or run |
@@ -37,13 +38,13 @@ The recovery checks stop processes at chosen points. They do not simulate power 
 
 GeistFabrik's own embeddings on this Mac differ from the recorded x86 values by up to 2.3 × 10⁻⁷, with its locked packages and with the recorded package versions. Its Mara `cluster_mirror` also finds clusters where the recorded run found none, even when given the recorded embeddings. [Tied distances](clusters.md#numerical-contract) are sorted differently there. Keep using the recorded x86 outputs as the reference for semantic results.
 
-`tools/check-import` needs a v15 database containing the recorded Mara session. We captured one on the Mac with GeistFabrik 5466be6 and the recorded package versions, after setting `cluster_mirror: false` in the scratch vault. It held the five recorded texts. See the [import fixture](../tests/fixtures/import/README.md).
+`tools/check-import` needs a v15 database containing the recorded Mara session. `tools/stage-mara-history` captures one on a Mac with GeistFabrik ca5ffd26. It turns off `cluster_mirror` in its scratch vault and then requires the five recorded texts. See the [import fixture](../tests/fixtures/import/README.md).
 
 ### Scripts that do not run on macOS
 
 | Script | Needs |
 | --- | --- |
-| `tools/package-rc`, `tools/check-candidate`, `tools/build --guarded`, `benchmarks/qualification/check-encoder-builds` | Linux on x86-64. There is no macOS package. |
+| `tools/build --guarded`, `benchmarks/qualification/check-encoder-builds` | Linux on x86-64, because they exercise AVX-512. `tools/check-candidate` skips that comparison on a Mac. |
 | `benchmarks/qualification/paired` and `test-paired` | `taskset` or `/proc`. `paired` also needs GNU `realpath` and `stat`. `test-paired` passed on Linux ARM. |
 | `benchmarks/qualification/replay-scale` and `collect-large` | GNU `realpath` and `mv`. `replay-scale` also needs GNU `find` and the archived directory order, because it replays releases whose output depended on that order. |
 

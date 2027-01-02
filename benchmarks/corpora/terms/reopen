@@ -28,6 +28,6 @@ for pass in first repeat; do
 done
 sha256sum --check --quiet binary.sha256
 db=vault/_rotefabrik/rote.db
-[[ -f $db && ! -e $db-wal && ! -e $db-shm && ! -e $db-journal ]]
+[[ -f $db && ! -e $db-wal && ! -e $db-shm && ! -e $db-journal ]] || { echo "The database is missing or was left open." >&2; exit 1; }
 cp "$db" rf.db
 node "$here/check.cjs" stored | tee comparison.json

@@ -19,11 +19,15 @@ A default session filters out repetition and samples up to five suggestions. Tha
 
 [Explore all 45 geists](docs/features.md) or search the [interactive feature inventory](docs/features.html). For the interactive version, choose **Download raw file** on GitHub and open the saved HTML in your browser.
 
-RoteFabrik is a [Blood](https://blood-lang.org/) port of [GeistFabrik](https://github.com/adewale/geist_fabrik). The CLI and compiled plugins run locally without Python. The default build targets Linux on x86-64-v3 CPUs.
+RoteFabrik is a [Blood](https://blood-lang.org/) port of [GeistFabrik](https://github.com/adewale/geist_fabrik). The CLI and compiled plugins run locally without Python. It runs on Linux with an x86-64-v3 CPU and on Macs with Apple silicon and macOS 15 or newer. See the [changelog](CHANGELOG.md).
+
+## Install on a Mac
+
+Download the archive for Apple silicon from the [releases page](https://github.com/adewale/RoteFabrik/releases) and follow [its guide](docs/distribution-macos.md). To run the examples below, build from source.
 
 ## Build
 
-Install [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and Clang 16 or newer. We tested with Clang 19.
+Install [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and Clang 16 or newer. We tested with Clang 19 on Linux and Apple Clang 21 on a Mac.
 
 ```sh
 git clone https://github.com/adewale/RoteFabrik.git

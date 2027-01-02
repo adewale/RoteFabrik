@@ -5,8 +5,9 @@ if [[ $# != 2 || ! -f $1 || ! -x $1 ]]; then
     echo 'usage: tools/stage-mara-history /path/to/gf NEW_DIRECTORY' >&2
     exit 2
 fi
-gf=$(realpath -e -- "$1")
-out=$(realpath -m -- "$2")
+gf=$(realpath "$1")
+parent=$(realpath "$(dirname "$2")")
+out="$parent/$(basename "$2")"
 cd "$(dirname "$0")/.."
 root=$(pwd -P)
 if [[ -e $out || -L $2 || $out == "$root"/* ]]; then
@@ -16,17 +17,31 @@ fi
 
 umask 077
 tools/check-fixtures
-work=$(mktemp -d -- "$(dirname "$out")/.mara.XXXXXXXX")
+work=$(mktemp -d "$parent/.mara.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 export TZ=UTC LC_ALL=C.UTF-8 GEISTFABRIK_OFFLINE=1 HF_HUB_OFFLINE=1 PYTHONHASHSEED=0
 tools/stage-sample mara-01 "$work/vault"
 (
     cd "$work"
     "$gf" init "$work/vault"
+    if [[ $(uname -s) == Darwin ]]; then
+        # On an ARM Mac GeistFabrik sorts tied distances differently, even with the
+        # recorded embeddings, and cluster_mirror finds an extra cluster. Turn it
+        # off so the sampled session matches. The texts are still checked below.
+        config="$work/vault/_geistfabrik/config.yaml"
+        node - "$config" <<'NODE'
+const fs = require('node:fs')
+const file = process.argv[2]
+const before = fs.readFileSync(file,'utf8')
+const after = before.replace(/^( +)cluster_mirror: true.*$/m,'$1cluster_mirror: false')
+if (after === before) throw new Error('No cluster_mirror setting to change in ' + file)
+fs.writeFileSync(file,after)
+NODE
+    fi
     "$gf" invoke "$work/vault" --date 2024-01-31 --write
 )
 db="$work/vault/_geistfabrik/vault.db"
-[[ -s $db && ! -L $db && -s "$work/vault/geist journal/2024-01-31.md" ]]
+[[ -s $db && ! -L $db && -s "$work/vault/geist journal/2024-01-31.md" ]] || { echo "GeistFabrik did not leave a database and a journal." >&2; exit 1; }
 for suffix in -wal -shm -journal; do
     if [[ -e $db$suffix || -L $db$suffix ]]; then
         echo "Refusing to detach a database with a $suffix sidecar." >&2

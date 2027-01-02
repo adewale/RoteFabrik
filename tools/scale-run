@@ -110,14 +110,14 @@ for engine in "${order[@]}"; do
         # Keep the timed database separate from the diagnostic invocation.
         db="$v/_geistfabrik/vault.db"
         if [[ $engine == rf ]]; then db="$v/_rotefabrik/rote.db"; fi
-        [[ -f $db && ! -e $db-wal && ! -e $db-shm && ! -e $db-journal ]]
+        [[ -f $db && ! -e $db-wal && ! -e $db-shm && ! -e $db-journal ]] || { echo "The timed database is missing or was left open." >&2; exit 1; }
         cp -- "$db" "$out/$engine-post-timing.db"
         manifest "$v" >"$out/$engine-audit.order"
         cmp "$out/$engine.order" "$out/$engine-audit.order"
         "${!engine}" "${args[@]}" --full --explain >"$out/$engine-audit.txt" 2>"$out/$engine-audit.err"
-        [[ -d "$v/.obsidian" && ! -L "$v/.obsidian" ]]
+        [[ -d "$v/.obsidian" && ! -L "$v/.obsidian" ]] || { echo "The vault lost its .obsidian folder." >&2; exit 1; }
         contents=$(find "$v/.obsidian" -mindepth 1 -print -quit)
-        [[ -z $contents ]]
+        [[ -z $contents ]] || { echo "The run wrote into .obsidian." >&2; exit 1; }
         diff -r -x _geistfabrik -x _rotefabrik -x 'geist journal' -x .obsidian "$src" "$v"
     else
         diff -r -x _geistfabrik -x _rotefabrik -x 'geist journal' "$src" "$v"
