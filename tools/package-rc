@@ -8,13 +8,24 @@ commit=$(git rev-parse HEAD)
 stamp=$(git log -1 --format=%ct)
 version=$(awk -F'"' '/^    version:/ { print $2 }' package.blood)
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-[[ $(uname -s -m) == 'Linux x86_64' ]]
+case "$(uname -s -m)" in
+    'Linux x86_64')
+        platform=linux-x86_64-v3 cpu=x86-64-v3 mode=--guarded guide=docs/distribution.md
+        target='Linux x86-64-v3 with guarded AVX-512 projections'
+        ;;
+    'Darwin arm64')
+        platform=macos-arm64 cpu=apple-m1 mode=--release guide=docs/distribution-macos.md
+        export MACOSX_DEPLOYMENT_TARGET=15.0
+        target='macOS 15.0 or newer on Apple silicon, ad hoc signature'
+        ;;
+    *) echo 'Packages are built on Linux x86-64 or macOS ARM.' >&2; exit 1 ;;
+esac
 compiler=$(realpath "$(command -v blood)")
 blood_dir=$(dirname "$compiler")
 export BLOOD_TOOLCHAIN=local
 expected=$(awk -F'"' '/toolchain:/ {print $2}' workspace.blood)
 [[ $(blood --version) == "blood $expected "* ]] || { echo "Use Blood $expected directly on PATH." >&2; exit 1; }
-name="RoteFabrik-$version-linux-x86_64-v3"
+name="RoteFabrik-$version-$platform"
 umask 022
 mkdir "$1"
 out=$(realpath "$1")
@@ -25,13 +36,22 @@ for file in LICENSE THIRD-PARTY-NOTICES.md UNICODE-LICENSE.txt; do
 done
 install -m644 docs/{ONEDNN-LICENSE,SCIKIT-LEARN-LICENSE} docs/notices/* tests/fixtures/GEISTFABRIK-LICENSE "$dir/notices/"
 install -m644 grammars/{LICENSE,*.yaml} "$dir/grammars/"
-install -m644 docs/distribution.md "$dir/README.md"
+install -m644 "$guide" "$dir/README.md"
 install -m644 LICENSE "$dir/"
-export BLOOD_CPU=x86-64-v3 BLOOD_OFFLINE=1
+export BLOOD_CPU=$cpu BLOOD_OFFLINE=1
 blood pkg fetch --frozen
-tools/build --guarded
+tools/build $mode
 for exe in rf link_density_analyser words_1 hubs_1; do
     install -m755 "build/$exe" "$dir/"
+    if [[ $platform == macos-arm64 ]]; then
+        # Nothing outside the system libraries, and the promised minimum version.
+        codesign --verify --strict "$dir/$exe"
+        [[ $(otool -l "$dir/$exe" | awk '$1=="minos" {print $2}') == 15.0 ]]
+        if otool -L "$dir/$exe" | tail -n +2 | grep -v '^[[:space:]]*/usr/lib/'; then
+            echo "$exe links a library that macOS does not provide." >&2
+            exit 1
+        fi
+    fi
 done
 [[ $("$dir/rf" --version) == "RoteFabrik $version" ]]
 [[ $(git rev-parse HEAD) == "$commit" && -z $(git status --porcelain) ]]
@@ -40,7 +60,7 @@ done
     echo "source $commit"
     blood --version
     "${BLOOD_CC:-clang}" --version | head -1
-    echo 'Linux x86-64-v3 with guarded AVX-512 projections'
+    echo "$target"
 } >"$dir/BUILD.txt"
 (
     cd "$dir"
@@ -48,6 +68,14 @@ done
     sha256sum --check --quiet SHA256SUMS
 )
 cd "$out"
-tar --sort=name --mtime="@$stamp" --owner=0 --group=0 --numeric-owner -cf - "$name" | gzip -n >"$name.tar.gz"
+if [[ $platform == macos-arm64 ]]; then
+    # Apple's tar has no --sort or --mtime. Fix both by hand.
+    find "$name" -exec touch -h -t "$(TZ=UTC date -r "$stamp" +%Y%m%d%H%M.%S)" {} +
+    find "$name" -print | LC_ALL=C sort |
+        tar --no-recursion --no-mac-metadata --no-xattrs --format ustar \
+            --uid 0 --gid 0 --uname '' --gname '' -cf - -T - | gzip -n >"$name.tar.gz"
+else
+    tar --sort=name --mtime="@$stamp" --owner=0 --group=0 --numeric-owner -cf - "$name" | gzip -n >"$name.tar.gz"
+fi
 sha256sum "$name.tar.gz" >"$name.tar.gz.sha256"
 sha256sum --check "$name.tar.gz.sha256"

@@ -37,13 +37,13 @@ The recovery checks stop processes at chosen points. They do not simulate power 
 
 GeistFabrik's own embeddings on this Mac differ from the recorded x86 values by up to 2.3 × 10⁻⁷, with its locked packages and with the recorded package versions. Its Mara `cluster_mirror` also finds clusters where the recorded run found none, even when given the recorded embeddings. [Tied distances](clusters.md#numerical-contract) are sorted differently there. Keep using the recorded x86 outputs as the reference for semantic results.
 
-`tools/check-import` needs a v15 database containing the recorded Mara session. We captured one on the Mac with GeistFabrik 5466be6 and the recorded package versions, after setting `cluster_mirror: false` in the scratch vault. It held the five recorded texts. See the [import fixture](../tests/fixtures/import/README.md).
+`tools/check-import` needs a v15 database containing the recorded Mara session. `tools/stage-mara-history` captures one on a Mac with GeistFabrik ca5ffd26. It turns off `cluster_mirror` in its scratch vault and then requires the five recorded texts. See the [import fixture](../tests/fixtures/import/README.md).
 
 ### Scripts that do not run on macOS
 
 | Script | Needs |
 | --- | --- |
-| `tools/package-rc`, `tools/check-candidate`, `tools/build --guarded`, `benchmarks/qualification/check-encoder-builds` | Linux on x86-64. There is no macOS package. |
+| `tools/build --guarded`, `benchmarks/qualification/check-encoder-builds` | Linux on x86-64, because they exercise AVX-512. `tools/check-candidate` skips that comparison on a Mac. |
 | `benchmarks/qualification/paired` and `test-paired` | `taskset` or `/proc`. `paired` also needs GNU `realpath` and `stat`. `test-paired` passed on Linux ARM. |
 | `benchmarks/qualification/replay-scale` and `collect-large` | GNU `realpath` and `mv`. `replay-scale` also needs GNU `find` and the archived directory order, because it replays releases whose output depended on that order. |
 

@@ -4,7 +4,7 @@ The [sample notebook](../mara-01/input/) is enough for normal use. `rf init` cre
 
 ## Generate a fresh snapshot
 
-Start in a [prepared RoteFabrik checkout](../../README.md#run-a-small-test-first) on Linux. Use Bash, GNU coreutils, jq and Node.js 24. The one-time capture uses a trusted external [GeistFabrik ca5ffd26](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae) installation with its model files.
+Start in a [prepared RoteFabrik checkout](../../README.md#run-a-small-test-first) on Linux or an ARM Mac. Use Bash, `sha256sum`, jq and Node.js 24. The one-time capture uses a trusted external [GeistFabrik ca5ffd26](https://github.com/adewale/geist_fabrik/tree/ca5ffd26b09b4ad006852ac87ab82192a3d041ae) installation with its model files.
 
 If you already have that installation, set `GF_MARA` to the absolute path of its `gf` executable and export `RF_MODEL` with the absolute path of its `models/all-MiniLM-L6-v2` directory. Skip the setup block and verify the files below.
 
@@ -43,7 +43,7 @@ export RF_IMPORT_MARA_DB="$scratch/history/mara.db"
 tools/check-import
 ```
 
-The helper checks the 21 files against their manifest, stages them with fixed timestamps and runs `gf init` followed by `gf invoke VAULT --date 2024-01-31 --write` offline in UTC. A default write saves the five selected suggestions. Leave filtering and sampling enabled. Once GeistFabrik exits, the helper refuses SQLite sidecars, checks integrity and verifies one session, three geists and [five exact texts](mara-01-texts.json) in block order. Only then does it publish the detached database to a new directory outside the checkout.
+The helper checks the 21 files against their manifest, stages them with fixed timestamps and runs `gf init` followed by `gf invoke VAULT --date 2024-01-31 --write` offline in UTC. A default write saves the five selected suggestions. Leave filtering and sampling enabled. On a Mac, the helper also turns off `cluster_mirror` in the scratch vault, because GeistFabrik [finds different clusters there](../../../docs/portability.md#geistfabrik-on-a-mac-is-not-the-recorded-reference). Once GeistFabrik exits, the helper refuses SQLite sidecars, checks integrity and verifies one session, three geists and [five exact texts](mara-01-texts.json) in block order. Only then does it publish the detached database to a new directory outside the checkout.
 
 ## Reuse and verify
 

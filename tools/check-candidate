@@ -3,15 +3,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ $# == 3 ]] || { echo "usage: tools/check-candidate EXTRACTED_DIR PINNED_GEISTFABRIK NEW_RESULTS" >&2; exit 2; }
-bin=$(realpath -e "$1")
-gf=$(realpath -e "$2")
+bin=$(realpath "$1")
+gf=$(realpath "$2")
 : "${RF_MODEL:?Point RF_MODEL at the pinned MiniLM directory}"
-RF_MODEL=$(realpath -e "$RF_MODEL")
+RF_MODEL=$(realpath "$RF_MODEL")
 export RF_MODEL
 export TZ=UTC BLOOD_OFFLINE=1
 unset RF_OBSERVED_DAY RF_AUDIT_GEISTS RF_AVX512 GF_LARGE_REPORT
 mkdir "$3"
-out=$(realpath -e "$3")
+out=$(realpath "$3")
 rf="$bin/rf"
 (cd "$bin"; sha256sum -c --quiet SHA256SUMS)
 # A self-consistent archive from another commit is still the wrong build.
@@ -27,9 +27,14 @@ tools/check-compat "$rf"
 tools/check-session "$rf"
 tools/check-adversarial "$rf"
 benchmarks/portability/check-peer "$rf"
-benchmarks/qualification/check-encoder-builds "$PWD/build/rf" "$rf"
-export RF_AVX512=1
-tools/check-compat "$rf"
+if [[ $(uname -s) == Darwin ]]; then
+    # There is one encoder path on ARM. The guarded AVX-512 build is x86-only.
+    echo 'Skipped the AVX-512 encoder comparison, which needs x86-64.'
+else
+    benchmarks/qualification/check-encoder-builds "$PWD/build/rf" "$rf"
+    export RF_AVX512=1
+    tools/check-compat "$rf"
+fi
 benchmarks/corpora/replay "$gf" "$bin" "$out/corpora"
 (cd "$bin"; cmp SHA256SUMS "$out/SHA256SUMS"; sha256sum -c --quiet SHA256SUMS)
 node benchmarks/corpora/check-candidate.cjs "$out"
