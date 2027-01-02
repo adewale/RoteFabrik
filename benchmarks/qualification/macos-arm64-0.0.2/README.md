@@ -44,6 +44,10 @@ The two existing Lima VMs ran macOS **15.0 / 24A335** and **15.6.1 / 24G90**, wi
 
 Both VMs actually exposed **AppleParavirtGPU**. Fresh explicit Metal requests completed 21 notes, with exact CPU/GPU/native suggestion parity. Guest-native, read-only SQLite queries compared all 21 semantic vectors (8,064 components) and all 21 combined session vectors (8,127 components) bit for bit **on each VM**. All 84 source/model signature checks passed, normalizing only the literal GPU cache prefix. No developer tooling was installed to perform these checks.
 
+## Public download verification
+
+The [public-download receipt](public-download.json) is separate from prepublication source/archive qualification. Independent unauthenticated downloads from [v0.0.2](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.2) matched both accepted assets exactly. The annotated tag names C; a fresh downloaded kit passed the clean macOS 15.0 gate (24 assertions, three successful 45-case `test-all` runs, 26 ordinary/ten peer comparisons and 20 independent fixture checks). All four v0.0.1 assets were freshly downloaded and preserved. Its original overall hold concerned the mislabeled receipt fields described above; reviewed RF-327 integration resolved that hold without changing source, application, fixtures, archive, tag or assets. This adds no new 15.6.1/GPU execution, timing, nil-device or browser Gatekeeper claim.
+
 ## Recheck receipts
 
 From a full clone with C in its history, using Node 24:
@@ -62,7 +66,7 @@ The verifier independently pins the archive identity, complete manifest/inventor
 - Live Mac GeistFabrik's large `cluster_mirror`/group differences remain documented and GF speedups withheld; the small live lane and recorded canonical corpus/scale lanes here passed independently.
 - The clean VMs share one physical host, not separate bare-metal Macs. Guest GPU results cover the paravirtualized devices, not every Apple GPU or driver.
 - Both guest GPUs were available. No unavailable/nil-device Mac, device-loss/post-submit failure, concurrent source-edit race or power-loss case was induced. Linux platform rejection and focused shader/dispatch failure controls are separate evidence.
-- Local kit transfer did not exercise a browser's Gatekeeper/quarantine UX or public download identity. Programs are ad hoc signed, not Developer ID signed or notarized. Publication must verify fresh public downloads separately. The unchanged clean driver discards write stderr; retained raw/default/`test-all` and peer stderr were reviewed.
+- Neither local kit transfer nor unauthenticated downloads exercised a browser's Gatekeeper/quarantine UX. Programs are ad hoc signed, not Developer ID signed or notarized. Separate public-download identity and fresh clean-15.0 execution are recorded above. The unchanged clean driver discards write stderr; retained raw/default/`test-all` and peer stderr were reviewed.
 - APFS tests do not establish managed-state directory aliases or wildcard characters in literal directory names. Only the exact archive digest above is covered; Linux retains its separately qualified **0.0.1** download, with no Linux 0.0.2 archive claim.
 
 Full raw outputs, commands, source/kit hashes, independent rebuild artifacts and fault-control reproductions were retained outside Git. These small receipts do not contain the model or raw databases.
