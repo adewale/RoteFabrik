@@ -2,7 +2,7 @@
 
 [0.0.1](https://github.com/adewale/RoteFabrik/releases/tag/v0.0.1) lists the available downloads. Both builds use the same [tagged source](https://github.com/adewale/RoteFabrik/tree/377d849a5526834d5f937c8e880539b748486fff). Download the matching checksum with the archive.
 
-- [Linux x86-64-v3](../benchmarks/qualification/linux-x86_64-v3/README.md) requires glibc 2.38 or later. The qualified tarball has SHA-256 `086892d254cc2ba8877134020c39fa3a050b64356af94490f2c7ffe56a71aab4`.
+- [Linux x86-64-v3](../benchmarks/qualification/linux-x86_64-v3/README.md) requires glibc 2.38 or later. The published tarball has SHA-256 `086892d254cc2ba8877134020c39fa3a050b64356af94490f2c7ffe56a71aab4`. RF-321 verified fresh public downloads of both the archive and checksum without changing the existing tag or Mac assets.
 - [Apple silicon](../benchmarks/qualification/macos-arm64/README.md) requires macOS 15 or later. The published tarball has SHA-256 `a4ccababda922672d33d379b38c0f6bc9325e679d134dba5c6d662193cc01c60`.
 
 ### Earlier Linux builds
