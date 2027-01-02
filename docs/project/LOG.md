@@ -547,3 +547,5 @@ RF-320 runner in review at 3b167a286ceb27417fecb40cb2d3079f320a8fb7. The tests d
 RF-320 returned to macbench. Review of 3b167a2 found three corrupted GeistFabrik records that still allowed speedups. Reject inconsistent filter stages, inflated generated counts and an error on stderr. Review the next candidate independently.
 
 RF-319 in review at 32ff64a6cc401eeca85c7ea3c77169b4119af964. The Linux test caught the previously ignored switch. Three layout and batching tests passed. The Darwin ARM build emitted LLVM IR. No on-device measurements or GPU execution have been reported.
+
+RF-320 back in review at c2a78a7c753de6e5528b2908ebbcc64e5a886eb8. Reproduced seven previously accepted corruptions on an adapted local pair. All were rejected after the fix, while the unchanged control still passed.
