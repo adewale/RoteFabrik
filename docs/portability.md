@@ -1,22 +1,35 @@
 # What runs outside the primary environment
 
-## Native macOS on ARM
+## Native ARM on macOS and Linux
 
-RF-306 built the CLI and three peers natively on an Apple M2 Ultra with macOS 27.0.1, Apple Clang 21 and Blood 0.0.30. The application source is unchanged from cd7da47. Only check scripts changed.
+Both runs used one Apple M2 Ultra and Blood 0.0.30. macOS 27.0.1 ran directly with Apple Clang 21. Linux ran in an ARM virtual machine under Docker, using Debian 13, glibc 2.41 and Clang 19.1.7. The builds are portable releases without AVX-512.
 
-| Check | Result |
-| --- | --- |
-| `tools/check` | Passed. 190 VM tests, 249 native tests and 22 properties with 1,000 seeds each. One native test skipped because it needs the undistributed Mara v15 database. |
-| [Platform checks](../benchmarks/portability/platforms.md) | Passed with a native ARM density peer. |
-| [Semantic smoke test](../benchmarks/portability/platforms.md#semantic-smoke-test) | Passed. All 1,152 components had zero absolute error. |
-| `check-encoder`, `check-search`, `check-clusters`, `check-semantic-geists`, `check-pipeline` | Passed. All 21 reference embeddings had zero absolute error. |
+| Check | macOS ARM | Linux ARM |
+| --- | --- | --- |
+| `tools/qualify` | Passed. 190 VM tests, 250 native tests and 22 properties with 1,000 seeds each. Nothing skipped. | Passed with the same counts. |
+| Recorded embeddings | Zero absolute error on all 21 | Passed |
+| [Six corpus profiles](../benchmarks/corpora/README.md) | All 1,180 comparisons matched | Not run |
+| `tools/check-scale-replay` at 128, 1,024, 4,096, 5,001 and 10,000 notes | All ordered rows matched | Not run |
+| `tools/check-feature-pair` and `tools/check-burst-pair` against GeistFabrik 5466be6 | Passed | Not run |
 
-Two differences affect users and scripts.
+The corpus profiles ran on the build before the symlink message below was added. No timing comparison was made on either system.
 
-- RoteFabrik refuses a vault reached through a symlink, including a symlinked parent. The default macOS temporary directory is below `/var`, a symlink to `/private/var`. Use `realpath "$(mktemp -d)"` for a scratch vault. The [README example](../README.md#try-it) needs the same change on macOS.
-- `blood pkg fetch --frozen` fails with an empty package cache. Run `blood pkg fetch` once first. It left `package.lock` unchanged.
+### What differs on a Mac
 
-RF-307 still has to cover `tools/qualify`, full sessions, the live GeistFabrik comparison, the six corpus profiles, larger vaults, case-insensitive and Unicode filenames, and performance. Several of those scripts still use GNU-only options such as `sed -i`, `stat -c` and `realpath -e`. There is no macOS package.
+- **Symlinked vault paths.** RoteFabrik refuses a vault reached through a symlink, including a symlinked parent, and prints the real path to use. The default macOS temporary directory is below `/var`, a symlink to `/private/var`. Use `realpath "$(mktemp -d)"` for a scratch vault. Apple's `mktemp -d` ignores `TMPDIR`.
+- **Directory order.** APFS lists files in a different order from the recorded Linux filesystem. `tools/check-scale-replay` reports this as `recordedOrder: false` and still requires every ordered row to match.
+- **Names that differ only in case or Unicode form.** A link resolves only if its characters match the file name exactly. `[[alpha]]` does not find `Alpha.md`, and a composed `é` does not find a decomposed one. GeistFabrik 5466be6 gave the same graph on the same files. A case-only rename is picked up on the next refresh.
+- **Checksums.** Apple's `sha256sum --check` accepts an empty list. An emptied `SHA256SUMS` would pass on macOS and fail on Linux.
+
+### GeistFabrik on a Mac is not the recorded reference
+
+GeistFabrik's own embeddings on this Mac differ from the recorded x86 values by up to 2.3 × 10⁻⁷, with its locked packages and with the recorded package versions. Its Mara `cluster_mirror` also finds clusters where the recorded run found none, even when given the recorded embeddings. [Tied distances](clusters.md#numerical-contract) are sorted differently there. Keep using the recorded x86 outputs as the reference for semantic results.
+
+`tools/check-import` needs a v15 database containing the recorded Mara session. We captured one on the Mac with GeistFabrik 5466be6 and the recorded package versions, after setting `cluster_mirror: false` in the scratch vault. It held the five recorded texts. See the [import fixture](../tests/fixtures/import/README.md).
+
+### Still Linux only
+
+`tools/package-rc`, `tools/check-candidate`, the AVX-512 build and the paired timing scripts in `benchmarks/qualification/` need Linux on x86-64. There is no macOS package.
 
 ## Follow-up at 5344ba5
 
@@ -24,7 +37,7 @@ The [new checks](../benchmarks/portability/abi-report.json) repeat the 45-ID reg
 
 Each build also matched six ordered neighbours on three Mara notes. All 1,152 semantic components passed the pinned tolerance. The largest absolute error was 1.155 × 10⁻⁷. A second query used the stored vectors with the model path unavailable. Both builds returned identical query transcripts and stored vector bytes. The native x86-64 glibc candidate passed the same three-note check. See [reproduction steps](../benchmarks/portability/platforms.md#semantic-smoke-test).
 
-This adds a small inference and cache check. Native ARM hardware, other operating systems, full recovery on both additional Linux targets and performance outside native x86-64 glibc remain open.
+This adds a small inference and cache check. At that point native ARM hardware, other operating systems and full recovery on both additional Linux targets were open. The section above covers macOS and glibc Linux on ARM.
 
 ## Earlier checks at 69c1035
 
