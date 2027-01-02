@@ -1,8 +1,8 @@
 # RoteFabrik for macOS
 
-This candidate requires a Mac with Apple silicon and macOS 15.0 or newer. Keep the four executables and `grammars/` together. Check the archive checksum before extracting. Run `shasum -a 256 -c SHA256SUMS` from the extracted directory.
+This candidate requires a Mac with Apple silicon and macOS 15 or newer. It was tested on 15.6.1 and 27.0.1. Keep the four executables and `grammars/` together. Check the archive checksum before extracting. Run `shasum -a 256 -c SHA256SUMS` from the extracted directory.
 
-The programs are not notarized by Apple. If you download the archive with a browser, macOS blocks them the first time. After checking the checksum, clear the download flag from the extracted directory.
+The programs are not notarized by Apple. If you download the archive with a browser, macOS stops them from running and may report only `Killed: 9`. After checking the checksum, clear the download flag from the extracted directory.
 
 ```sh
 xattr -dr com.apple.quarantine .

@@ -1,0 +1,42 @@
+#!/bin/bash
+# Try the macOS archive the way a user would, with only the tools that ship
+# with macOS. Copy a kit to the clean Mac and run this there. The kit holds the
+# archive, its .sha256 file, the mara-01, density and kepano inputs from
+# tests/fixtures, and model/ with the two MiniLM files. Run it on a second Mac
+# too. Everything in the two output directories except os should match.
+set -u
+[ $# = 2 ] && [ ! -e "$2" ] || { echo "usage: check-clean-mac KIT_DIR NEW_OUTPUT_DIR" >&2; exit 2; }
+failed=0
+kit=$(cd "$1" && pwd -P); mkdir "$2"; out=$(cd "$2" && pwd -P); export TZ=UTC
+set -- "$kit"/RoteFabrik-*-macos-arm64.tar.gz
+[ $# = 1 ] && [ -f "$1" ] || { echo "The kit needs exactly one macOS archive." >&2; exit 2; }
+n=$(basename "$1" .tar.gz)
+version=${n#RoteFabrik-}; version=${version%-macos-arm64}
+ok(){ if [ "$1" = "$2" ]; then echo "pass $3"; else echo "FAIL $3 (got $1, want $2)"; failed=1; fi; }
+sw_vers > "$out/os"; uname -m >> "$out/os"
+w=$(cd "$(mktemp -d)" && pwd -P); cd "$w"
+(cd "$kit" && shasum -a 256 -c $n.tar.gz.sha256 >/dev/null); ok $? 0 archive-checksum
+tar -xzf "$kit/$n.tar.gz"; cd $n
+shasum -a 256 -c SHA256SUMS >/dev/null; ok $? 0 file-checksums
+for e in rf link_density_analyser words_1 hubs_1; do codesign --verify --strict $e; ok $? 0 signature-$e; done
+ok "$(./rf --version)" "RoteFabrik $version" version
+chmod -R a-w .; rf=$PWD/rf; cd /
+stage(){ cp -R "$kit/$1" "$2"; find "$2" -type f -exec touch -t 202401311200 {} +; }
+v="$w/Notes copy"; stage mara-01 "$v"
+env -u RF_MODEL $rf init "$v" > "$out/init" 2>&1; ok $? 0 init
+env -u RF_MODEL $rf invoke "$v" --geist claim_harvester --no-filter --date 2024-01-31 > "$out/nomodel" 2>"$out/nomodel.err"; ok $? 0 no-model
+export RF_MODEL="$kit/model"
+for s in mara-01 density kepano; do
+  stage $s "$w/$s"
+  $rf invoke "$w/$s" --date 2024-01-31 --no-filter --json > "$out/$s-raw" 2>"$out/$s-raw.err"; ok $? 0 $s-raw
+  $rf invoke "$w/$s" --date 2024-01-31 --json > "$out/$s-default" 2>/dev/null; ok $? 0 $s-default
+  $rf test-all "$w/$s" --date 2024-01-31 > "$out/$s-all" 2>/dev/null; echo "$?" >> "$out/$s-all"
+done
+$rf invoke "$w/density" --date 2024-01-31 --geist link_density_analyser --plugin "$(dirname $rf)/link_density_analyser" --no-filter --json > "$out/plugin" 2>"$out/plugin.err"; ok $? 0 plugin
+$rf invoke "$v" --date 2024-01-31 --write > "$out/write" 2>/dev/null; ok $? 0 write
+cp "$v/geist journal/2024-01-31.md" "$out/journal"
+$rf invoke "$v" --date 2024-02-01 --write > "$out/write2" 2>/dev/null; ok $? 0 second-day
+diff -r -x _rotefabrik -x 'geist journal' "$kit/mara-01" "$v" >/dev/null; ok $? 0 notes-unchanged
+ln -s "$v" "$w/link"; $rf invoke "$w/link" > /dev/null 2>"$w/e"; ok $? 1 symlink-refused; grep -q "Use its real path: $v" "$w/e"; ok $? 0 symlink-message
+chmod -R u+w "$w"; rm -rf "$w"
+exit $failed

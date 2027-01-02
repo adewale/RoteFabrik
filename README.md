@@ -19,7 +19,7 @@ A default session filters out repetition and samples up to five suggestions. Tha
 
 [Explore all 45 geists](docs/features.md) or search the [interactive feature inventory](docs/features.html). For the interactive version, choose **Download raw file** on GitHub and open the saved HTML in your browser.
 
-RoteFabrik is a [Blood](https://blood-lang.org/) port of [GeistFabrik](https://github.com/adewale/geist_fabrik). The CLI and compiled plugins run locally without Python. The default build targets Linux on x86-64-v3 CPUs.
+RoteFabrik is a [Blood](https://blood-lang.org/) port of [GeistFabrik](https://github.com/adewale/geist_fabrik). The CLI and compiled plugins run locally without Python. It runs on Linux with an x86-64-v3 CPU and on Macs with Apple silicon.
 
 ## Build
 
