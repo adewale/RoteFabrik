@@ -272,3 +272,34 @@ saved-session state before and after both failed switches and successful
 switches. They do not model concurrent source edits or process crashes;
 those remain separate [audit](audits.md) scopes. No native benchmark or full
 `tools/check` run is included in this evidence.
+
+### RF-325 platform assertion repair
+
+Frozen lint rejected the two native tests above with `conditional_assert`:
+non-macOS runs previously reached no assertions. Their macOS GPU bodies are
+unchanged. On other platforms they now exercise the public `metal_mode()`
+contract with a per-test simulated environment and captured stderr. A Metal
+request must fail with `IoError {kind: .Invalid, path: "RF_METAL"}` and the
+explicit macOS-required diagnostic. Audit mode must not bypass rejection;
+setting `RF_METAL=0` must recover `.Off` without another diagnostic.
+
+```sh
+BLOOD_OFFLINE=1 blood lint --frozen
+BLOOD_OFFLINE=1 BLOOD_NO_VERDICT_CACHE=1 blood test --frozen --engine native src/encoder/encoder_metal_tests.blood
+BLOOD_OFFLINE=1 BLOOD_NO_VERDICT_CACHE=1 blood test --frozen --engine vm --skip-tag native src/encoder/encoder_metal_tests.blood
+```
+
+Lint changed from exit 1 with two warnings to exit 0 with no warnings
+(existing unrelated advice remains). Native tests passed 5/5 and portable
+VM tests passed 3/3 on both the RF-319 Mac host above and a native Linux
+ARM64 Debian 13 container using Blood 0.0.30 `#a0f93d20` (store vintage
+`#0a10e4f8`) and Debian Clang 19.1.7. These Linux results are execution,
+not cross-compilation. In the disposable Linux copy, changing both expected
+error paths to an incorrect string failed exactly the two platform branches
+(3 passed, 2 failed); restoring the assertions restored 5/5 passes. No
+production code was changed for this control or repair.
+
+`tools/check-metal` also passed against the unchanged RF-319 release hash
+listed above, including all 11,520 components, the empty-note tail, cache
+switching and negative controls. This repair includes no full-suite run,
+benchmark or new larger-vault compatibility claim.

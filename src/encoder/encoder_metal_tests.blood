@@ -71,6 +71,13 @@ test "Metal dispatch matches a scalar FMA oracle at row and partial boundaries" 
                 }
             }
         }
+    } else {
+        provide { std.sim.SimEnvStore, std.sim.SimSysEnv, std.sys.Stdio.Capture } {
+            std.sim.Env.set_var("RF_METAL", "1")
+            let rejected = try metal_mode()
+            assert rejected is .Err(std.sys.IoError {kind: .Invalid, path: "RF_METAL"})
+            assert std.sys.Stdio.Capture.stderr_text()? == "RF_METAL requires macOS. Unset RF_METAL to use the CPU.\n"
+        }
     }
 }
 
@@ -95,6 +102,19 @@ test "Metal rejects a shader compile failure and malformed dispatch inputs expli
             }
             // Failure must not poison the next valid command or its pool.
             assert metal_dense(gpu, layer, Vec.filled<f32>(384, 1.0))? == Vec.filled<f32>(4, 0.0)
+        }
+    } else {
+        provide { std.sim.SimEnvStore, std.sim.SimSysEnv, std.sys.Stdio.Capture } {
+            // Audit must not bypass platform rejection; disabling Metal recovers CPU mode.
+            std.sim.Env.set_var("RF_METAL", "1")
+            std.sim.Env.set_var("RF_METAL_AUDIT", "1")
+            let rejected = try metal_mode()
+            assert rejected is .Err(std.sys.IoError {kind: .Invalid, path: "RF_METAL"})
+            assert std.sys.Stdio.Capture.stderr_text()? == "RF_METAL requires macOS. Unset RF_METAL to use the CPU.\n"
+            std.sys.Stdio.Capture.clear_stderr()
+            std.sim.Env.set_var("RF_METAL", "0")
+            assert metal_mode()? is .Off
+            assert std.sys.Stdio.Capture.stderr_text()?.is_empty()
         }
     }
 }
