@@ -1,0 +1,49 @@
+namespace rotefabrik.notes
+
+// Directory lookup and enumeration need not agree on spelling, even within
+// one volume. Keep the spelling of each physical note. Only expand exclusions.
+fn aliases_for(root: str, prefixes: Vec<str>, lookup: (str) -> Option<std.sys.Stat> fails E)
+    -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError, E } {
+    let aliases: Vec<str> = []
+    for prefix in prefixes {
+        let raw = prefix.replace("\\","/")
+        let path = std.path.normalize(raw)
+        if path.is_empty() || path == "." || path == ".." || path.starts_with("../") || path.starts_with("/") { continue }
+        let parts = path.split("/")
+        let parent = root.clone()
+        let end = parts.len()-1
+        let suffix = raw.ends_with("/")
+        for i in 0..parts.len() {
+            let part = parts[i].clone()
+            if part.contains("*") || part.contains("?") || part.contains("[") { break }
+            let .Some(wanted) = lookup(std.path.join(parent,part))? else { break }
+            if !(wanted.kind is .Dir) { break }
+            let .Some(id) = wanted.file_id() else { break }
+            let found = for entry in std.sys.Fs.list(parent)? {
+                if !(entry.kind is .Dir) { continue }
+                let stored = std.path.join(parent,entry.name)
+                if std.sys.Fs.lstat(stored)?.file_id() != .Some(id) { continue }
+                // A bare prefix keeps its normal literal filename matches.
+                // An additional spelling applies only to this directory.
+                if i == end && part != entry.name { suffix = true }
+                parts[i] = entry.name.clone()
+                parent = move stored
+                break true
+            } else { false }
+            if !found { break }
+        }
+        let alias = std.text.join(parts,"/")
+        if alias != path {
+            if suffix { alias.push("/") }
+            aliases.push(alias)
+        }
+    }
+    aliases
+}
+
+pub fn folder_aliases(root: str, prefixes: Vec<str>) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError } {
+    aliases_for(root,prefixes) { path =>
+        try { .Some(std.sys.Fs.lstat(path)?) }
+        catch { std.sys.IoError { kind: .NotFound, .. } => .None, _ => ? }
+    }?
+}

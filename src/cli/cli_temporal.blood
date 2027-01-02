@@ -22,13 +22,16 @@ fn temporal_snapshot(root: str, date: str, kind: str) -> u8 needs { std.sys.Stdi
     if day.year < 1 || day.year > 9999 { return 2 }
     if !usable_root(root)? { return 1 }
     let rng = rotefabrik.rng.seeded(rotefabrik.session_seed(day))
-    let policy = rotefabrik.lexical.Policy { ngram_max: if semantic { 2 } else { 3 }, excluded: ["Templates/"] }
+    let aliases = rotefabrik.notes.folder_aliases(root, ["Templates/", "geist journal/"])?
+    let excluded = aliases.clone()
+    excluded.push("Templates/")
+    let policy = rotefabrik.lexical.Policy { ngram_max: if semantic { 2 } else { 3 }, excluded: excluded.clone() }
     let dates = rotefabrik.notes.DatePolicy {}
     let (docs,snapshot) = rotefabrik.lexical.observe_snapshot(root,date,policy,dates)?
     let ns = move snapshot.notes
     let results: Vec<TemporalResult> = []
     for mode in ["dated_cohorts","observed_additions"] {
-        let show = rotefabrik.burst.Presentation { end_day:date.clone(),mode:mode.clone() }
+        let show = rotefabrik.burst.Presentation { end_day:date.clone(),mode:mode.clone(),excluded:aliases.clone() }
         let inputs = if mode == "dated_cohorts" { docs.current.view_of() } else { docs.additions.view_of() }
         let rows = rotefabrik.burst.suggest(ns,inputs,show,rotefabrik.burst.Search {},mut rng)?
         if !rotefabrik.sdk.valid(std.json.encode(rows.items),"word_burst") { return 1 }
@@ -37,7 +40,7 @@ fn temporal_snapshot(root: str, date: str, kind: str) -> u8 needs { std.sys.Stdi
     if semantic {
         rotefabrik.time_notes.populate(root,mut ns)?
         let dir = rotefabrik.sync.managed_dir(root)?
-        let graph = rotefabrik.resolved.build(ns,[])
+        let graph = rotefabrik.resolved.build(ns,aliases)
         let wide = std.sys.Env.var_non_empty("RF_AVX512") == .Some("1")
         let cached = rotefabrik.semantic.refresh(dir,root,model,ns,day,.Some(dates),730,wide)?
         let index = rotefabrik.semantic.prepare(cached.vectors)?
@@ -48,7 +51,7 @@ fn temporal_snapshot(root: str, date: str, kind: str) -> u8 needs { std.sys.Stdi
             let rows = if id == "concept_drift" {
                 rotefabrik.thinking.drift(ns,graph,index,prior,mut rng)?
             } else if rotefabrik.semantic_geists.ids().contains(id) {
-                rotefabrik.semantic_geists.one(id,ns,graph,day,mut rng,dir,model,cached.vectors)?
+                rotefabrik.semantic_geists.one(id,ns,graph,day,mut rng,dir,model,cached.vectors,excluded)?
             } else if rotefabrik.calendar.ids().contains(id) {
                 rotefabrik.calendar.one(id,ns,graph,day,mut rng)
             } else if rotefabrik.network.ids().contains(id) {

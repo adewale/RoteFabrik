@@ -261,7 +261,14 @@ fn execute(input: Options) -> u8
     let date = if opts.date == "" { std.time.local(std.sys.Clock.wall())?.date }
         else { std.time.parse_date(opts.date)? }
     if date.year < 1 || date.year > 9999 { fail Invalid.Date }
+    let guard_prose = !opts.excluded.is_empty()
+    let protected = opts.excluded.clone()
+    protected.push("Templates/")
+    protected.push("geist journal/")
+    for alias in rotefabrik.notes.folder_aliases(opts.root, protected)? { opts.excluded.push(alias.clone()) }
+    for alias in rotefabrik.notes.folder_aliases(opts.root, cfg.exclude_files)? { dates.exclude_files.push(alias.clone()) }
     let excluded = cfg.lexical_excluded.clone()
+    for alias in rotefabrik.notes.folder_aliases(opts.root, cfg.lexical_excluded)? { excluded.push(alias.clone()) }
     for prefix in opts.excluded { excluded.push(prefix.clone()) }
     let docs: Vec<rotefabrik.lexical.Document> = []
     // The observation clock describes a sync, independent of the requested session.
@@ -339,7 +346,7 @@ fn execute(input: Options) -> u8
         }
         move raw
     } else {
-        let result = rotefabrik.filter.pipeline(dir, model, date, snapshot.notes, opts.excluded, raw, opts.count, opts.full,cfg,evidence,.Some(move prior))?
+        let result = rotefabrik.filter.pipeline(dir, model, date, snapshot.notes, opts.excluded, raw, opts.count, opts.full,cfg,evidence,.Some(move prior),guard_prose)?
         if opts.explain { std.sys.Stdio.write_out("${std.json.encode(result.counts)}\n")?; return 0 }
         move result.selected
     }
