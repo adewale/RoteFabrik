@@ -48,7 +48,7 @@ Medians of three pairs, in seconds of elapsed time, seconds of CPU time and MiB 
 | 5,001 | Graph | 4.74 | 1.07 | 4.7 | 1.0 | 457 | 166 |
 | 5,001 | First, GF without GPU | 43.16 | 29.18 | 50.2 | 104.5 | 695 | 509 |
 
-**In this historical 0.0.1 study, the 5,001-note first preview was not faster with RoteFabrik.** That run computes every embedding. GeistFabrik used the Mac's GPU by default and the measured RoteFabrik executable used only the CPU. At 5,001 notes the two took about the same time, and RoteFabrik used about four times as much CPU time. With the GPU hidden from GeistFabrik, the last row, RoteFabrik was faster and still used about twice the CPU time.
+**In this historical 0.0.1 study, the 5,001-note first preview was not faster with RoteFabrik.** That run computes every embedding. GeistFabrik used the Mac's GPU by default and the measured RoteFabrik executable used only the CPU. At 5,001 notes the two took about the same time, and RoteFabrik used about four times as much CPU time. In the GPU-hidden GF control (last row), recorded RF elapsed time was lower while its process CPU time was about twice GF's. This is a diagnostic timing observation, not a GF speedup claim; the live compatibility limitation below still applies.
 
 Later runs reuse the embeddings. At 5,001 notes the historical elapsed-time ratios were 4 to 13, but the live output difference below makes these diagnostic observations, not qualified GF speedup claims. The measured RoteFabrik process used less RSS in every phase; GPU memory was not counted.
 
