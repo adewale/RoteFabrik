@@ -483,3 +483,7 @@ RF-309 claimed by inventory from 8e54970 on `rf/309-inventory`. Own `docs/featur
 RF-310 claimed by coordinator from 8e54970 on `rf/310-film`. Own `README.md` and `docs/media/`. Next check-in after verifying the inline film and testing the rendered Markdown. Integrate with RF-309 before publication.
 
 RF-309 in review at 1b46f6f75cba3f309b17d685782386f69c29d899. Two exports matched. The offline inventory check covered the seven groups, 45 IDs and 180 table cells. Seven altered inputs were rejected.
+
+RF-309 passed independent review of content, offline use, registry IDs and link targets. Integrated at 7ad8a6a. The README check now has the previously missing HTML target.
+
+RF-310 in review at 18221fe3a055b133a5cfe7a92b71cfa8605418b5 on 7ad8a6a. The original 30-second Bloodshot MP4 matches the supplied file byte for byte. GitHub's Markdown renderer kept the linked animation and reduced-motion source, the inventory and the full Speaker Deck link. The animation has 360 frames covering 30,000 ms. All 946 local links passed with RF-309 present.

@@ -108,7 +108,7 @@ Run `tools/ready` to see unclaimed work with all prerequisites integrated. The t
 | RF-307 | done | mara | RF-306 | Document and reproduce a detached Mara v15 test database from tracked notes, including the independent comparison. |
 | RF-308 | done | inventory | RF-306 | Publish a RoteFabrik feature guide covering the CLI, audiences and all 45 generators. |
 | RF-309 | review | inventory | RF-308 | Ship the searchable standalone HTML inventory and check it against the guide. |
-| RF-310 | active | coordinator | RF-308 | Publish the film, embed the full sequence in the README and link the inventory and slides. |
+| RF-310 | review | coordinator | RF-308 | Publish the film, embed the full sequence in the README and link the inventory and slides. |
 
 ## Release evidence
 
